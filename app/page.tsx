@@ -1,7 +1,29 @@
+import { Suspense } from "react";
 import { getAllLeads } from "@/lib/hubspot";
 
-export default async function DashboardPage() {
-  const allLeads = await getAllLeads();
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ startDate?: string | string[]; endDate?: string | string[] }>;
+}) {
+  return (
+    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dashboard laden...</main>}>
+      <DashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ startDate?: string | string[]; endDate?: string | string[] }>;
+}) {
+  const { startDate, endDate } = await searchParams;
+  if (Array.isArray(startDate) || Array.isArray(endDate)) {
+    throw new Error("Start- en einddatum mogen elk maar één keer worden opgegeven.");
+  }
+
+  const allLeads = await getAllLeads(startDate, endDate);
 
   const leadsBySource = allLeads.reduce<Record<string, typeof allLeads>>((groups, lead) => {
     const source = lead.properties?.hs_analytics_source || "Unknown";
@@ -20,8 +42,9 @@ export default async function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-8">
+      <h1 className="text-2xl font-semibold pb-2 text-green-700">Dashboard</h1>
       <div className="inline-flex flex-col gap-1 rounded-xl border border-gray-200 bg-white p-5  shadow-sm">
-        <span className="text-sm font-medium text-gray-500">Totaal aantal lifecyclestage leads</span>
+        <span className="text-sm font-medium text-gray-500">Totaal aantal lifecyclestage leads hubspot</span>
         <span className="text-3xl font-semibold text-gray-900">{allLeads.length}</span>
       </div>
 

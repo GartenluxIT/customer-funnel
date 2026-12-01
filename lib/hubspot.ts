@@ -1,5 +1,41 @@
 const SEARCH_URL = "https://api.hubapi.com/crm/objects/2026-09/contacts/search";
 
+function getLeadFilters(startDate?: string, endDate?: string) {
+    const filters = [{ propertyName: "lifecyclestage", operator: "EQ", value: "lead" }];
+
+    function parseDate(date: string) {
+        const parsed = new Date(`${date}T00:00:00.000Z`);
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            Number.isNaN(parsed.getTime()) ||
+            parsed.toISOString().slice(0, 10) !== date
+        ) {
+            throw new Error(`Ongeldige datum voor HubSpot-filter: ${date}`);
+        }
+        return parsed;
+    }
+
+    const start = startDate ? parseDate(startDate) : undefined;
+    if (start) {
+        filters.push(
+            { propertyName: "createdate", operator: "GTE", value: String(start.getTime()) },
+        );
+    }
+    if (endDate) {
+        if (!start) {
+            throw new Error("Voor een einddatum is ook een startdatum vereist.");
+        }
+        const end = parseDate(endDate);
+        if (end < start) {
+            throw new Error("De einddatum mag niet voor de startdatum liggen.");
+        }
+        end.setUTCDate(end.getUTCDate() + 1);
+        filters.push({ propertyName: "createdate", operator: "LT", value: String(end.getTime()) });
+    }
+
+    return [{ filters }];
+}
+
 async function searchContacts(body: object) {
     const res = await fetch(SEARCH_URL, {
         method: "POST",
@@ -15,14 +51,14 @@ async function searchContacts(body: object) {
 
 }
 
-export async function getAllLeads() {
+export async function getAllLeads(startDate?: string, endDate?: string) {
     const leads = [];
     let after: string | undefined;
 
     do {
         const data = await searchContacts({
-            filterGroups: [{ filters: [{ propertyName: "lifecyclestage", operator: "EQ", value: "lead" }] }],
-            properties: ["firstname", "lastname", "email", "hs_analytics_source", "createdate", "hs_analytics_source"],
+            filterGroups: getLeadFilters(startDate, endDate),
+            properties: ["firstname", "lastname", "email", "hs_analytics_source", "createdate"],
             limit: 200,
             ...(after && { after }),
         });
@@ -33,20 +69,11 @@ export async function getAllLeads() {
     return leads;
 }
 
-export async function getLeads() {
-    const res = await fetch(SEARCH_URL, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`,
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            filterGroups: [{ filters: [{ propertyName: "lifecyclestage", operator: "EQ", value: "lead" }] }],
-            properties: ["firstname", "lastname", "email", "createdate", "hs_analytics_source"],
-            limit: 200,
-        }),
-        next: { revalidate: 300 }, // 5 minuten cachen, spaart je HubSpot rate limit
+export async function getLeads(startDate?: string, endDate?: string) {
+    const data = await searchContacts({
+        filterGroups: getLeadFilters(startDate, endDate),
+        properties: ["firstname", "lastname", "email", "createdate", "hs_analytics_source"],
+        limit: 200,
     });
-    if (!res.ok) throw new Error(`HubSpot fout: ${res.status}`);
-    return (await res.json()).results;
+    return data.results;
 }

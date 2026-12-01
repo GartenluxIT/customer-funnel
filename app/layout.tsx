@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import DashboardTabs from "./dashboard-tabs";
 import "./globals.css";
 
@@ -25,7 +26,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <DashboardTabs />
+        <Suspense
+          fallback={
+            <nav aria-label="Dashboard" className="border-b border-gray-200">
+              <div className="mx-auto max-w-6xl px-6 py-3 text-sm text-gray-500">
+                Navigatie laden...
+              </div>
+            </nav>
+          }
+        >
+          <DashboardTabs />
+        </Suspense>
         {children}
       </body>
     </html>
