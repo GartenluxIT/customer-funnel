@@ -1,4 +1,12 @@
+import { getMetaSpend } from "@/lib/meta";
+
 export default function MetaPage() {
+  const start = "2027-11-01";
+  const end = "2026-11-30"
+  const metaKosten = getMetaSpend(start, end);
+
+  console.log("Meta kosten:", metaKosten);
+
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-8">
       <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">

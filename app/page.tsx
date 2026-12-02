@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { getAllLeads } from "@/lib/hubspot";
+import { getMetaSpend } from "@/lib/meta";
+import { getGoogleAdsSpend } from "@/lib/google";
 
 export default function DashboardPage({
   searchParams,
@@ -25,13 +27,22 @@ async function DashboardContent({
 
   const allLeads = await getAllLeads(startDate, endDate);
 
-  const leadsBySource = allLeads.reduce<Record<string, typeof allLeads>>((groups, lead) => {
+  const [leadsPerBron] = await Promise.all([
+    // getMetaSpend(startDate, endDate),
+    // getGoogleAdsSpend(startDate, endDate),
+    getAllLeads(startDate, endDate), // je HubSpot-functie, uitgebreid met een datumfilter op createdate
+  ]);
+
+  // const googleCpl = googleKosten / (leadsPerBron.PAID_SEARCH || 1);
+  // const metaCpl = metaKosten / (leadsPerBron.PAID_SOCIAL || 1);
+
+  const leadsBySource = leadsPerBron.reduce<Record<string, typeof leadsPerBron>>((groups, lead) => {
     const source = lead.properties?.hs_analytics_source || "Unknown";
     (groups[source] ??= []).push(lead);
     return groups;
   }, {});
 
-  const leadsByCountry = allLeads.reduce<Record<string, typeof allLeads>>((groups, lead) => {
+  const leadsByCountry = leadsPerBron.reduce<Record<string, typeof leadsPerBron>>((groups, lead) => {
     const country = lead.properties?.country || "Unknown";
     (groups[country] ??= []).push(lead);
     return groups;
@@ -42,7 +53,7 @@ async function DashboardContent({
 
       <div className="inline-flex flex-col gap-1 rounded-xl border border-gray-200 bg-white p-5  shadow-sm">
         <span className="text-sm font-medium text-gray-500">Totaal aantal lifecyclestage leads hubspot</span>
-        <span className="text-3xl font-semibold text-gray-900">{allLeads.length}</span>
+        <span className="text-3xl font-semibold text-gray-900">{leadsPerBron.length}</span>
       </div>
 
       <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
