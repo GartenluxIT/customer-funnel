@@ -76,11 +76,11 @@ export async function getAllLeads(startDate?: string, endDate?: string) {
     return leads;
 }
 
-export async function getLeads(startDate?: string, endDate?: string) {
-    const data = await searchContacts({
-        filterGroups: getLeadFilters(startDate, endDate),
-        properties: ["firstname", "lastname", "email", "createdate", "hs_analytics_source"],
-        limit: 200,
-    });
-    return data.results;
-}
+// export async function getLeads(startDate?: string, endDate?: string) {
+//     const data = await searchContacts({
+//         filterGroups: getLeadFilters(startDate, endDate),
+//         properties: ["firstname", "lastname", "email", "createdate", "hs_analytics_source"],
+//         limit: 200,
+//     });
+//     return data.results;
+// }

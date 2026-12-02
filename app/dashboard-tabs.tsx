@@ -10,7 +10,6 @@ const tabs = [
   { label: "Google", href: "/google" },
   { label: "Meta", href: "/meta" },
   { label: "Thinkwise", href: "/thinkwise" },
-  { label: "Leads", href: "/leads" },
 ];
 
 export default function DashboardTabs() {
