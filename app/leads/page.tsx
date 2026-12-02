@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getLeads, getAllLeads } from "@/lib/hubspot";
+import { getAllLeads } from "@/lib/hubspot";
 
 export default function LeadsPage({
     searchParams,

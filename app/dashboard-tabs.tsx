@@ -19,7 +19,7 @@ export default function DashboardTabs() {
   const query = searchParams.toString();
 
   return (
-    <nav aria-label="Dashboard" className="border-b border-gray-200">
+    <nav aria-label="Dashboard" className="border-0 border-gray-200">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6">
         <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {tabs.map((tab) => {
@@ -32,7 +32,7 @@ export default function DashboardTabs() {
                   aria-current={isActive ? "page" : undefined}
                   className={`block border-b-2 px-4 py-3 text-sm font-medium transition-colors ${isActive
                     ? "border-green-600 text-green-700"
-                    : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900"
+                    : "border-transparent text-gray-600 hover:border-gray-300 hover:text-white-200"
                     }`}
                 >
                   {tab.label}
@@ -41,7 +41,10 @@ export default function DashboardTabs() {
             );
           })}
         </ul>
-        <DatePicker pathname={pathname} query={query} />
+        <div className="m-2">
+          <DatePicker pathname={pathname} query={query} />
+        </div>
+
       </div>
     </nav>
   );
@@ -95,7 +98,7 @@ function DatePicker({ pathname, query }: { pathname: string; query: string }) {
         type="button"
         onClick={openDialog}
         aria-haspopup="dialog"
-        className="shrink-0 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+        className="shrink-0 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-white-700 transition-colors bg-green-600 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
       >
         {selectedStartDate
           ? `Periode: ${formatDate(selectedStartDate)} – ${selectedEndDate ? formatDate(selectedEndDate) : "nu"}`

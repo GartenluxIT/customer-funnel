@@ -31,13 +31,12 @@ async function DashboardContent({
     return groups;
   }, {});
 
-  const paidSocial = leadsBySource.PAID_SOCIAL?.length ?? 0;
-  const offline = leadsBySource.OFFLINE?.length ?? 0;
-  const paidSearch = leadsBySource.PAID_SEARCH?.length ?? 0;
-  const organicSearch = leadsBySource.ORGANIC_SEARCH?.length ?? 0;
-  const directTraffic = leadsBySource.DIRECT_TRAFFIC?.length ?? 0;
-  const referrals = leadsBySource.REFERRALS?.length ?? 0;
-  const emailMarketing = leadsBySource.EMAIL_MARKETING?.length ?? 0;
+  const leadsByCountry = allLeads.reduce<Record<string, typeof allLeads>>((groups, lead) => {
+    const country = lead.properties?.country || "Unknown";
+    (groups[country] ??= []).push(lead);
+    return groups;
+  }, {});
+
 
 
   return (
@@ -54,6 +53,18 @@ async function DashboardContent({
           {Object.entries(leadsBySource).map(([source, leads]) => (
             <li key={source} className="flex justify-between text-sm text-gray-700">
               <span>{source}</span>
+              <span>{leads.length}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold text-gray-900">Leads per land</h2>
+        <ul className="space-y-2">
+          {Object.entries(leadsByCountry).map(([country, leads]) => (
+            <li key={country} className="flex justify-between text-sm text-gray-700">
+              <span>{country}</span>
               <span>{leads.length}</span>
             </li>
           ))}
