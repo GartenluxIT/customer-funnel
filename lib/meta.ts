@@ -1,8 +1,10 @@
-// TODO: Implement meta data handling
-export async function getMetaSpend(start?: string, end?: string) { // "2026-11-01"
+function toMetaDate(d: Date) {
+    return d.toISOString().slice(0, 10); // 2026-11-18
+}
+export async function getMetaSpend(start: Date, end: Date) { // "2026-11-01"
     const params = new URLSearchParams({
         fields: "spend,impressions,clicks",
-        time_range: JSON.stringify({ since: start, until: end }),
+        time_range: JSON.stringify({ since: toMetaDate(start), until: toMetaDate(end) }),
         access_token: process.env.META_TOKEN!,
     });
     const url = `https://graph.facebook.com/${process.env.META_API_VERSION}/act_${process.env.META_AD_ACCOUNT_ID}/insights?${params}`;

@@ -40,6 +40,7 @@ export default function DashboardTabs() {
             );
           })}
         </ul>
+
         <div className="m-2">
           <DatePicker pathname={pathname} query={query} />
         </div>
