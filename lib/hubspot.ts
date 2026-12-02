@@ -65,7 +65,7 @@ export async function getAllLeads(startDate?: string, endDate?: string) {
     do {
         const data = await searchContacts({
             filterGroups: getLeadFilters(startDate, endDate),
-            properties: ["firstname", "lastname", "email", "hs_analytics_source", "createdate", "country", "ip_country"],
+            properties: ["firstname", "lastname", "email", "hs_analytics_source", "createdate", "country",],
             limit: 200,
             ...(after && { after }),
         });
