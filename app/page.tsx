@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import { getAllLeads } from "@/lib/hubspot";
-import { getMetaSpend } from "@/lib/meta";
-import { getGoogleAdsSpend } from "@/lib/google";
 
 export default function DashboardPage({
   searchParams,
@@ -28,7 +26,7 @@ async function DashboardContent({
   const allLeads = await getAllLeads(startDate, endDate);
 
   const [leadsPerBron] = await Promise.all([
-    // getMetaSpend(startDate, endDate),
+    // getMetaDATA(startDate, endDate),
     // getGoogleAdsSpend(startDate, endDate),
     getAllLeads(startDate, endDate), // je HubSpot-functie, uitgebreid met een datumfilter op createdate
   ]);

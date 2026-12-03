@@ -1,9 +1,9 @@
 function toMetaDate(d: Date) {
     return d.toISOString().slice(0, 10); // 2026-11-18
 }
-export async function getMetaSpend(start: Date, end: Date) { // "2026-11-01"
+export async function getMetaDATA(start: Date, end: Date) { // "2026-11-01"
     const params = new URLSearchParams({
-        fields: "spend,impressions,clicks",
+        fields: "spend,impressions,clicks, ctr, cpc, cpm",
         time_range: JSON.stringify({ since: toMetaDate(start), until: toMetaDate(end) }),
         access_token: process.env.META_TOKEN!,
     });
@@ -11,5 +11,6 @@ export async function getMetaSpend(start: Date, end: Date) { // "2026-11-01"
     const res = await fetch(url, { next: { revalidate: 3600 } });
     if (!res.ok) throw new Error(`Meta fout: ${res.status} ${await res.text()}`);
     const data = await res.json();
-    return Number(data.data[0]?.spend ?? 0);
+    // return Number(data.data[0]?.spend ?? 0);
+    return data;
 }
