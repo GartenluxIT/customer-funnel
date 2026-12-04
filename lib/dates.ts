@@ -13,3 +13,11 @@ export function defaultPeriod() {
         end: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0)),
     };
 }
+
+export function previousPeriod(start: Date, end: Date) {
+    const DAY = 86_400_000;
+    const length = end.getTime() - start.getTime();
+    const prevEnd = new Date(start.getTime() - DAY);
+    const prevStart = new Date(prevEnd.getTime() - length);
+    return { start: prevStart, end: prevEnd };
+}

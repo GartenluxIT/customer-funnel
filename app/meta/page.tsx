@@ -1,6 +1,10 @@
 import { connection } from "next/server";
-import { getMetaDATA } from "@/lib/meta";
-import { defaultPeriod, parseDate } from "@/lib/dates";
+import { getMetaPerCountry } from "@/lib/meta";
+import { defaultPeriod, parseDate, previousPeriod } from "@/lib/dates";
+import KpiCard from "@/components/KpiCard";
+import ChannelIcon from "@/components/ChannelIcon";
+import Flag from "@/components/Flag";
+
 export default async function MetaPage({
   searchParams,
 }: {
@@ -13,75 +17,67 @@ export default async function MetaPage({
   let start = parseDate(startDate, fallback.start);
   let end = parseDate(endDate, fallback.end);
   if (start > end) [start, end] = [end, start];
+  const prev = previousPeriod(start, end);
 
-  const metaDATA = await getMetaDATA(start, end);
-  const metaKostenFormatted = Number(metaDATA.data[0]?.spend ?? 0)
-  const metaImpessionsFormatted = Number(metaDATA.data[0]?.impressions ?? 0)
-  const metaClicksFormatted = Number(metaDATA.data[0]?.clicks ?? 0)
-  const metaCtrFormatted = Number(metaDATA.data[0]?.ctr ?? 0)
-  const metaCpcFormatted = Number(metaDATA.data[0]?.cpc ?? 0)
-  const metaCpmFormatted = Number(metaDATA.data[0]?.cpm ?? 0)
+  const [nu, vorig] = await Promise.all([
+    getMetaPerCountry(start, end),
+    getMetaPerCountry(prev.start, prev.end),
+  ]);
 
   const cards = [
-    {
-      label: "Meta spend DE incl. Jobs",
-      value: metaKostenFormatted,
-    },
-    {
-      label: "Meta impressies",
-      value: metaImpessionsFormatted,
-    },
-    {
-      label: "Meta klikken",
-      value: metaClicksFormatted,
-    },
-    {
-      label: "Meta CTR (Click Through Rate)",
-      value: metaCtrFormatted,
-    },
-    {
-      label: "Meta CPC (Cost Per Click)",
-      value: metaCpcFormatted,
-    },
-    {
-      label: "Meta CPM (Cost Per Mille (1.000 vertoningen))",
-      value: metaCpmFormatted,
-    }];
+    { label: "Spend", key: "spend", format: "currency", higherIsBetter: false },
+    { label: "Leads", key: "leads", format: "number" },
+    { label: "Cost per Lead", key: "cpl", format: "currency", higherIsBetter: false },
+    { label: "Conversieratio", key: "conversieratio", format: "percent" },
+    { label: "Impressies", key: "impressions", format: "number" },
+    { label: "Klikken", key: "clicks", format: "number" },
+    { label: "CTR", key: "ctr", format: "percent" },
+    { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false },
+  ] as const;
+
+  const landen = [
+    { code: "DE", naam: "Duitsland" },
+    { code: "NL", naam: "Nederland" },
+    { code: "BE", naam: "België" },
+    { code: "onbekend", naam: "Onbekend" },
+  ] as const;
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-6 py-8">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          cards.map(({ label, value }) => (
-            <div
-              key={label}
-              className="flex flex-col gap-1 rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+    <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
+      <p className="mb-4 text-sm text-gray-500">
+        {start.toISOString().slice(0, 10)} t/m {end.toISOString().slice(0, 10)}, vergeleken met{" "}
+        {prev.start.toISOString().slice(0, 10)} t/m {prev.end.toISOString().slice(0, 10)}
+      </p>
+      {landen.map((land) => (
+        <details key={land.code} open className="group mb-6 rounded-sm bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
+            <Flag code={land.code} />
+            <h2 className="text-xl font-semibold text-gray-900">{land.naam}</h2>
+            <svg
+              viewBox="0 0 20 20"
+              className="ml-auto h-5 w-5 text-gray-400 transition-transform group-open:rotate-180"
+              aria-hidden="true"
             >
-              <span className="text-sm font-medium text-gray-500">
-                {label}
-              </span>
+              <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </summary>
 
-              <span className="text-sm font-medium text-red-500">
-                {start.toISOString().slice(0, 10)} -{" "}
-                {end.toISOString().slice(0, 10)}
-              </span>
-
-              <span className="text-3xl font-semibold text-gray-900">
-                {value}
-              </span>
-            </div>
-          ))}
-      </div>
-
-      <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">
-          De Meta Marketing Insights API
-        </h2>
-        <p className="text-sm text-gray-700">
-          Klikken, vertoningen en kosten
-        </p>
-      </section>
-
+          <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+            {cards.map((c) => (
+              <KpiCard
+                key={c.key}
+                label={c.label}
+                value={nu[land.code][c.key]}
+                previous={vorig[land.code][c.key]}
+                format={c.format}
+                higherIsBetter={"higherIsBetter" in c ? c.higherIsBetter : true}
+                icon={<ChannelIcon />}
+              />
+            ))}
+          </div>
+        </details>
+      ))}
     </main>
   );
 }
+
