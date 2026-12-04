@@ -9,7 +9,7 @@ const formatters: Record<Format, (v: number) => string> = {
 type Props = {
     label: string;
     value: number;
-    previous: number;
+    previous?: number;
     format: Format;
     higherIsBetter?: boolean;
     icon: React.ReactNode;
@@ -33,9 +33,11 @@ export default function KpiCard({ label, value, previous, format, higherIsBetter
             <div className="flex min-w-0 flex-col">
                 <span className="truncate text-base font-medium text-gray-900">{label}</span>
                 <span className="text-3xl font-medium tracking-tight text-gray-900">{fmt(value)}</span>
-                <span className={`text-xs font-medium ${color}`}>
-                    {changeText} ({fmt(previous)})
-                </span>
+                {previous !== undefined && (
+                    <span className={`text-xs font-medium ${color}`}>
+                        {changeText} ({fmt(previous)})
+                    </span>
+                )}
             </div>
         </div>
     );

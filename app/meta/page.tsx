@@ -1,27 +1,22 @@
 import { connection } from "next/server";
 import { getMetaPerCountry } from "@/lib/meta";
-import { defaultPeriod, parseDate, previousPeriod } from "@/lib/dates";
+import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import KpiCard from "@/components/KpiCard";
 import ChannelIcon from "@/components/ChannelIcon";
 import Flag from "@/components/Flag";
+import PeriodCard from "@/components/PeriodCard";
 
 export default async function MetaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ startDate?: string | string[]; endDate?: string | string[] }>;
+  searchParams: Promise<PeriodParams>;
 }) {
   await connection();
-  const { startDate, endDate } = await searchParams;
-  const fallback = defaultPeriod();
-
-  let start = parseDate(startDate, fallback.start);
-  let end = parseDate(endDate, fallback.end);
-  if (start > end) [start, end] = [end, start];
-  const prev = previousPeriod(start, end);
+  const { start, end, compare } = resolvePeriods(await searchParams);
 
   const [nu, vorig] = await Promise.all([
     getMetaPerCountry(start, end),
-    getMetaPerCountry(prev.start, prev.end),
+    compare ? getMetaPerCountry(compare.start, compare.end) : null,
   ]);
 
   const cards = [
@@ -44,10 +39,10 @@ export default async function MetaPage({
 
   return (
     <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
-      <p className="mb-4 text-sm text-gray-500">
-        {start.toISOString().slice(0, 10)} t/m {end.toISOString().slice(0, 10)}, vergeleken met{" "}
-        {prev.start.toISOString().slice(0, 10)} t/m {prev.end.toISOString().slice(0, 10)}
-      </p>
+      <div className="mb-6">
+        <PeriodCard period={{ start, end }} compare={compare} />
+      </div>
+
       {landen.map((land) => (
         <details key={land.code} open className="group mb-6 rounded-sm bg-white shadow-sm">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
@@ -68,7 +63,7 @@ export default async function MetaPage({
                 key={c.key}
                 label={c.label}
                 value={nu[land.code][c.key]}
-                previous={vorig[land.code][c.key]}
+                previous={vorig?.[land.code][c.key]}
                 format={c.format}
                 higherIsBetter={"higherIsBetter" in c ? c.higherIsBetter : true}
                 icon={<ChannelIcon />}
@@ -80,4 +75,3 @@ export default async function MetaPage({
     </main>
   );
 }
-

@@ -12,8 +12,6 @@ export async function getMetaDATA(start: Date, end: Date) { // "2026-11-01"
     const res = await fetch(url, { next: { revalidate: 3600 } });
     if (!res.ok) throw new Error(`Meta fout: ${res.status} ${await res.text()}`);
     const data = await res.json();
-    // return Number(data.data[0]?.spend ?? 0);
-    console.log("Meta data", data);
     return data;
 }
 
@@ -56,7 +54,6 @@ const EMPTY = toMetrics({});
 export async function getMetaPerCountry(start: Date, end: Date) {
     const res = await getMetaDATA(start, end);
     const perLand: Record<string, MetaMetrics> = {};
-    console.log("Meta data per country", res.data);
     for (const row of res.data) perLand[row.country] = toMetrics(row);
     return {
         NL: perLand.NL ?? EMPTY,
