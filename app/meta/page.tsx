@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { getMetaPerCountry } from "@/lib/meta";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import KpiCard from "@/components/KpiCard";
-import ChannelIcon from "@/components/ChannelIcon";
+import FacebookIcon from "@/components/FacebookIcon";
 import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
 
@@ -66,7 +66,7 @@ export default async function MetaPage({
                 previous={vorig?.[land.code][c.key]}
                 format={c.format}
                 higherIsBetter={"higherIsBetter" in c ? c.higherIsBetter : true}
-                icon={<ChannelIcon />}
+                icon={<FacebookIcon />}
               />
             ))}
           </div>

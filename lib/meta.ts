@@ -1,16 +1,29 @@
 function toMetaDate(d: Date) {
     return d.toISOString().slice(0, 10); // 2026-11-18
 }
+
+function earliestMetaDate(now = new Date()) {
+    const targetMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 37, 1));
+    const lastDay = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(
+        targetMonth.getUTCFullYear(),
+        targetMonth.getUTCMonth(),
+        Math.min(now.getUTCDate(), lastDay),
+    ));
+}
+
 export async function getMetaDATA(start: Date, end: Date) { // "2026-11-01"
+    const since = toMetaDate(start);
+    const until = toMetaDate(end);
     const params = new URLSearchParams({
         fields: "spend,impressions,clicks,ctr,cpc,cpm,actions,cost_per_action_type,action_values,purchase_roas",
         breakdowns: "country",
-        time_range: JSON.stringify({ since: toMetaDate(start), until: toMetaDate(end) }),
+        time_range: JSON.stringify({ since, until }),
         access_token: process.env.META_TOKEN!,
     });
     const url = `https://graph.facebook.com/${process.env.META_API_VERSION}/act_${process.env.META_AD_ACCOUNT_ID}/insights?${params}`;
     const res = await fetch(url, { next: { revalidate: 3600 } });
-    if (!res.ok) throw new Error(`Meta fout: ${res.status} ${await res.text()}`);
+    if (!res.ok) throw new Error(`Meta fout (${since} t/m ${until}): ${res.status} ${await res.text()}`);
     const data = await res.json();
     return data;
 }
@@ -52,7 +65,12 @@ function toMetrics(row: any): MetaMetrics {
 const EMPTY = toMetrics({});
 
 export async function getMetaPerCountry(start: Date, end: Date) {
-    const res = await getMetaDATA(start, end);
+    const earliest = earliestMetaDate();
+    if (end < earliest) {
+        return { NL: EMPTY, DE: EMPTY, BE: EMPTY, onbekend: EMPTY };
+    }
+
+    const res = await getMetaDATA(start < earliest ? earliest : start, end);
     const perLand: Record<string, MetaMetrics> = {};
     for (const row of res.data) perLand[row.country] = toMetrics(row);
     return {

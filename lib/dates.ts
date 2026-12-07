@@ -52,6 +52,7 @@ export function parseDate(value: ParamValue, fallback: Date): Date {
 /* ---------- vaste periodes ---------- */
 
 export const PRESETS = {
+    complete: { label: "Kompleet", range: (t: Date): [Date, Date] => [new Date(0), t] },
     today: { label: "Vandaag", range: (t: Date): [Date, Date] => [t, t] },
     yesterday: { label: "Gisteren", range: (t: Date): [Date, Date] => [addDays(t, -1), addDays(t, -1)] },
     last7: { label: "Laatste 7 dagen", range: (t: Date): [Date, Date] => [addDays(t, -7), addDays(t, -1)] },

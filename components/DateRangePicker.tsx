@@ -136,7 +136,7 @@ export default function DateRangePicker(props: Props) {
         }
         const key = value as PresetKey;
         const [start, end] = PRESETS[key].range(todayUTC());
-        setDraft((d) => ({ ...d, start, end, preset: key }));
+        setDraft((d) => ({ ...d, start, end, preset: key, rolling: true }));
         setView(shiftMonths(firstOfMonth(end), -1));
         setPending(null);
     }

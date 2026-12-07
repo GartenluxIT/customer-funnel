@@ -1,10 +1,19 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getAllLeads } from "@/lib/hubspot";
+import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
+
+import PeriodCard from "@/components/PeriodCard";
+import KpiCard from "@/components/KpiCard";
+import FacebookIcon from "@/components/FacebookIcon";
+import HubSpotIcon from "@/components/HubSpotIcon";
+import { getMetaPerCountry } from "@/lib/meta";
+
 
 export default function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ startDate?: string | string[]; endDate?: string | string[] }>;
+  searchParams: Promise<PeriodParams>;
 }) {
   return (
     <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dashboard laden...</main>}>
@@ -16,23 +25,50 @@ export default function DashboardPage({
 async function DashboardContent({
   searchParams,
 }: {
-  searchParams: Promise<{ startDate?: string | string[]; endDate?: string | string[] }>;
+  searchParams: Promise<PeriodParams>;
 }) {
-  const { startDate, endDate } = await searchParams;
-  if (Array.isArray(startDate) || Array.isArray(endDate)) {
-    throw new Error("Start- en einddatum mogen elk maar één keer worden opgegeven.");
-  }
+  await connection();
+  const { start, end, compare } = resolvePeriods(await searchParams);
 
-  const allLeads = await getAllLeads(startDate, endDate);
-
-  const [leadsPerBron] = await Promise.all([
-    // getMetaDATA(startDate, endDate),
-    // getGoogleAdsSpend(startDate, endDate),
-    getAllLeads(startDate, endDate), // je HubSpot-functie, uitgebreid met een datumfilter op createdate
+  const [leadsPerBron, previousLeads, nu, vorig] = await Promise.all([
+    getAllLeads(toISO(start), toISO(end)),
+    compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
+    getMetaPerCountry(start, end),
+    compare ? getMetaPerCountry(compare.start, compare.end) : null,
   ]);
 
-  // const googleCpl = googleKosten / (leadsPerBron.PAID_SEARCH || 1);
-  // const metaCpl = metaKosten / (leadsPerBron.PAID_SOCIAL || 1);
+  const metaLeads = (
+    period: Awaited<ReturnType<typeof getMetaPerCountry>> | null,
+  ) => period
+    ? Object.values(period).reduce((total, metrics) => total + metrics.leads, 0)
+    : 0;
+
+  const cards = [
+    // { label: "Spend", key: "spend", format: "currency", higherIsBetter: false },
+    {
+      label: "Lifecyclestage leads HubSpot",
+      key: "leadsHS",
+      value: leadsPerBron.length,
+      previous: previousLeads?.length,
+      format: "number",
+      icon: <HubSpotIcon />,
+    },
+    {
+      label: "Meta leads",
+      key: "leadsFB",
+      value: metaLeads(nu),
+      previous: vorig ? metaLeads(vorig) : undefined,
+      format: "number",
+      icon: <FacebookIcon />,
+    },
+    // { label: "Cost per Lead", key: "cpl", format: "currency", higherIsBetter: false },
+    // { label: "Conversieratio", key: "conversieratio", format: "percent" },
+    // { label: "Impressies", key: "impressions", format: "number" },
+    // { label: "Klikken", key: "clicks", format: "number" },
+    // { label: "CTR", key: "ctr", format: "percent" },
+    // { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false },
+  ] as const;
+
 
   const leadsBySource = leadsPerBron.reduce<Record<string, typeof leadsPerBron>>((groups, lead) => {
     const source = lead.properties?.hs_analytics_source || "Unknown";
@@ -47,12 +83,27 @@ async function DashboardContent({
   }, {});
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 py-8">
-
-      <div className="inline-flex flex-col gap-1 rounded-xl border border-gray-200 bg-white p-5  shadow-sm">
-        <span className="text-sm font-medium text-gray-500">Totaal aantal lifecyclestage leads hubspot</span>
-        <span className="text-3xl font-semibold text-gray-900">{leadsPerBron.length}</span>
+    <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
+      <div className="mb-6">
+        <PeriodCard period={{ start, end }} compare={compare} />
       </div>
+
+
+      <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+        {cards.map((c) => (
+          <KpiCard
+            key={c.key}
+            label={c.label}
+            value={c.value}
+            previous={c.previous}
+            format={c.format}
+            higherIsBetter={true}
+            icon={c.icon}
+          />
+        ))}
+      </div>
+
+
 
       <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-gray-900">Leads per analytics source</h2>

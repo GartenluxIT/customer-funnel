@@ -1,4 +1,4 @@
-export default function ChannelIcon({ color = "#1877F2" }: { color?: string }) {
+export default function FacebookIcon({ color = "#1877F2" }: { color?: string }) {
     return (
         <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true">
             <circle cx="32" cy="32" r="32" fill={color} />
