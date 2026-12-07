@@ -1,4 +1,8 @@
 const SEARCH_URL = "https://api.hubapi.com/crm/objects/2026-09/contacts/search";
+const SEARCH_REQUEST_INTERVAL_MS = 250;
+const MAX_SECONDLY_RETRIES = 3;
+
+let nextSearchRequestAt = 0;
 
 export function parseDate(date: string) {
     const parsed = new Date(`${date}T00:00:00.000Z`);
@@ -20,7 +24,6 @@ export function defaultPeriod() {
 }
 function getLeadFilters(startDate?: string, endDate?: string) {
     const filters = [{ propertyName: "lifecyclestage", operator: "EQ", value: "lead" }];
-
 
     const start = startDate ? parseDate(startDate) : undefined;
     if (start) {
@@ -44,17 +47,37 @@ function getLeadFilters(startDate?: string, endDate?: string) {
 }
 
 async function searchContacts(body: object) {
-    const res = await fetch(SEARCH_URL, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`,
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        next: { revalidate: 300 },
-    });
-    if (!res.ok) throw new Error(`HubSpot fout: ${res.status} ${await res.text()}`);
-    return res.json();
+    for (let attempt = 0; ; attempt++) {
+        const now = Date.now();
+        const requestAt = Math.max(now, nextSearchRequestAt);
+        nextSearchRequestAt = requestAt + SEARCH_REQUEST_INTERVAL_MS;
+        await new Promise((resolve) => setTimeout(resolve, requestAt - now));
+
+        const res = await fetch(SEARCH_URL, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+            next: { revalidate: 300 },
+        });
+        if (res.ok) return res.json();
+
+        const errorBody = await res.text();
+        const isSecondlyRateLimit =
+            res.status === 429 && /"policyName"\s*:\s*"SECONDLY"/.test(errorBody);
+        if (!isSecondlyRateLimit || attempt >= MAX_SECONDLY_RETRIES) {
+            throw new Error(`HubSpot fout: ${res.status} ${errorBody}`);
+        }
+
+        const retryAfter = res.headers.get("Retry-After");
+        const retryAfterSeconds = retryAfter === null ? Number.NaN : Number(retryAfter);
+        const delay = Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0
+            ? retryAfterSeconds * 1000
+            : 1000 * 2 ** attempt;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+    }
 
 }
 
@@ -74,6 +97,29 @@ export async function getAllLeads(startDate?: string, endDate?: string) {
     } while (after);
 
     return leads;
+}
+
+export async function getShowroomVisitorCount(startDate: string, endDate: string): Promise<number> {
+    const start = parseDate(startDate);
+    const end = parseDate(endDate);
+    if (end < start) {
+        throw new Error("De einddatum mag niet voor de startdatum liggen.");
+    }
+
+    end.setUTCDate(end.getUTCDate() + 1);
+    const data = await searchContacts({
+        filterGroups: [{
+            filters: [
+                { propertyName: "appointment_date_and_time", operator: "HAS_PROPERTY" },
+                { propertyName: "appointment_date_and_time", operator: "GTE", value: String(start.getTime()) },
+                { propertyName: "appointment_date_and_time", operator: "LT", value: String(end.getTime()) },
+            ],
+        }],
+        properties: ["appointment_date_and_time"],
+        limit: 1,
+    });
+
+    return data.total;
 }
 
 // export async function getLeads(startDate?: string, endDate?: string) {

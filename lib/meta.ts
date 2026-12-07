@@ -103,3 +103,10 @@ export async function getMetaPerCountry(start: Date, end: Date) {
         onbekend: perLand.unknown ?? EMPTY,
     };
 }
+
+export const landen = [
+    { code: "DE", naam: "Duitsland" },
+    { code: "NL", naam: "Nederland" },
+    { code: "BE", naam: "België" },
+    { code: "onbekend", naam: "Onbekend" },
+] as const;

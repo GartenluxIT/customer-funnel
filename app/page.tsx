@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getAllLeads } from "@/lib/hubspot";
+import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
 import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
 
 import PeriodCard from "@/components/PeriodCard";
@@ -8,7 +8,9 @@ import KpiCard from "@/components/KpiCard";
 import FacebookIcon from "@/components/FacebookIcon";
 import HubSpotIcon from "@/components/HubSpotIcon";
 import GoogleIcon from "@/components/GoogleIcon";
+import DashboardIcon from "@/components/DashboardIcon";
 import { getMetaPerCountry } from "@/lib/meta";
+import { landen } from "@/lib/meta";
 
 
 export default function DashboardPage({
@@ -31,9 +33,11 @@ async function DashboardContent({
   await connection();
   const { start, end, compare } = resolvePeriods(await searchParams);
 
-  const [leadsPerBron, previousLeads, nu, vorig] = await Promise.all([
+  const [leadsPerBron, previousLeads, showroomVisitors, previousShowroomVisitors, nu, vorig] = await Promise.all([
     getAllLeads(toISO(start), toISO(end)),
     compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
+    getShowroomVisitorCount(toISO(start), toISO(end)),
+    compare ? getShowroomVisitorCount(toISO(compare.start), toISO(compare.end)) : null,
     getMetaPerCountry(start, end),
     compare ? getMetaPerCountry(compare.start, compare.end) : null,
   ]);
@@ -55,6 +59,14 @@ async function DashboardContent({
       icon: <HubSpotIcon />,
     },
     {
+      label: "Showroombezoekers",
+      key: "showroomVisitors",
+      value: showroomVisitors,
+      previous: previousShowroomVisitors ?? undefined,
+      format: "number",
+      icon: <HubSpotIcon />,
+    },
+    {
       label: "Meta leads",
       key: "leadsFB",
       value: metaLeads(nu),
@@ -70,6 +82,14 @@ async function DashboardContent({
       format: "number",
       icon: <GoogleIcon />,
     },
+    {
+      label: "Complete marketing spend (Meta + Google)",
+      key: "marketingSpend",
+      value: 0,
+      previous: undefined,
+      format: "currency",
+      icon: <HubSpotIcon />,
+    }
     // { label: "Cost per Lead", key: "cpl", format: "currency", higherIsBetter: false },
     // { label: "Conversieratio", key: "conversieratio", format: "percent" },
     // { label: "Impressies", key: "impressions", format: "number" },
@@ -78,6 +98,11 @@ async function DashboardContent({
     // { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false },
   ] as const;
 
+  const totalSpend = landen.reduce((total, land) => total + nu[land.code].spend, 0);
+  const previousTotalSpend = vorig
+    ? landen.reduce((total, land) => total + vorig[land.code].spend, 0)
+    : undefined;
+
   return (
     <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
       <div className="mb-6">
@@ -85,7 +110,7 @@ async function DashboardContent({
       </div>
 
 
-      <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 bg-gray-100 md:grid-cols-2">
         {cards.map((c) => (
           <KpiCard
             key={c.key}
@@ -97,6 +122,16 @@ async function DashboardContent({
             icon={c.icon}
           />
         ))}
+      </div>
+      <div className="mb-6 pt-6">
+        <KpiCard
+          label="Totale marketing spend (alle landen & kanalen)"
+          value={totalSpend}
+          previous={previousTotalSpend}
+          format="currency"
+          higherIsBetter={false}
+          icon={<DashboardIcon />}
+        />
       </div>
 
     </main >

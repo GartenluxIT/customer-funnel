@@ -8,9 +8,9 @@ import { resolvePeriods, toISO } from "@/lib/dates"
 const tabs = [
   { label: "Dashboard", href: "/" },
   { label: "HubSpot", href: "/hubspot" },
-  { label: "Google", href: "/google" },
+  // { label: "Google", href: "/google" },
   { label: "Meta", href: "/meta" },
-  { label: "Thinkwise", href: "/thinkwise" },
+  // { label: "Thinkwise", href: "/thinkwise" },
   { label: "To Do", href: "/todo" },
 ];
 

@@ -1,12 +1,26 @@
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { getMetaPerCountry } from "@/lib/meta";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import KpiCard from "@/components/KpiCard";
 import FacebookIcon from "@/components/FacebookIcon";
 import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
+import { landen } from "@/lib/meta";
 
-export default async function MetaPage({
+export default function MetaPage({
+  searchParams,
+}: {
+  searchParams: Promise<PeriodParams>;
+}) {
+  return (
+    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dashboard laden...</main>}>
+      <MetaContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function MetaContent({
   searchParams,
 }: {
   searchParams: Promise<PeriodParams>;
@@ -30,18 +44,16 @@ export default async function MetaPage({
     { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false },
   ] as const;
 
-  const landen = [
-    { code: "DE", naam: "Duitsland" },
-    { code: "NL", naam: "Nederland" },
-    { code: "BE", naam: "België" },
-    { code: "onbekend", naam: "Onbekend" },
-  ] as const;
+
+
+
 
   return (
     <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
       <div className="mb-6">
         <PeriodCard period={{ start, end }} compare={compare} />
       </div>
+
 
       {landen.map((land) => (
         <details key={land.code} open className="group mb-6 rounded-sm bg-white shadow-sm">
