@@ -4,7 +4,6 @@ import { getAllLeads } from "@/lib/hubspot";
 import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/PeriodCard";
 import HubSpotIcon from "@/components/HubSpotIcon";
-import { getMetaPerCountry } from "@/lib/meta";
 
 
 export default function HubspotPage({
@@ -30,16 +29,7 @@ async function HubspotContent({
   const [leadsPerBron] = await Promise.all([
     getAllLeads(toISO(start), toISO(end)),
     compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
-    getMetaPerCountry(start, end),
-    compare ? getMetaPerCountry(compare.start, compare.end) : null,
   ]);
-
-  const metaLeads = (
-    period: Awaited<ReturnType<typeof getMetaPerCountry>> | null,
-  ) => period
-      ? Object.values(period).reduce((total, metrics) => total + metrics.leads, 0)
-      : 0;
-
 
   const leadsBySource = leadsPerBron.reduce<Record<string, typeof leadsPerBron>>((groups, lead) => {
     const source = lead.properties?.hs_analytics_source || "Unknown";
@@ -103,7 +93,7 @@ async function HubspotContent({
         <p className="text-sm text-red-500 pb-4">Nog niet beschikbaar</p>
         <h2 className="mb-4 text-lg font-semibold text-gray-900 italic">Extra informatie</h2>
         <code className="text-sm text-gray-700">
-          HubSpot bevestigde eind 2025 nog dat externe advertentiedata niet via de HubSpot API op te halen is, omdat die data rechtstreeks uit de API's van de advertentienetwerken komt. De Ads-tool van HubSpot combineert die data vervolgens met contacten, analytics en formulierinzendingen om conversies te berekenen. Die gecombineerde cijfers blijven binnen HubSpot.</code>
+          HubSpot bevestigde eind 2025 nog dat externe advertentiedata niet via de HubSpot API op te halen is, omdat die data rechtstreeks uit de API&apos;s van de advertentienetwerken komt. De Ads-tool van HubSpot combineert die data vervolgens met contacten, analytics en formulierinzendingen om conversies te berekenen. Die gecombineerde cijfers blijven binnen HubSpot.</code>
       </section>
 
     </main >

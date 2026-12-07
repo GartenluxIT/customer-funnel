@@ -12,6 +12,27 @@ function earliestMetaDate(now = new Date()) {
     ));
 }
 
+type MetaAction = {
+    action_type?: string;
+    value?: string | number;
+};
+
+type MetaInsight = {
+    country?: string;
+    spend?: string | number;
+    impressions?: string | number;
+    clicks?: string | number;
+    ctr?: string | number;
+    cpc?: string | number;
+    cpm?: string | number;
+    actions?: MetaAction[];
+    cost_per_action_type?: MetaAction[];
+};
+
+type MetaInsightsResponse = {
+    data: MetaInsight[];
+};
+
 export async function getMetaDATA(start: Date, end: Date) { // "2026-11-01"
     const since = toMetaDate(start);
     const until = toMetaDate(end);
@@ -24,7 +45,7 @@ export async function getMetaDATA(start: Date, end: Date) { // "2026-11-01"
     const url = `https://graph.facebook.com/${process.env.META_API_VERSION}/act_${process.env.META_AD_ACCOUNT_ID}/insights?${params}`;
     const res = await fetch(url, { next: { revalidate: 3600 } });
     if (!res.ok) throw new Error(`Meta fout (${since} t/m ${until}): ${res.status} ${await res.text()}`);
-    const data = await res.json();
+    const data: MetaInsightsResponse = await res.json();
     return data;
 }
 
@@ -40,11 +61,11 @@ export type MetaMetrics = {
     conversieratio: number;
 };
 
-function action(list: any[] | undefined, type: string) {
+function action(list: MetaAction[] | undefined, type: string) {
     return Number(list?.find((a) => a.action_type === type)?.value ?? 0);
 }
 
-function toMetrics(row: any): MetaMetrics {
+function toMetrics(row: MetaInsight): MetaMetrics {
     const clicks = Number(row.clicks ?? 0);
     const leads = action(row.actions, "lead");
     const linkClicks = action(row.actions, "link_click");
@@ -72,7 +93,9 @@ export async function getMetaPerCountry(start: Date, end: Date) {
 
     const res = await getMetaDATA(start < earliest ? earliest : start, end);
     const perLand: Record<string, MetaMetrics> = {};
-    for (const row of res.data) perLand[row.country] = toMetrics(row);
+    for (const row of res.data) {
+        if (row.country) perLand[row.country] = toMetrics(row);
+    }
     return {
         NL: perLand.NL ?? EMPTY,
         DE: perLand.DE ?? EMPTY,
