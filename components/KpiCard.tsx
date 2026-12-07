@@ -28,7 +28,7 @@ export default function KpiCard({ label, value, previous, format, higherIsBetter
             : `${change > 0 ? "+" : ""}${new Intl.NumberFormat("nl-NL", { style: "percent", maximumFractionDigits: 2 }).format(change)}`;
 
     return (
-        <div className="flex items-center gap-5 rounded-sm bg-white px-6 py-5 shadow-sm">
+        <div className="flex items-center gap-5 rounded-sm bg-surface px-6 py-5 shadow-sm">
             <div className="h-16 w-16 shrink-0">{icon}</div>
             <div className="flex min-w-0 flex-col">
                 <span className="truncate text-base font-medium text-gray-900">{label}</span>

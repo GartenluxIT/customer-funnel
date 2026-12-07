@@ -1,22 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --background: #182b43;
+  --foreground: #f4f7fb;
+  --surface: #243b59;
+  --surface-muted: #203650;
+  --border: #3a526e;
+  --muted: #b7c4d4;
+  --muted-dim: #98aabe;
+  --accent: #e3b63e;
+  --accent-hover: #edc44f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border-theme: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-gray-50: var(--surface-muted);
+  --color-gray-100: var(--background);
+  --color-gray-200: var(--border);
+  --color-gray-300: var(--border);
+  --color-gray-400: var(--muted-dim);
+  --color-gray-500: var(--muted-dim);
+  --color-gray-600: var(--muted);
+  --color-gray-700: var(--muted);
+  --color-gray-800: var(--foreground);
+  --color-gray-900: var(--foreground);
+  --color-green-600: var(--accent);
+  --color-green-700: var(--accent-hover);
+  --color-amber-600: var(--accent);
+  --color-blue-500: var(--accent);
+  --color-blue-600: var(--accent);
+  --color-sky-100: #304967;
+  --color-sky-600: #7589a1;
+  --color-sky-900: #e3eaf2;
 }
 
 body {

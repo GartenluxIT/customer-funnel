@@ -38,7 +38,7 @@ type Draft = {
     compareEnd: Date;
 };
 
-const ACCENT = "bg-[#2E4A3F]";
+const ACCENT = "bg-accent";
 const WEEKDAYS = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 const monthName = new Intl.DateTimeFormat("nl-NL", { month: "long", timeZone: "UTC" });
 
@@ -194,7 +194,7 @@ export default function DateRangePicker(props: Props) {
             <button
                 type="button"
                 onClick={() => (open ? setOpen(false) : openPicker())}
-                className="flex items-center gap-3 rounded-md px-3 py-2 text-right hover:bg-gray-100"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-right hover:bg-surface-muted"
             >
                 <span className="flex flex-col">
                     <span className="text-sm font-semibold text-gray-900">
@@ -211,7 +211,7 @@ export default function DateRangePicker(props: Props) {
             </button>
 
             {open && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-[860px] max-w-[95vw] rounded-lg border border-gray-200 bg-white shadow-xl">
+                <div className="absolute right-0 top-full z-50 mt-2 w-[860px] max-w-[95vw] rounded-lg border border-gray-200 bg-surface shadow-xl">
                     <div className="flex flex-col gap-6 p-5 lg:flex-row">
                         {/* Kalenders */}
                         <div className="flex flex-col gap-6 sm:flex-row" onMouseLeave={() => setHover(null)}>
@@ -319,14 +319,14 @@ export default function DateRangePicker(props: Props) {
                         <button
                             type="button"
                             onClick={() => setOpen(false)}
-                            className="rounded-md border border-[#2E4A3F] px-4 py-2 text-sm font-medium text-[#2E4A3F] hover:bg-gray-50"
+                            className="rounded-md border border-accent px-4 py-2 text-sm font-medium text-accent hover:bg-surface-muted"
                         >
                             Annuleren
                         </button>
                         <button
                             type="button"
                             onClick={apply}
-                            className={`rounded-md ${ACCENT} px-5 py-2 text-sm font-semibold text-white hover:opacity-90`}
+                            className={`rounded-md ${ACCENT} px-5 py-2 text-sm font-semibold text-[#182B43] hover:bg-accent-hover`}
                         >
                             Toepassen
                         </button>
@@ -389,8 +389,8 @@ function Month({
                     let cls = outside ? "text-gray-400" : "text-gray-800";
                     if (inCompare) cls = "bg-sky-100 text-sky-900";
                     if (isCompareEdge) cls = "bg-sky-600 text-white";
-                    if (inMain) cls = "bg-[#E6ECE9] text-gray-900";
-                    if (isEdge) cls = `${ACCENT} text-white font-semibold`;
+                    if (inMain) cls = "bg-[#493F27] text-foreground";
+                    if (isEdge) cls = `${ACCENT} text-[#182B43] font-semibold`;
 
                     return (
                         <button
@@ -398,7 +398,7 @@ function Month({
                             type="button"
                             onClick={() => onPick(day)}
                             onMouseEnter={() => onHover(day)}
-                            className={`h-9 ${cls} ${sameDay(day, today) ? "ring-1 ring-inset ring-gray-800" : ""} hover:ring-1 hover:ring-inset hover:ring-[#2E4A3F]`}
+                            className={`h-9 ${cls} ${sameDay(day, today) ? "ring-1 ring-inset ring-muted" : ""} hover:ring-1 hover:ring-inset hover:ring-accent`}
                         >
                             {day.getUTCDate()}
                         </button>
@@ -417,7 +417,7 @@ function NavButton({ label, onClick, children }: { label: string; onClick: () =>
             type="button"
             aria-label={label}
             onClick={onClick}
-            className="flex h-7 w-7 items-center justify-center rounded text-lg leading-none hover:bg-gray-100"
+            className="flex h-7 w-7 items-center justify-center rounded text-lg leading-none hover:bg-surface-muted"
         >
             {children}
         </button>
@@ -443,7 +443,7 @@ function Select({
             title={title}
             disabled={disabled}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 font-medium text-gray-900 disabled:bg-gray-50 disabled:text-gray-400"
+            className="w-full rounded-md border border-gray-300 bg-surface px-3 py-2.5 font-medium text-gray-900 disabled:bg-gray-50 disabled:text-gray-400"
         >
             {children}
         </select>
@@ -478,7 +478,7 @@ function DateInput({
             onBlur={commit}
             onKeyDown={(e) => e.key === "Enter" && commit()}
             placeholder="dd-mm-jjjj"
-            className={`w-full rounded-md border px-3 py-2.5 text-center text-gray-900 outline-none ${invalid ? "border-red-500" : active ? "border-[#2E4A3F] ring-1 ring-[#2E4A3F]" : "border-gray-300"
+            className={`w-full rounded-md border px-3 py-2.5 text-center text-gray-900 outline-none ${invalid ? "border-red-500" : active ? "border-accent ring-1 ring-accent" : "border-gray-300"
                 }`}
         />
     );
@@ -491,10 +491,10 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
             role="switch"
             aria-checked={checked}
             onClick={() => onChange(!checked)}
-            className={`relative h-6 w-11 rounded-full transition-colors ${checked ? "bg-blue-600" : "bg-gray-300"}`}
+            className={`relative h-6 w-11 rounded-full transition-colors ${checked ? "bg-accent" : "bg-gray-300"}`}
         >
             <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`}
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-foreground shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`}
             />
         </button>
     );
@@ -502,7 +502,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 
 function CalendarIcon() {
     return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#2E4A3F]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <rect x="3.5" y="5" width="17" height="15" rx="2" />
             <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
         </svg>

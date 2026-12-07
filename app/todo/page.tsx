@@ -18,7 +18,7 @@ export default function ToDoPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-8">
       <h1 className="text-2xl font-semibold text-gray-900">To Do</h1>
-      <div className="mt-6 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div className="mt-6 overflow-x-auto rounded-xl border border-gray-200 bg-surface shadow-sm">
         <table className="min-w-[42rem] w-full border-collapse text-left text-sm">
           <thead className="bg-gray-50 text-gray-700">
             <tr>

@@ -11,7 +11,7 @@ function durationText(p: Period) {
 
 export default function PeriodCard({ period, compare }: { period: Period; compare: Period | null }) {
     return (
-        <div className="rounded-sm bg-white px-6 py-5 shadow-sm">
+        <div className="rounded-sm bg-surface px-6 py-5 shadow-sm">
             <h2 className="mb-2 text-xl font-semibold text-gray-900">Periode</h2>
 
             <div className="grid grid-cols-1 gap-x-12 gap-y-3 text-sm font-medium text-gray-900 sm:grid-cols-2">

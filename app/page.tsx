@@ -82,14 +82,6 @@ async function DashboardContent({
       format: "number",
       icon: <GoogleIcon />,
     },
-    {
-      label: "Complete marketing spend (Meta + Google)",
-      key: "marketingSpend",
-      value: 0,
-      previous: undefined,
-      format: "currency",
-      icon: <HubSpotIcon />,
-    }
     // { label: "Cost per Lead", key: "cpl", format: "currency", higherIsBetter: false },
     // { label: "Conversieratio", key: "conversieratio", format: "percent" },
     // { label: "Impressies", key: "impressions", format: "number" },
@@ -98,6 +90,7 @@ async function DashboardContent({
     // { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false },
   ] as const;
 
+  // GOOGLE NOG TOEVOEGEN!
   const totalSpend = landen.reduce((total, land) => total + nu[land.code].spend, 0);
   const previousTotalSpend = vorig
     ? landen.reduce((total, land) => total + vorig[land.code].spend, 0)

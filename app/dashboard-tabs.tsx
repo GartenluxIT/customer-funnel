@@ -20,7 +20,7 @@ export default function DashboardTabs() {
   const query = searchParams.toString();
 
   return (
-    <nav aria-label="Dashboard" className="border-0 border-gray-200">
+    <nav aria-label="Dashboard" className="border-b border-gray-200 bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6">
         <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {tabs.map((tab) => {
@@ -32,8 +32,8 @@ export default function DashboardTabs() {
                   href={query ? `${tab.href}?${query}` : tab.href}
                   aria-current={isActive ? "page" : undefined}
                   className={`block border-b-2 px-4 py-3 text-sm font-medium transition-colors ${isActive
-                    ? "border-green-600 text-green-700"
-                    : "border-transparent text-gray-600 hover:border-gray-300 hover:text-white-200"
+                    ? "border-accent text-foreground"
+                    : "border-transparent text-gray-600 hover:border-accent/60 hover:text-foreground"
                     }`}
                 >
                   {tab.label}

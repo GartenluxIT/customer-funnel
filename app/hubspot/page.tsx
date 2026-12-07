@@ -50,7 +50,7 @@ async function HubspotContent({
       </div>
 
 
-      <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="mt-8 rounded-xl border border-gray-200 bg-surface p-5 shadow-sm">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
           <span className="h-5 w-5 shrink-0">
             <HubSpotIcon />
@@ -67,7 +67,7 @@ async function HubspotContent({
         </ul>
       </section>
 
-      <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="mt-8 rounded-xl border border-gray-200 bg-surface p-5 shadow-sm">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
           <span className="h-5 w-5 shrink-0">
             <HubSpotIcon />
@@ -82,7 +82,7 @@ async function HubspotContent({
         </ul>
       </section>
 
-      <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="mt-8 rounded-xl border border-gray-200 bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-gray-900">Advertentiekosten</h2>
         <p className="text-sm text-red-500 pb-4">Nog niet beschikbaar</p>
 

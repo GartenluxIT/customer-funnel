@@ -56,7 +56,7 @@ async function MetaContent({
 
 
       {landen.map((land) => (
-        <details key={land.code} open className="group mb-6 rounded-sm bg-white shadow-sm">
+        <details key={land.code} open className="group mb-6 rounded-sm bg-surface shadow-sm">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
             <Flag code={land.code} />
             <h2 className="text-xl font-semibold text-gray-900">{land.naam}</h2>
