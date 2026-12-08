@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Customer Funnel",
-  description: "Inzichten in de customer journey van leads en klanten",
+  title: "Gartenlüx Marketingfunnel",
+  description: "Inzichten in de klantreis van leads en klanten",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
