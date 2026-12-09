@@ -1,3 +1,5 @@
+import { addDays } from "@/lib/dates";
+
 function toMetaDate(d: Date) {
     return d.toISOString().slice(0, 10); // 2026-11-18
 }
@@ -5,13 +7,13 @@ function toMetaDate(d: Date) {
 function earliestMetaDate(now = new Date()) {
     const targetMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 37, 1));
     const lastDay = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() + 1, 0)).getUTCDate();
-    return new Date(Date.UTC(
+    const grens = new Date(Date.UTC(
         targetMonth.getUTCFullYear(),
         targetMonth.getUTCMonth(),
         Math.min(now.getUTCDate(), lastDay),
     ));
+    return addDays(grens, 1); // één dag marge
 }
-
 type MetaAction = {
     action_type?: string;
     value?: string | number;
@@ -86,6 +88,7 @@ function toMetrics(row: MetaInsight): MetaMetrics {
 const EMPTY = toMetrics({});
 
 export async function getMetaPerCountry(start: Date, end: Date) {
+
     const earliest = earliestMetaDate();
     if (end < earliest) {
         return { NL: EMPTY, DE: EMPTY, BE: EMPTY, onbekend: EMPTY };

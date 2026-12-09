@@ -1,7 +1,90 @@
-export default function GooglePage() {
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getAnalyticsPerCountry } from "@/lib/google-analytics";
+import { resolvePeriods, type PeriodParams } from "@/lib/dates";
+import KpiCard from "@/components/KpiCard";
+import DashboardIcon from "@/components/DashboardIcon";
+import Flag from "@/components/Flag";
+import PeriodCard from "@/components/PeriodCard";
+
+
+export default function GooglePage({
+    searchParams,
+}: {
+    searchParams: Promise<PeriodParams>;
+}) {
     return (
-        <main className="mx-auto w-full max-w-6xl px-6 py-8">
-            <p>Google Ads: klikken, vertoningen en kosten	Google Ads API</p>
+        <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dashboard laden...</main>}>
+            <GoogleContent searchParams={searchParams} />
+        </Suspense>
+    );
+}
+
+async function GoogleContent({
+    searchParams,
+}: {
+    searchParams: Promise<PeriodParams>;
+}) {
+    await connection();
+    const { start, end, compare } = resolvePeriods(await searchParams);
+
+    const [nu, vorig] = await Promise.all([
+        getAnalyticsPerCountry(start, end),
+        compare ? getAnalyticsPerCountry(compare.start, compare.end) : null,
+    ]);
+
+    const cards = [
+        { label: "Sessies", key: "sessions", format: "number" },
+        { label: "Gebruikers", key: "users", format: "number" },
+        { label: "Nieuwe gebruikers", key: "newUsers", format: "number" },
+        { label: "Paginaweergaven", key: "pageViews", format: "number" },
+        { label: "Conversies (key events)", key: "keyEvents", format: "number" },
+        { label: "Conversieratio", key: "keyEventRate", format: "percent" },
+        { label: "Engagement rate", key: "engagementRate", format: "percent" },
+        { label: "Gem. sessieduur", key: "avgSessionDuration", format: "duration" },
+    ] as const;
+
+    const landen = [
+        { code: "DE", naam: "Duitsland" },
+        { code: "NL", naam: "Nederland" },
+        { code: "BE", naam: "België" },
+        { code: "onbekend", naam: "Onbekend" },
+    ] as const;
+
+    return (
+        <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
+            <div className="mb-6">
+                <PeriodCard period={{ start, end }} compare={compare} />
+            </div>
+
+            {landen.map((land) => (
+                <details key={land.code} open className="group mb-6 rounded-sm bg-surface shadow-sm">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
+                        <Flag code={land.code} />
+                        <h2 className="text-xl font-semibold text-gray-900">{land.naam}</h2>
+                        <svg
+                            viewBox="0 0 20 20"
+                            className="ml-auto h-5 w-5 text-gray-400 transition-transform group-open:rotate-180"
+                            aria-hidden="true"
+                        >
+                            <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                    </summary>
+
+                    <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+                        {cards.map((c) => (
+                            <KpiCard
+                                key={c.key}
+                                label={c.label}
+                                value={nu[land.code][c.key]}
+                                previous={vorig?.[land.code][c.key]}
+                                format={c.format}
+                                icon={<DashboardIcon color="#ff00ee" />}
+                            />
+                        ))}
+                    </div>
+                </details>
+            ))}
         </main>
     );
 }

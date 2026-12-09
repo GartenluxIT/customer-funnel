@@ -52,7 +52,7 @@ export function parseDate(value: ParamValue, fallback: Date): Date {
 /* ---------- vaste periodes ---------- */
 
 export const PRESETS = {
-    complete: { label: "Kompleet", range: (t: Date): [Date, Date] => [new Date(0), t] },
+    complete: { label: "Compleet", range: (t: Date): [Date, Date] => [new Date(0), t] },
     today: { label: "Vandaag", range: (t: Date): [Date, Date] => [t, t] },
     yesterday: { label: "Gisteren", range: (t: Date): [Date, Date] => [addDays(t, -1), addDays(t, -1)] },
     last7: { label: "Laatste 7 dagen", range: (t: Date): [Date, Date] => [addDays(t, -7), addDays(t, -1)] },
@@ -160,5 +160,16 @@ export function resolvePeriods(params: PeriodParams, now = new Date()) {
         compare = comparePeriod(start, end, compareMode);
     }
 
+    // "Compleet" heeft geen zinvolle vorige periode
+    if (preset === "complete") {
+        return { start, end, preset, compareMode: "off" as CompareMode, compare: null };
+    }
+
     return { start, end, preset, compareMode, compare };
+}
+
+/** Schuift de startdatum op naar `min`. Geeft null als de hele periode vóór `min` ligt. */
+export function clampPeriod(start: Date, end: Date, min: Date): Period | null {
+    const s = start < min ? min : start;
+    return s > end ? null : { start: s, end };
 }

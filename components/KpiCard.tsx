@@ -1,9 +1,10 @@
-type Format = "currency" | "number" | "percent";
+type Format = "currency" | "number" | "percent" | "duration";
 
 const formatters: Record<Format, (v: number) => string> = {
     currency: (v) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(v),
     number: (v) => new Intl.NumberFormat("nl-NL").format(v),
     percent: (v) => new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 2 }).format(v) + "%",
+    duration: (v) => `${Math.floor(v / 60)}m ${String(Math.round(v % 60)).padStart(2, "0")}s`,
 };
 
 type Props = {
