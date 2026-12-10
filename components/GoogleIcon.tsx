@@ -1,9 +1,31 @@
-export default function GoogleIcon({ color = "#BBBBBB" }: { color?: string }) {
+type Props = {
+    colors?: [string, string, string, string]; // linksboven, rechtsboven, linksonder, rechtsonder
+};
+
+export default function GoogleIcon({
+    colors = ["#F5B400", "#E5483B", "#2FA84F", "#3B7DE0"],
+}: Props) {
+    const [lb, rb, lo, ro] = colors;
+
     return (
         <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true">
-            <circle cx="32" cy="32" r="32" fill={color} />
-            <rect x="28.5" y="16" width="7" height="32" rx="1.5" fill="white" />
-            <rect x="16" y="28.5" width="32" height="7" rx="1.5" fill="white" />
+            <defs>
+                <clipPath id="tegel">
+                    <rect x="4" y="4" width="56" height="56" rx="12" />
+                </clipPath>
+                <filter id="schaduw" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="1.5" dy="2" stdDeviation="1.5" floodOpacity="0.2" />
+                </filter>
+            </defs>
+
+            <g filter="url(#schaduw)">
+                <g clipPath="url(#tegel)">
+                    <rect x="4" y="4" width="28" height="28" fill={lb} />
+                    <rect x="32" y="4" width="28" height="28" fill={rb} />
+                    <rect x="4" y="32" width="28" height="28" fill={lo} />
+                    <rect x="32" y="32" width="28" height="28" fill={ro} />
+                </g>
+            </g>
         </svg>
     );
 }

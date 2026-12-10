@@ -4,11 +4,26 @@ import { clampPeriod, fromISO, toISO } from "@/lib/dates";
 
 const GA_MIN = fromISO("2015-08-14");
 
+function privateKey() {
+    return (process.env.GA_PRIVATE_KEY ?? "")
+        .trim()
+        .replace(/^["']|["']$/g, "") // aanhalingstekens aan begin/eind weg
+        .replace(/\\n/g, "\n");      // letterlijke \n → echte regeleinden
+}
+
 const auth = new JWT({
     email: process.env.GA_CLIENT_EMAIL,
-    key: process.env.GA_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+    key: privateKey(),
     scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
 });
+
+export const GA_SITES = {
+    gartenluex_de: { naam: "Gartenluex.de", propertyId: process.env.GA4_PROPERTY_ID },
+    gartenlux_de: { naam: "Gartenlüx DE", propertyId: process.env.GA4_PROPERTY_ID_DE },
+    gartenlux_nl: { naam: "Gartenlüx NL", propertyId: process.env.GA4_PROPERTY_ID_NL },
+} as const;
+
+export type GaSite = keyof typeof GA_SITES;
 
 const client = new BetaAnalyticsDataClient({ authClient: auth });
 
@@ -40,12 +55,13 @@ const EMPTY: GaMetrics = {
 };
 
 
-export async function getAnalyticsPerCountry(start: Date, end: Date) {
+export async function getAnalyticsPerCountry(start: Date, end: Date, site: GaSite = "gartenlux_nl") {
+    const propertyId = GA_SITES[site].propertyId;
     const p = clampPeriod(start, end, GA_MIN);
     if (!p) return { NL: EMPTY, BE: EMPTY, DE: EMPTY, onbekend: EMPTY };
 
     const [res] = await client.runReport({
-        property: `properties/${process.env.GA4_PROPERTY_ID}`,
+        property: `properties/${propertyId}`,
         dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
         dimensions: [{ name: "countryId" }],
         metrics: METRICS.map((name) => ({ name })),
@@ -78,4 +94,69 @@ export async function getAnalyticsPerCountry(start: Date, end: Date) {
         DE: perLand.DE ?? EMPTY,
         onbekend: perLand["(not set)"] ?? EMPTY,
     };
+}
+
+const LEAD_EVENT = "generate_lead"; // pas aan naar jullie eventnaam
+
+export type GoogleLeads = {
+    adsSessies: number;
+    adsLeads: number;
+    organischSessies: number;
+    organischLeads: number;
+};
+
+const EMPTY_LEADS: GoogleLeads = { adsSessies: 0, adsLeads: 0, organischSessies: 0, organischLeads: 0 };
+
+export async function getGoogleLeadsPerCountry(start: Date, end: Date) {
+    const p = clampPeriod(start, end, GA_MIN);
+    const leeg = { NL: EMPTY_LEADS, BE: EMPTY_LEADS, DE: EMPTY_LEADS, onbekend: EMPTY_LEADS };
+    if (!p) return leeg;
+
+    const perLand: Record<string, GoogleLeads> = {};
+    try {
+        const [res] = await client.runReport({
+            property: `properties/${process.env.GA4_PROPERTY_ID}`,
+            dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
+            dimensions: [{ name: "countryId" }, { name: "sessionMedium" }],
+            metrics: [{ name: "sessions" }, { name: "eventCount" }],
+            dimensionFilter: {
+                filter: { fieldName: "sessionSource", stringFilter: { value: "google" } },
+            },
+        });
+
+        for (const row of res.rows ?? []) {
+            const land = row.dimensionValues?.[0]?.value ?? "(not set)";
+            const medium = row.dimensionValues?.[1]?.value;
+            const sessies = Number(row.metricValues?.[0]?.value ?? 0);
+            const leads = Number(row.metricValues?.[1]?.value ?? 0);
+
+            const r = (perLand[land] ??= { ...EMPTY_LEADS });
+            if (medium === "cpc") {
+                r.adsSessies += sessies;
+                r.adsLeads += leads;
+            } else if (medium === "organic") {
+                r.organischSessies += sessies;
+                r.organischLeads += leads;
+            }
+        }
+    } catch (err) {
+        console.error("GA4 leads mislukt:", err);
+        return leeg;
+    }
+
+    return {
+        NL: perLand.NL ?? EMPTY_LEADS,
+        BE: perLand.BE ?? EMPTY_LEADS,
+        DE: perLand.DE ?? EMPTY_LEADS,
+        onbekend: perLand["(not set)"] ?? EMPTY_LEADS,
+    };
+}
+
+export async function listKeyEvents() {
+    const [meta] = await client.getMetadata({
+        name: `properties/${process.env.GA4_PROPERTY_ID}/metadata`,
+    });
+    return (meta.metrics ?? [])
+        .map((m) => m.apiName)
+        .filter((name) => name?.startsWith("keyEvents:"));
 }

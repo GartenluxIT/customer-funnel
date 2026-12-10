@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getAnalyticsPerCountry } from "@/lib/google-analytics";
+import { getAnalyticsPerCountry, getGoogleLeadsPerCountry } from "@/lib/google-analytics";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import KpiCard from "@/components/KpiCard";
-import DashboardIcon from "@/components/DashboardIcon";
+import GoogleIcon from "@/components/GoogleIcon";
 import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
 
@@ -27,10 +27,12 @@ async function GoogleContent({
 }) {
     await connection();
     const { start, end, compare } = resolvePeriods(await searchParams);
-
-    const [nu, vorig] = await Promise.all([
+    const [nu, vorig, leadsNu, leadsVorig] = await Promise.all([
         getAnalyticsPerCountry(start, end),
         compare ? getAnalyticsPerCountry(compare.start, compare.end) : null,
+
+        getGoogleLeadsPerCountry(start, end),
+        compare ? getGoogleLeadsPerCountry(compare.start, compare.end) : null,
     ]);
 
     const cards = [
@@ -49,6 +51,13 @@ async function GoogleContent({
         { code: "NL", naam: "Nederland" },
         { code: "BE", naam: "België" },
         { code: "onbekend", naam: "Onbekend" },
+    ] as const;
+
+    const leadCards = [
+        { label: "Leads via Google Ads", key: "adsLeads", format: "number" },
+        { label: "Sessies via Google Ads", key: "adsSessies", format: "number" },
+        { label: "Leads via Google organisch", key: "organischLeads", format: "number" },
+        { label: "Sessies via Google organisch", key: "organischSessies", format: "number" },
     ] as const;
 
     return (
@@ -79,7 +88,19 @@ async function GoogleContent({
                                 value={nu[land.code][c.key]}
                                 previous={vorig?.[land.code][c.key]}
                                 format={c.format}
-                                icon={<DashboardIcon color="#ff00ee" />}
+                                icon={<GoogleIcon />}
+                            />
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+                        {leadCards.map((c) => (
+                            <KpiCard
+                                key={c.key}
+                                label={c.label}
+                                value={leadsNu[land.code][c.key]}
+                                previous={leadsVorig?.[land.code][c.key]}
+                                format={c.format}
+                                icon={<GoogleIcon />}
                             />
                         ))}
                     </div>
