@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
 import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
+import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 
 import PeriodCard from "@/components/PeriodCard";
 import KpiCard from "@/components/KpiCard";
@@ -12,6 +13,25 @@ import DashboardIcon from "@/components/DashboardIcon";
 import { getMetaPerCountry } from "@/lib/meta";
 import { landen } from "@/lib/meta";
 
+// alleen sites waarvan het property-ID is ingevuld
+
+const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
+  (site) => GA_SITES[site].propertyId && GA_SITES[site].inTotaal
+);
+
+async function getGoogleLeadTotals(start: Date, end: Date) {
+  const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
+
+  let ads = 0;
+  let organisch = 0;
+  for (const perLand of perSite) {
+    for (const land of Object.values(perLand)) {
+      ads += land.adsLeads;
+      organisch += land.organischLeads;
+    }
+  }
+  return { ads, organisch };
+}
 
 export default function DashboardPage({
   searchParams,
@@ -33,13 +53,20 @@ async function DashboardContent({
   await connection();
   const { start, end, compare } = resolvePeriods(await searchParams);
 
-  const [leadsPerBron, previousLeads, showroomVisitors, previousShowroomVisitors, nu, vorig] = await Promise.all([
+  const [
+    leadsPerBron, previousLeads,
+    showroomVisitors, previousShowroomVisitors,
+    nu, vorig,
+    google, previousGoogle,
+  ] = await Promise.all([
     getAllLeads(toISO(start), toISO(end)),
     compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
     getShowroomVisitorCount(toISO(start), toISO(end)),
     compare ? getShowroomVisitorCount(toISO(compare.start), toISO(compare.end)) : null,
     getMetaPerCountry(start, end),
     compare ? getMetaPerCountry(compare.start, compare.end) : null,
+    getGoogleLeadTotals(start, end),
+    compare ? getGoogleLeadTotals(compare.start, compare.end) : null,
   ]);
 
   const metaLeads = (
@@ -75,10 +102,18 @@ async function DashboardContent({
       icon: <FacebookIcon />,
     },
     {
-      label: "Google leads",
-      key: "leadsGoogle",
-      value: 0,
-      previous: undefined,
+      label: "Google Ads leads",
+      key: "leadsGoogleAds",
+      value: google.ads,
+      previous: previousGoogle?.ads,
+      format: "number",
+      icon: <GoogleIcon />,
+    },
+    {
+      label: "Google organisch leads",
+      key: "leadsGoogleOrganic",
+      value: google.organisch,
+      previous: previousGoogle?.organisch,
       format: "number",
       icon: <GoogleIcon />,
     },

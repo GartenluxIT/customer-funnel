@@ -18,10 +18,25 @@ const auth = new JWT({
 });
 
 export const GA_SITES = {
-    gartenlux_de: { naam: "Gartenlüx DE", propertyId: process.env.GA4_PROPERTY_ID_DE },
-    gartenlux_nl: { naam: "Gartenlüx NL", propertyId: process.env.GA4_PROPERTY_ID_NL },
-    gartenluex_de: { naam: "Gartenluex.de", propertyId: process.env.GA4_PROPERTY_ID },
-} as const;
+    gartenluex_de: {
+        naam: "Gartenluex.de",
+        propertyId: process.env.GA4_PROPERTY_ID,
+        leadEvents: [] as string[], // nog geen eigen lead-events (zie punt 3)
+        inTotaal: false,
+    },
+    gartenlux_de: {
+        naam: "Gartenlüx DE",
+        propertyId: process.env.GA4_PROPERTY_ID_DE,
+        leadEvents: ["Conversie_DE-beratung-anfrage", "Conversie_DE-termin-anfrage", "Conversie_DE-Kontakt-anfrage"],
+        inTotaal: true,
+    },
+    gartenlux_nl: {
+        naam: "Gartenlüx NL",
+        propertyId: process.env.GA4_PROPERTY_ID_NL,
+        leadEvents: ["offerte_aanvragen", "afspraak_maken", "contact"],
+        inTotaal: true,
+    },
+};
 
 export type GaSite = keyof typeof GA_SITES;
 
@@ -96,7 +111,7 @@ export async function getAnalyticsPerCountry(start: Date, end: Date, site: GaSit
     };
 }
 
-const LEAD_EVENT = "generate_lead"; // pas aan naar jullie eventnaam
+
 
 export type GoogleLeads = {
     adsSessies: number;
@@ -109,9 +124,10 @@ const EMPTY_LEADS: GoogleLeads = { adsSessies: 0, adsLeads: 0, organischSessies:
 
 export async function getGoogleLeadsPerCountry(start: Date, end: Date, site: GaSite = "gartenlux_de") {
     const p = clampPeriod(start, end, GA_MIN);
+    const leadEvents = GA_SITES[site].leadEvents;
     const propertyId = GA_SITES[site].propertyId;
     const leeg = { NL: EMPTY_LEADS, BE: EMPTY_LEADS, DE: EMPTY_LEADS, onbekend: EMPTY_LEADS };
-    if (!p) return leeg;
+    if (!p || leadEvents.length === 0) return leeg;
 
     const perLand: Record<string, GoogleLeads> = {};
     try {
@@ -136,7 +152,7 @@ export async function getGoogleLeadsPerCountry(start: Date, end: Date, site: GaS
                     andGroup: {
                         expressions: [
                             googleFilter,
-                            { filter: { fieldName: "eventName", stringFilter: { value: LEAD_EVENT } } },
+                            { filter: { fieldName: "eventName", inListFilter: { values: leadEvents } } },
                         ],
                     },
                 },
@@ -177,4 +193,30 @@ export async function listKeyEvents() {
     return (meta.metrics ?? [])
         .map((m) => m.apiName)
         .filter((name) => name?.startsWith("keyEvents:"));
+}
+
+export async function getTrafficSources(site: GaSite, start: Date, end: Date) {
+    const p = clampPeriod(start, end, GA_MIN);
+    if (!p) return {};
+
+    try {
+        const [res] = await client.runReport({
+            property: `properties/${GA_SITES[site].propertyId}`,
+            dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
+            dimensions: [{ name: "sessionSourceMedium" }],
+            metrics: [{ name: "sessions" }],
+            orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+            limit: 50,
+        });
+
+        const bronnen: Record<string, number> = {};
+        for (const row of res.rows ?? []) {
+            const key = (row.dimensionValues?.[0]?.value ?? "(not set)").toLowerCase();
+            bronnen[key] = (bronnen[key] ?? 0) + Number(row.metricValues?.[0]?.value ?? 0);
+        }
+        return bronnen;
+    } catch (err) {
+        console.error(`GA4 bronnen mislukt voor ${site}:`, err);
+        return {};
+    }
 }

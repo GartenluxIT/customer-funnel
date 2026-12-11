@@ -4,6 +4,7 @@ import {
     GA_SITES,
     getAnalyticsPerCountry,
     getGoogleLeadsPerCountry,
+    getTrafficSources,
     type GaSite,
 } from "@/lib/google-analytics";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
@@ -12,6 +13,8 @@ import KpiCard from "@/components/KpiCard";
 import GoogleIcon from "@/components/GoogleIcon";
 import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
+import SiteComparisonTable from "@/components/SiteComparisonTable";
+import Section from "@/components/Section";
 
 function parseSite(value: string | string[] | undefined): GaSite {
     const raw = Array.isArray(value) ? value[0] : value;
@@ -53,6 +56,16 @@ async function GoogleContent({
         compare ? getGoogleLeadsPerCountry(compare.start, compare.end, site) : null,
     ]);
 
+    const vergelijkSites = (Object.keys(GA_SITES) as GaSite[]).filter((s) => GA_SITES[s].propertyId);
+
+    const bronnenPerSite = Object.fromEntries(
+        await Promise.all(
+            vergelijkSites.map(async (s) => [s, await getTrafficSources(s, start, end)] as const)
+        )
+    );
+
+    const siteColumns = vergelijkSites.map((s) => ({ key: s, naam: GA_SITES[s].naam }));
+
     const cards = [
         { label: "Sessies", key: "sessions", format: "number" },
         { label: "Gebruikers", key: "users", format: "number" },
@@ -85,6 +98,9 @@ async function GoogleContent({
                 <SiteSelect options={siteOptions} value={site} />
                 <PeriodCard period={{ start, end }} compare={compare} />
             </div>
+            <Section title="Verkeersbronnen per site (sessies)" icon={<GoogleIcon />}>
+                <SiteComparisonTable columns={siteColumns} data={bronnenPerSite} />
+            </Section>
 
 
             {landen.map((land) => (

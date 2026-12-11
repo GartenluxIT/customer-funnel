@@ -22,28 +22,33 @@ export function defaultPeriod() {
     const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));       // laatste dag vorige maand
     return { start, end };
 }
-function getLeadFilters(startDate?: string, endDate?: string) {
-    const filters = [{ propertyName: "lifecyclestage", operator: "EQ", value: "lead" }];
+type Filter = { propertyName: string; operator: string; value?: string };
+
+function createdateFilters(startDate?: string, endDate?: string): Filter[] {
+    const filters: Filter[] = [];
 
     const start = startDate ? parseDate(startDate) : undefined;
     if (start) {
-        filters.push(
-            { propertyName: "createdate", operator: "GTE", value: String(start.getTime()) },
-        );
+        filters.push({ propertyName: "createdate", operator: "GTE", value: String(start.getTime()) });
     }
     if (endDate) {
-        if (!start) {
-            throw new Error("Voor een einddatum is ook een startdatum vereist.");
-        }
+        if (!start) throw new Error("Voor een einddatum is ook een startdatum vereist.");
         const end = parseDate(endDate);
-        if (end < start) {
-            throw new Error("De einddatum mag niet voor de startdatum liggen.");
-        }
+        if (end < start) throw new Error("De einddatum mag niet voor de startdatum liggen.");
         end.setUTCDate(end.getUTCDate() + 1);
         filters.push({ propertyName: "createdate", operator: "LT", value: String(end.getTime()) });
     }
 
-    return [{ filters }];
+    return filters;
+}
+
+function getLeadFilters(startDate?: string, endDate?: string) {
+    return [{
+        filters: [
+            { propertyName: "lifecyclestage", operator: "EQ", value: "lead" },
+            ...createdateFilters(startDate, endDate),
+        ],
+    }];
 }
 
 async function searchContacts(body: object) {
@@ -122,11 +127,50 @@ export async function getShowroomVisitorCount(startDate: string, endDate: string
     return data.total;
 }
 
-// export async function getLeads(startDate?: string, endDate?: string) {
-//     const data = await searchContacts({
-//         filterGroups: getLeadFilters(startDate, endDate),
-//         properties: ["firstname", "lastname", "email", "createdate", "hs_analytics_source"],
-//         limit: 200,
-//     });
-//     return data.results;
-// }
+
+
+
+const PROPERTIES_URL = "https://api.hubapi.com/crm/properties/2026-09/0-1";
+
+export type LifecycleStage = { value: string; label: string; order: number };
+export type StageCount = LifecycleStage & { total: number };
+
+export async function getLifecycleStages(): Promise<LifecycleStage[]> {
+    const res = await fetch(`${PROPERTIES_URL}/lifecyclestage`, {
+        headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}` },
+        next: { revalidate: 86400 }, // fases veranderen zelden: 1 dag cachen
+    });
+    if (!res.ok) throw new Error(`HubSpot fout: ${res.status} ${await res.text()}`);
+
+    const data = await res.json();
+    return (data.options ?? [])
+        .filter((o: any) => !o.hidden)
+        .sort((a: any, b: any) => a.displayOrder - b.displayOrder)
+        .map((o: any) => ({ value: o.value, label: o.label, order: o.displayOrder }));
+}
+
+async function countContacts(filters: Filter[]): Promise<number> {
+    const data = await searchContacts({ filterGroups: [{ filters }], limit: 1 });
+    return data.total ?? 0;
+}
+
+export async function getContactsPerLifecycleStage(startDate: string, endDate: string) {
+    const stages = await getLifecycleStages();
+    const periode = createdateFilters(startDate, endDate);
+
+    const totals = await Promise.all(
+        stages.map((stage) =>
+            countContacts([{ propertyName: "lifecyclestage", operator: "EQ", value: stage.value }, ...periode])
+        )
+    );
+
+    const zonderFase = await countContacts([
+        { propertyName: "lifecyclestage", operator: "NOT_HAS_PROPERTY" },
+        ...periode,
+    ]);
+
+    return {
+        stages: stages.map((stage, i): StageCount => ({ ...stage, total: totals[i] })),
+        zonderFase,
+    };
+}
