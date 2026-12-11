@@ -1,12 +1,22 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getAnalyticsPerCountry, getGoogleLeadsPerCountry } from "@/lib/google-analytics";
+import {
+    GA_SITES,
+    getAnalyticsPerCountry,
+    getGoogleLeadsPerCountry,
+    type GaSite,
+} from "@/lib/google-analytics";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
+import SiteSelect from "@/components/SiteSelect";
 import KpiCard from "@/components/KpiCard";
 import GoogleIcon from "@/components/GoogleIcon";
 import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
 
+function parseSite(value: string | string[] | undefined): GaSite {
+    const raw = Array.isArray(value) ? value[0] : value;
+    return raw && Object.hasOwn(GA_SITES, raw) ? (raw as GaSite) : "gartenlux_de";
+}
 
 export default function GooglePage({
     searchParams,
@@ -23,16 +33,24 @@ export default function GooglePage({
 async function GoogleContent({
     searchParams,
 }: {
-    searchParams: Promise<PeriodParams>;
+    searchParams: Promise<PeriodParams & { site?: string | string[] }>;
 }) {
     await connection();
-    const { start, end, compare } = resolvePeriods(await searchParams);
+
+    const params = await searchParams;
+    const { start, end, compare } = resolvePeriods(params);
+    const site = parseSite(params.site);
+
+    const siteOptions = Object.entries(GA_SITES)
+        .filter(([, s]) => s.propertyId) // sites zonder ID niet tonen
+        .map(([key, s]) => ({ key, naam: s.naam }));
+
     const [nu, vorig, leadsNu, leadsVorig] = await Promise.all([
-        getAnalyticsPerCountry(start, end),
-        compare ? getAnalyticsPerCountry(compare.start, compare.end) : null,
+        getAnalyticsPerCountry(start, end, site),
+        compare ? getAnalyticsPerCountry(compare.start, compare.end, site) : null,
 
         getGoogleLeadsPerCountry(start, end),
-        compare ? getGoogleLeadsPerCountry(compare.start, compare.end) : null,
+        compare ? getGoogleLeadsPerCountry(compare.start, compare.end, site) : null,
     ]);
 
     const cards = [
@@ -62,9 +80,12 @@ async function GoogleContent({
 
     return (
         <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
-            <div className="mb-6">
+
+            <div className="mb-6 flex flex-col gap-4">
+                <SiteSelect options={siteOptions} value={site} />
                 <PeriodCard period={{ start, end }} compare={compare} />
             </div>
+
 
             {landen.map((land) => (
                 <details key={land.code} open className="group mb-6 rounded-sm bg-surface shadow-sm">
@@ -91,8 +112,7 @@ async function GoogleContent({
                                 icon={<GoogleIcon />}
                             />
                         ))}
-                    </div>
-                    <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+
                         {leadCards.map((c) => (
                             <KpiCard
                                 key={c.key}

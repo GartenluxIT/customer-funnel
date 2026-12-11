@@ -83,14 +83,6 @@ async function HubspotContent({
       </section>
 
       <section className="mt-8 rounded-xl border border-gray-200 bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">Advertentiekosten</h2>
-        <p className="text-sm text-red-500 pb-4">Nog niet beschikbaar</p>
-
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">CPC = besteed bedrag ÷ advertentieklikken</h2>
-        <p className="text-sm text-red-500 pb-4">Nog niet beschikbaar</p>
-
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">CPL = besteed bedrag ÷ toegeschreven leads</h2>
-        <p className="text-sm text-red-500 pb-4">Nog niet beschikbaar</p>
         <h2 className="mb-4 text-lg font-semibold text-gray-900 italic">Extra informatie</h2>
         <code className="text-sm text-gray-700">
           HubSpot bevestigde eind 2025 nog dat externe advertentiedata niet via de HubSpot API op te halen is, omdat die data rechtstreeks uit de API&apos;s van de advertentienetwerken komt. De Ads-tool van HubSpot combineert die data vervolgens met contacten, analytics en formulierinzendingen om conversies te berekenen. Die gecombineerde cijfers blijven binnen HubSpot.</code>

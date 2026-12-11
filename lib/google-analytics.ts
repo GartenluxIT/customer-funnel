@@ -18,9 +18,9 @@ const auth = new JWT({
 });
 
 export const GA_SITES = {
-    gartenluex_de: { naam: "Gartenluex.de", propertyId: process.env.GA4_PROPERTY_ID },
     gartenlux_de: { naam: "Gartenlüx DE", propertyId: process.env.GA4_PROPERTY_ID_DE },
     gartenlux_nl: { naam: "Gartenlüx NL", propertyId: process.env.GA4_PROPERTY_ID_NL },
+    gartenluex_de: { naam: "Gartenluex.de", propertyId: process.env.GA4_PROPERTY_ID },
 } as const;
 
 export type GaSite = keyof typeof GA_SITES;
@@ -107,40 +107,57 @@ export type GoogleLeads = {
 
 const EMPTY_LEADS: GoogleLeads = { adsSessies: 0, adsLeads: 0, organischSessies: 0, organischLeads: 0 };
 
-export async function getGoogleLeadsPerCountry(start: Date, end: Date) {
+export async function getGoogleLeadsPerCountry(start: Date, end: Date, site: GaSite = "gartenlux_de") {
     const p = clampPeriod(start, end, GA_MIN);
+    const propertyId = GA_SITES[site].propertyId;
     const leeg = { NL: EMPTY_LEADS, BE: EMPTY_LEADS, DE: EMPTY_LEADS, onbekend: EMPTY_LEADS };
     if (!p) return leeg;
 
     const perLand: Record<string, GoogleLeads> = {};
     try {
-        const [res] = await client.runReport({
-            property: `properties/${process.env.GA4_PROPERTY_ID}`,
-            dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
-            dimensions: [{ name: "countryId" }, { name: "sessionMedium" }],
-            metrics: [{ name: "sessions" }, { name: "eventCount" }],
-            dimensionFilter: {
-                filter: { fieldName: "sessionSource", stringFilter: { value: "google" } },
-            },
-        });
+        const googleFilter = {
+            filter: { fieldName: "sessionSource", stringFilter: { value: "google" } },
+        };
 
-        for (const row of res.rows ?? []) {
-            const land = row.dimensionValues?.[0]?.value ?? "(not set)";
-            const medium = row.dimensionValues?.[1]?.value;
-            const sessies = Number(row.metricValues?.[0]?.value ?? 0);
-            const leads = Number(row.metricValues?.[1]?.value ?? 0);
+        const [[sessiesRes], [leadsRes]] = await Promise.all([
+            client.runReport({
+                property: `properties/${propertyId}`,
+                dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
+                dimensions: [{ name: "countryId" }, { name: "sessionMedium" }],
+                metrics: [{ name: "sessions" }],
+                dimensionFilter: googleFilter,
+            }),
+            client.runReport({
+                property: `properties/${propertyId}`,
+                dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
+                dimensions: [{ name: "countryId" }, { name: "sessionMedium" }],
+                metrics: [{ name: "eventCount" }],
+                dimensionFilter: {
+                    andGroup: {
+                        expressions: [
+                            googleFilter,
+                            { filter: { fieldName: "eventName", stringFilter: { value: LEAD_EVENT } } },
+                        ],
+                    },
+                },
+            }),
+        ]);
 
-            const r = (perLand[land] ??= { ...EMPTY_LEADS });
-            if (medium === "cpc") {
-                r.adsSessies += sessies;
-                r.adsLeads += leads;
-            } else if (medium === "organic") {
-                r.organischSessies += sessies;
-                r.organischLeads += leads;
+        const tel = (res: typeof sessiesRes, veld: "Sessies" | "Leads") => {
+            for (const row of res.rows ?? []) {
+                const land = row.dimensionValues?.[0]?.value ?? "(not set)";
+                const medium = row.dimensionValues?.[1]?.value;
+                const waarde = Number(row.metricValues?.[0]?.value ?? 0);
+                const r = (perLand[land] ??= { ...EMPTY_LEADS });
+                if (medium === "cpc") r[`ads${veld}`] += waarde;
+                else if (medium === "organic") r[`organisch${veld}`] += waarde;
             }
-        }
+        };
+
+        tel(sessiesRes, "Sessies");
+        tel(leadsRes, "Leads");
     } catch (err) {
-        console.error("GA4 leads mislukt:", err);
+        console.error(`GA4 leads mislukt voor ${site}:`, err);
         return leeg;
     }
 
@@ -152,6 +169,7 @@ export async function getGoogleLeadsPerCountry(start: Date, end: Date) {
     };
 }
 
+// for testing
 export async function listKeyEvents() {
     const [meta] = await client.getMetadata({
         name: `properties/${process.env.GA4_PROPERTY_ID}/metadata`,
