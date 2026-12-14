@@ -6,13 +6,18 @@ import DateRangePicker from "@/components/DateRangePicker";
 import { resolvePeriods, toISO } from "@/lib/dates"
 
 const tabs = [
-  { label: "Dashboard", href: "/" },
+  { label: "Dagelijks", href: "/" },
+  { label: "Maandelijks", href: "/monthly" },
   { label: "HubSpot", href: "/hubspot" },
-  { label: "Analytics", href: "/google" },
+  { label: "Analytics", href: "/analytics" },
+  { label: "Google Ads", href: "/google-ads" },
   { label: "Meta", href: "/meta" },
-  // { label: "Thinkwise", href: "/thinkwise" },
+  { label: "Microsoft", href: "/microsoft" },
+  { label: "ChatGPT", href: "/chatgpt" },
   { label: "To Do", href: "/todo" },
 ];
+
+const VASTE_PERIODE = ["/", "/monthly"];
 
 export default function DashboardTabs() {
   const pathname = usePathname();
@@ -43,9 +48,11 @@ export default function DashboardTabs() {
           })}
         </ul>
 
-        <div className="m-2">
-          <PeriodPicker searchParams={searchParams} />
-        </div>
+        {!VASTE_PERIODE.includes(pathname) && (
+          <div className="m-2">
+            <PeriodPicker searchParams={searchParams} />
+          </div>
+        )}
 
       </div>
     </nav>

@@ -7,7 +7,7 @@ import KpiCard from "@/components/KpiCard";
 import Section from "@/components/Section";
 import BreakdownList, { type BreakdownRow } from "@/components/BreakdownList";
 import Flag from "@/components/Flag";
-import HubSpotIcon from "@/components/HubSpotIcon";
+import HubSpotIcon from "@/components/icons/HubSpotIcon";
 
 const SOURCE_LABELS: Record<string, string> = {
   ORGANIC_SEARCH: "Organisch zoeken",

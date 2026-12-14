@@ -10,7 +10,7 @@ import {
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import SiteSelect from "@/components/SiteSelect";
 import KpiCard from "@/components/KpiCard";
-import GoogleIcon from "@/components/GoogleIcon";
+import GoogleIcon from "@/components/icons/GoogleIcon";
 import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
 import SiteComparisonTable from "@/components/SiteComparisonTable";
@@ -52,7 +52,7 @@ async function GoogleContent({
         getAnalyticsPerCountry(start, end, site),
         compare ? getAnalyticsPerCountry(compare.start, compare.end, site) : null,
 
-        getGoogleLeadsPerCountry(start, end),
+        getGoogleLeadsPerCountry(start, end, site),
         compare ? getGoogleLeadsPerCountry(compare.start, compare.end, site) : null,
     ]);
 
@@ -94,7 +94,7 @@ async function GoogleContent({
     ] as const;
 
     return (
-        <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
+        <main className="mx-auto w-full max-w-5xl px-6 py-8">
 
             <div className="mb-6 flex flex-col gap-4">
                 <SiteSelect options={siteOptions} value={site} />
@@ -102,25 +102,19 @@ async function GoogleContent({
             </div>
             <Section title="Verkeersbronnen per site (sessies)" icon={<GoogleIcon />}>
                 <SiteComparisonTable columns={siteColumns} data={bronnenPerSite} />
+                <p className="mt-3 text-xs text-gray-500">
+                    Lijken twee kolommen bijna gelijk, dan meten die properties waarschijnlijk dezelfde website.
+                </p>
             </Section>
-            <p>commentaar claude: Juist in deze tabel zie je of twee properties dezelfde site meten (Gartenluex.de	& Gartenlüx NL). Zodra dat is uitgezocht en opgelost, laat de tabel dat vanzelf zien.</p>
-            <br />
 
             {landen.map((land) => (
-                <details key={land.code} open className="group mb-6 rounded-sm bg-surface shadow-sm">
-                    <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
-                        <Flag code={land.code} />
-                        <h2 className="text-xl font-semibold text-gray-900">{land.naam}</h2>
-                        <svg
-                            viewBox="0 0 20 20"
-                            className="ml-auto h-5 w-5 text-gray-400 transition-transform group-open:rotate-180"
-                            aria-hidden="true"
-                        >
-                            <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                    </summary>
-
-                    <div className="grid grid-cols-1 gap-4 bg-gray-100 p-4 md:grid-cols-2">
+                <Section
+                    key={land.code}
+                    title={land.naam}
+                    icon={<Flag code={land.code} />}
+                    iconClassName="flex h-6 w-7 items-center"
+                >
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         {cards.map((c) => (
                             <KpiCard
                                 key={c.key}
@@ -143,7 +137,7 @@ async function GoogleContent({
                             />
                         ))}
                     </div>
-                </details>
+                </Section>
             ))}
         </main>
     );
