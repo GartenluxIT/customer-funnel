@@ -89,6 +89,8 @@ async function GoogleContent({
         { label: "Sessies via Google Ads", key: "adsSessies", format: "number" },
         { label: "Leads via Google organisch", key: "organischLeads", format: "number" },
         { label: "Sessies via Google organisch", key: "organischSessies", format: "number" },
+        { label: "Afspraakaanvragen via Google Ads", key: "adsAfspraken", format: "number" },
+        { label: "Afspraakaanvragen via Google organisch", key: "organischAfspraken", format: "number" },
     ] as const;
 
     return (
@@ -101,7 +103,8 @@ async function GoogleContent({
             <Section title="Verkeersbronnen per site (sessies)" icon={<GoogleIcon />}>
                 <SiteComparisonTable columns={siteColumns} data={bronnenPerSite} />
             </Section>
-
+            <p>commentaar claude: Juist in deze tabel zie je of twee properties dezelfde site meten (Gartenluex.de	& Gartenlüx NL). Zodra dat is uitgezocht en opgelost, laat de tabel dat vanzelf zien.</p>
+            <br />
 
             {landen.map((land) => (
                 <details key={land.code} open className="group mb-6 rounded-sm bg-surface shadow-sm">

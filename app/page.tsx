@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
 import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
-import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
+import { GA_SITES, getGoogleAdsCost, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 
 import PeriodCard from "@/components/PeriodCard";
 import KpiCard from "@/components/KpiCard";
@@ -22,15 +22,21 @@ const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
 async function getGoogleLeadTotals(start: Date, end: Date) {
   const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
 
-  let ads = 0;
-  let organisch = 0;
+  let ads = 0, organisch = 0, adsAfspraken = 0, organischAfspraken = 0;
   for (const perLand of perSite) {
     for (const land of Object.values(perLand)) {
       ads += land.adsLeads;
       organisch += land.organischLeads;
+      adsAfspraken += land.adsAfspraken;
+      organischAfspraken += land.organischAfspraken;
     }
   }
-  return { ads, organisch };
+  return { ads, organisch, adsAfspraken, organischAfspraken };
+}
+
+async function getGoogleAdsCostTotal(start: Date, end: Date) {
+  const perSite = await Promise.all(gaSites.map((site) => getGoogleAdsCost(start, end, site)));
+  return perSite.reduce((som, kosten) => som + kosten, 0);
 }
 
 export default function DashboardPage({
@@ -58,6 +64,7 @@ async function DashboardContent({
     showroomVisitors, previousShowroomVisitors,
     nu, vorig,
     google, previousGoogle,
+    googleCost, previousGoogleCost,
   ] = await Promise.all([
     getAllLeads(toISO(start), toISO(end)),
     compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
@@ -67,6 +74,8 @@ async function DashboardContent({
     compare ? getMetaPerCountry(compare.start, compare.end) : null,
     getGoogleLeadTotals(start, end),
     compare ? getGoogleLeadTotals(compare.start, compare.end) : null,
+    getGoogleAdsCostTotal(start, end),
+    compare ? getGoogleAdsCostTotal(compare.start, compare.end) : null,
   ]);
 
   const metaLeads = (
@@ -117,6 +126,14 @@ async function DashboardContent({
       format: "number",
       icon: <GoogleIcon />,
     },
+    {
+      label: "Afspraakaanvragen via Google Ads",
+      key: "afsprakenGoogleAds",
+      value: google.adsAfspraken,
+      previous: previousGoogle?.adsAfspraken,
+      format: "number",
+      icon: <GoogleIcon />,
+    },
     // { label: "Cost per Lead", key: "cpl", format: "currency", higherIsBetter: false },
     // { label: "Conversieratio", key: "conversieratio", format: "percent" },
     // { label: "Impressies", key: "impressions", format: "number" },
@@ -125,11 +142,16 @@ async function DashboardContent({
     // { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false },
   ] as const;
 
-  // GOOGLE NOG TOEVOEGEN!
-  const totalSpend = landen.reduce((total, land) => total + nu[land.code].spend, 0);
-  const previousTotalSpend = vorig
+  const metaSpend = landen.reduce((total, land) => total + nu[land.code].spend, 0);
+  const previousMetaSpend = vorig
     ? landen.reduce((total, land) => total + vorig[land.code].spend, 0)
     : undefined;
+
+  const totalSpend = metaSpend + googleCost;
+  const previousTotalSpend =
+    previousMetaSpend !== undefined && previousGoogleCost !== null
+      ? previousMetaSpend + previousGoogleCost
+      : undefined;
 
   return (
     <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
@@ -153,12 +175,30 @@ async function DashboardContent({
       </div>
       <div className="mb-6 pt-6">
         <KpiCard
-          label="Totale marketing spend (alle landen & kanalen)"
+          label="Totale marketing spend (Meta + Google Ads)"
           value={totalSpend}
           previous={previousTotalSpend}
           format="currency"
           higherIsBetter={false}
           icon={<DashboardIcon />}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <KpiCard
+          label="Meta spend"
+          value={metaSpend}
+          previous={previousMetaSpend}
+          format="currency"
+          higherIsBetter={false}
+          icon={<FacebookIcon />}
+        />
+        <KpiCard
+          label="Google Ads spend"
+          value={googleCost}
+          previous={previousGoogleCost ?? undefined}
+          format="currency"
+          higherIsBetter={false}
+          icon={<GoogleIcon />}
         />
       </div>
 

@@ -255,14 +255,14 @@ export default function DateRangePicker(props: Props) {
 
                             <div className="grid grid-cols-2 gap-3">
                                 <DateInput
-                                    key={draft.start.getTime()}
+                                    key={`draft-start-${draft.start.getTime()}`}
                                     value={draft.start}
                                     active={editing === "main"}
                                     onFocus={() => setEditing("main")}
                                     onCommit={(d) => setMain(...sorted(d, draft.end))}
                                 />
                                 <DateInput
-                                    key={draft.end.getTime()}
+                                    key={`draft-end-${draft.end.getTime()}`}
                                     value={draft.end}
                                     active={editing === "main"}
                                     onFocus={() => setEditing("main")}
@@ -294,14 +294,14 @@ export default function DateRangePicker(props: Props) {
                                     </Select>
                                     <div className="grid grid-cols-2 gap-3">
                                         <DateInput
-                                            key={compare.start.getTime()}
+                                            key={`start-${compare.start.getTime()}`}
                                             value={compare.start}
                                             active={editing === "compare"}
                                             onFocus={() => setEditing("compare")}
                                             onCommit={(d) => setCompare(...sorted(d, compare.end))}
                                         />
                                         <DateInput
-                                            key={compare.end.getTime()}
+                                            key={`end-${compare.end.getTime()}`}
                                             value={compare.end}
                                             active={editing === "compare"}
                                             onFocus={() => setEditing("compare")}
@@ -395,7 +395,7 @@ function Month({
 
                     return (
                         <button
-                            key={day.getTime()}
+                            key={`day-${day.getTime()}`}
                             type="button"
                             onClick={() => onPick(day)}
                             onMouseEnter={() => onHover(day)}
