@@ -99,7 +99,7 @@ function stageRows(nu: StageResult, vorig: StageResult | null): BreakdownRow[] {
 
 export default function HubspotPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Dashboard laden...</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Hubspot laden...</main>}>
       <HubspotContent searchParams={searchParams} />
     </Suspense>
   );

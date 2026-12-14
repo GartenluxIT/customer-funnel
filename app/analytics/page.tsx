@@ -27,7 +27,7 @@ export default function GooglePage({
     searchParams: Promise<PeriodParams>;
 }) {
     return (
-        <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dashboard laden...</main>}>
+        <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Google Analytics laden...</main>}>
             <GoogleContent searchParams={searchParams} />
         </Suspense>
     );

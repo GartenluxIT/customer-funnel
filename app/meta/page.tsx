@@ -14,7 +14,7 @@ export default function MetaPage({
   searchParams: Promise<PeriodParams>;
 }) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Dashboard laden...</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Meta laden...</main>}>
       <MetaContent searchParams={searchParams} />
     </Suspense>
   );

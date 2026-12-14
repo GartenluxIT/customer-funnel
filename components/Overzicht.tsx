@@ -1,11 +1,9 @@
 
 import { connection } from "next/server";
-
 import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
 import { toISO, Period } from "@/lib/dates";
 import { GA_SITES, getGoogleAdsCost, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
-
-
+import SectionHeading from "@/components/SectionHeading";
 import PeriodCard from "@/components/PeriodCard";
 import KpiCard from "@/components/KpiCard";
 import FacebookIcon from "@/components/icons/FacebookIcon";
@@ -13,7 +11,8 @@ import HubSpotIcon from "@/components/icons/HubSpotIcon";
 import GoogleIcon from "@/components/icons/GoogleIcon";
 import { getMetaPerCountry } from "@/lib/meta";
 import { landen } from "@/lib/meta";
-import EuroIcon from "./icons/EuroIcon";
+import EuroIcon from "@/components/icons/EuroIcon";
+import LeadsIcon from "@/components/icons/LeadsIcon";
 import MicrosoftIcon from "./icons/MicrosoftIcon";
 import ChatGPTIcon from "./icons/ChatGPTIcon";
 
@@ -142,11 +141,19 @@ export default async function Overzicht({
             ? previousMetaSpend + previousGoogleCost
             : undefined;
 
+    const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
+
     return (
         <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
             <div className="mb-6">
                 <PeriodCard period={{ start, end }} compare={compare} />
             </div>
+            <SectionHeading
+                title="Leads & afspraken"
+                subtitle="HubSpot, Meta en Google"
+                icon={<LeadsIcon />}
+                accent="#E8B84A"
+            />
             <div className="grid grid-cols-1 gap-4 bg-gray-100 md:grid-cols-2">
                 {cards.map((c) => (
                     <KpiCard
@@ -160,7 +167,22 @@ export default async function Overzicht({
                     />
                 ))}
             </div>
-            <div className="mb-6 pt-6">
+            <SectionHeading
+                title="Marketingkosten"
+                subtitle="Meta en Google Ads, alle landen"
+                icon={<EuroIcon />}
+                accent="#E8B84A"
+                aside={
+                    <>
+                        <p className="text-xs text-gray-500">Totaal</p>
+                        <p className="text-xl font-semibold text-gray-900">{euro.format(totalSpend)}</p>
+                    </>
+                }
+            />
+            <div >
+
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <KpiCard
                     label="Totale online marketing uitgaven (Microsoft + ChatGPT mist nog)"
                     value={totalSpend}
@@ -169,8 +191,6 @@ export default async function Overzicht({
                     higherIsBetter={false}
                     icon={<EuroIcon />}
                 />
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <KpiCard
                     label="Meta spend"
                     value={metaSpend}

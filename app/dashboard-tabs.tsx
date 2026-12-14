@@ -6,8 +6,8 @@ import DateRangePicker from "@/components/DateRangePicker";
 import { resolvePeriods, toISO } from "@/lib/dates"
 
 const tabs = [
-  { label: "Dagelijks", href: "/" },
-  { label: "Maandelijks", href: "/monthly" },
+  { label: "Dag", href: "/" },
+  { label: "Maand", href: "/monthly" },
   { label: "HubSpot", href: "/hubspot" },
   { label: "Analytics", href: "/analytics" },
   { label: "Google Ads", href: "/google-ads" },
