@@ -1,4 +1,4 @@
-import KpiCard from "@/components/KpiCard";
+import KostenKaartjes from "@/components/KostenKaartjes";
 import SectionHeading from "@/components/SectionHeading";
 import Section from "@/components/Section";
 import BreakdownList, { type BreakdownRow } from "@/components/BreakdownList";
@@ -13,27 +13,13 @@ import {
     maandenZonderData,
     nietViaApi,
     offline,
-    omzetIn,
-    overig,
     periodeLabel,
     som,
     somPer,
-    type KostenData,
-    type KostenRegel,
-    type Maand,
 } from "@/lib/marketingkosten";
 
 const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const datum = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
-/** Kosten als percentage van de omzet, alleen over maanden waarin de omzet bekend is. */
-function procentVanOmzet(data: KostenData, maanden: Maand[]) {
-    const omzet = omzetIn(data, maanden);
-    if (omzet.length === 0) return undefined;
-    const kosten = som(kostenIn(data, omzet)); // alleen maanden met omzet
-    const totaalOmzet = som(omzet);
-    return totaalOmzet ? (kosten / totaalOmzet) * 100 : undefined;
-}
 
 /** Offline en overige marketingkosten voor de gekozen periode (per hele maand). */
 export default async function KostenOverzicht({ start, end, compare }: Period & { compare: Period | null }) {
@@ -44,7 +30,6 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
 
     const nu = kostenIn(data, maanden);
     const toen = vergelijkMaanden ? kostenIn(data, vergelijkMaanden) : null;
-    const vorig = (filter: (r: KostenRegel) => boolean) => (toen ? som(toen.filter(filter)) : undefined);
 
     const ontbreekt = maandenZonderData(data, maanden);
 
@@ -96,40 +81,7 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
                 </p>
             )}
 
-            <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <KpiCard
-                    label="Offline kosten"
-                    value={som(nu.filter(offline))}
-                    previous={vorig(offline)}
-                    format="currency"
-                    higherIsBetter={false}
-                    icon={<EuroIcon />}
-                />
-                <KpiCard
-                    label="Bureau, tools & overig"
-                    value={som(nu.filter(overig))}
-                    previous={vorig(overig)}
-                    format="currency"
-                    higherIsBetter={false}
-                    icon={<EuroIcon />}
-                />
-                <KpiCard
-                    label="Alle marketingkosten (incl. Meta & Google, volgens facturen)"
-                    value={som(nu)}
-                    previous={vorig(() => true)}
-                    format="currency"
-                    higherIsBetter={false}
-                    icon={<EuroIcon />}
-                />
-                <KpiCard
-                    label="Marketingkosten in % van de omzet"
-                    value={procentVanOmzet(data, maanden) ?? 0}
-                    previous={vergelijkMaanden ? procentVanOmzet(data, vergelijkMaanden) : undefined}
-                    format="percent"
-                    higherIsBetter={false}
-                    icon={<EuroIcon />}
-                />
-            </div>
+            <KostenKaartjes start={start} end={end} compare={compare} />
 
             <Section title={`Kosten per kanaal · ${label}`}>
                 <BreakdownList rows={kanaalRows} color="#003399" />

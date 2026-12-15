@@ -15,6 +15,8 @@ import EuroIcon from "@/components/icons/EuroIcon";
 import LeadsIcon from "@/components/icons/LeadsIcon";
 import MicrosoftIcon from "./icons/MicrosoftIcon";
 import ChatGPTIcon from "./icons/ChatGPTIcon";
+import KostenKaartjes from "@/components/KostenKaartjes";
+import OfflineTotaal from "@/components/OfflineTotaal";
 
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
@@ -168,7 +170,7 @@ export default async function Overzicht({
                 ))}
             </div>
             <SectionHeading
-                title="Marketingkosten"
+                title="Online marketingkosten"
                 subtitle="Meta en Google Ads, alle landen"
                 icon={<EuroIcon />}
                 accent="#E8B84A"
@@ -179,9 +181,6 @@ export default async function Overzicht({
                     </>
                 }
             />
-            <div >
-
-            </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <KpiCard
                     label="Totale online marketing uitgaven (Microsoft + ChatGPT mist nog)"
@@ -229,6 +228,14 @@ export default async function Overzicht({
                     icon={<ChatGPTIcon />}
                 />
             </div>
+            <SectionHeading
+                title="Offline & overige kosten"
+                subtitle="Uit het kostenoverzicht · alleen per volledige maand"
+                icon={<EuroIcon />}
+                accent="#003399"
+                aside={<OfflineTotaal start={start} end={end} />}
+            />
+            <KostenKaartjes start={start} end={end} compare={compare} />
         </main >
     );
 }

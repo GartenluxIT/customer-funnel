@@ -115,3 +115,80 @@ export function somPer(regels: KostenRegel[], sleutel: (r: KostenRegel) => strin
 export const offline: Filter = (r) => r.offline;
 export const nietViaApi: Filter = (r) => !r.viaApi;
 export const overig: Filter = (r) => !r.offline && !r.viaApi;
+
+/* ---------- beschikbaarheid ---------- */
+
+export type Beschikbaarheid =
+    | { ok: true; maanden: Maand[]; onvolledig?: string } // onvolledig: toelichting als niet de hele periode gedekt is
+    | { ok: false; reden: string };
+
+const eersteDag = (m: Maand) => new Date(Date.UTC(m.jaar, m.maand - 1, 1));
+const laatsteDag = (m: Maand) => new Date(Date.UTC(m.jaar, m.maand, 0));
+
+function heeftOmzet(data: KostenData, m: Maand) {
+    return data.omzet.some((o) => o.jaar === m.jaar && o.maand === m.maand);
+}
+
+function bruikbaar(data: KostenData, maanden: Maand[], omzetNodig: boolean) {
+    const grens = volgnummer(laatsteMaand(data));
+    return maanden.filter((m) => volgnummer(m) <= grens && (!omzetNodig || heeftOmzet(data, m)));
+}
+
+/**
+ * Kosten staan per maand in het overzicht. Telt de volledige maanden binnen de periode
+ * waarvoor data is. Ontbreekt een deel, dan staat dat in `onvolledig`.
+ */
+export function beschikbaarheid(
+    data: KostenData,
+    start: Date,
+    end: Date,
+    { omzetNodig = false }: { omzetNodig?: boolean } = {}
+): Beschikbaarheid {
+    const alle = maandenInPeriode(start, end);
+    const volledig = alle.filter((m) => eersteDag(m) >= start && laatsteDag(m) <= end);
+
+    if (volledig.length === 0) {
+        return { ok: false, reden: "Kosten zijn alleen per volledige maand beschikbaar" };
+    }
+
+    const maanden = bruikbaar(data, volledig, omzetNodig);
+    if (maanden.length === 0) {
+        const wat = omzetNodig ? "Kosten of omzet" : "Kosten";
+        return {
+            ok: false,
+            reden: `${wat} voor ${periodeLabel(volledig)} nog niet ingevuld (stand t/m ${maandLabel(laatsteMaand(data))})`,
+        };
+    }
+
+    const ontbreekt = alle.filter((m) => !maanden.some((x) => volgnummer(x) === volgnummer(m)));
+    return {
+        ok: true,
+        maanden,
+        onvolledig: ontbreekt.length > 0 ? `Alleen ${periodeLabel(maanden)} · ${periodeLabel(ontbreekt)} niet beschikbaar` : undefined,
+    };
+}
+
+/**
+ * Vergelijkt eerlijk: dezelfde maanden als de huidige periode, verschoven naar de
+ * vergelijkingsperiode (bijv. jan–okt 2026 → jan–okt 2025).
+ */
+export function vergelijkBeschikbaarheid(
+    data: KostenData,
+    nu: Beschikbaarheid,
+    start: Date,
+    compareStart: Date,
+    { omzetNodig = false }: { omzetNodig?: boolean } = {}
+): Beschikbaarheid | null {
+    if (!nu.ok) return null;
+    const verschuiving =
+        start.getUTCFullYear() * 12 + start.getUTCMonth() - (compareStart.getUTCFullYear() * 12 + compareStart.getUTCMonth());
+    const doel = nu.maanden.map((m) => {
+        const n = volgnummer(m) - verschuiving;
+        return { jaar: Math.floor(n / 12), maand: (n % 12) + 1 };
+    });
+    const maanden = bruikbaar(data, doel, omzetNodig);
+    if (maanden.length < doel.length) {
+        return { ok: false, reden: `${periodeLabel(doel)} niet (volledig) beschikbaar` };
+    }
+    return { ok: true, maanden };
+}
