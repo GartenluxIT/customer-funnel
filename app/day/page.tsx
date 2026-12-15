@@ -15,7 +15,6 @@ export default function DailyPage() {
 async function DailyContent() {
   await connection();
   const gisteren = addDays(todayUTC(), -1);
-  const vergelijk = addDays(gisteren, -7); // zelfde dag vorige week; -1 voor de dag ervoor
 
-  return <Overzicht start={gisteren} end={gisteren} compare={{ start: vergelijk, end: vergelijk }} />;
+  return <Overzicht start={gisteren} end={gisteren} compare={null} />;
 }

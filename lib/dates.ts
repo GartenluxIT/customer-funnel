@@ -4,6 +4,9 @@
 
 export const DAY = 86_400_000;
 
+/** Eerste datum waarop het dashboard data toont. Eerder kiezen kan niet. */
+export const EARLIEST_DATE = new Date(Date.UTC(2023, 0, 1));
+
 export type Period = { start: Date; end: Date };
 type ParamValue = string | string[] | undefined;
 
@@ -52,7 +55,10 @@ export function parseDate(value: ParamValue, fallback: Date): Date {
 /* ---------- vaste periodes ---------- */
 
 export const PRESETS = {
-    complete: { label: "Compleet", range: (t: Date): [Date, Date] => [new Date(0), t] },
+    complete: {
+        label: "Compleet",
+        range: (t: Date): [Date, Date] => [EARLIEST_DATE, t],
+    },
     today: { label: "Vandaag", range: (t: Date): [Date, Date] => [t, t] },
     yesterday: { label: "Gisteren", range: (t: Date): [Date, Date] => [addDays(t, -1), addDays(t, -1)] },
     last7: { label: "Laatste 7 dagen", range: (t: Date): [Date, Date] => [addDays(t, -7), addDays(t, -1)] },
@@ -143,6 +149,8 @@ export function resolvePeriods(params: PeriodParams, now = new Date()) {
         start = parseDate(params.startDate, fallback.start);
         end = parseDate(params.endDate, fallback.end);
     }
+    if (start < EARLIEST_DATE) start = EARLIEST_DATE;
+    if (end < EARLIEST_DATE) end = EARLIEST_DATE;
     if (start > end) [start, end] = [end, start];
 
     const modeParam = first(params.compare);
@@ -154,6 +162,8 @@ export function resolvePeriods(params: PeriodParams, now = new Date()) {
         const fb = previousPeriod(start, end);
         let cs = parseDate(params.compareStart, fb.start);
         let ce = parseDate(params.compareEnd, fb.end);
+        if (cs < EARLIEST_DATE) cs = EARLIEST_DATE;
+        if (ce < EARLIEST_DATE) ce = EARLIEST_DATE;
         if (cs > ce) [cs, ce] = [ce, cs];
         compare = { start: cs, end: ce };
     } else {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+    EARLIEST_DATE,
     addDays,
     comparePeriod,
     COMPARE_LABELS,
@@ -382,12 +383,14 @@ function Month({
             <div className="grid grid-cols-7 text-center text-sm">
                 {days.map((day) => {
                     const outside = day.getUTCMonth() !== month.getUTCMonth();
+                    const tooEarly = day < EARLIEST_DATE;
                     const isEdge = sameDay(day, mainRange[0]) || sameDay(day, mainRange[1]);
                     const inMain = inRange(day, mainRange);
                     const isCompareEdge = !!compareRange && (sameDay(day, compareRange[0]) || sameDay(day, compareRange[1]));
                     const inCompare = inRange(day, compareRange);
 
                     let cls = outside ? "text-gray-400" : "text-gray-800";
+                    if (tooEarly) cls = "text-gray-300 line-through cursor-not-allowed";
                     if (inCompare) cls = "bg-sky-100 text-sky-900";
                     if (isCompareEdge) cls = "bg-sky-600 text-white";
                     if (inMain) cls = "bg-[#493F27] text-foreground";
@@ -395,10 +398,11 @@ function Month({
 
                     return (
                         <button
-                            key={`day-${day.getTime()}`}
+                            key={day.getTime()}
                             type="button"
+                            disabled={tooEarly}
                             onClick={() => onPick(day)}
-                            onMouseEnter={() => onHover(day)}
+                            onMouseEnter={() => !tooEarly && onHover(day)}
                             className={`h-9 ${cls} ${sameDay(day, today) ? "ring-1 ring-inset ring-muted" : ""} hover:ring-1 hover:ring-inset hover:ring-accent`}
                         >
                             {day.getUTCDate()}
@@ -467,7 +471,7 @@ function DateInput({
 
     function commit() {
         const d = fromNL(text);
-        if (d) onCommit(d);
+        if (d && d >= EARLIEST_DATE) onCommit(d);
         else setInvalid(true);
     }
 

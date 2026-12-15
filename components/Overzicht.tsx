@@ -16,9 +16,8 @@ import LeadsIcon from "@/components/icons/LeadsIcon";
 import MicrosoftIcon from "./icons/MicrosoftIcon";
 import ChatGPTIcon from "./icons/ChatGPTIcon";
 import KostenKaartjes from "@/components/KostenKaartjes";
-import OfflineTotaal from "@/components/OfflineTotaal";
 import TotaalKosten from "@/components/TotaalKosten";
-
+import OfflineHeading from "@/components/OfflineHeading";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (site) => GA_SITES[site].propertyId && GA_SITES[site].inTotaal
@@ -214,34 +213,23 @@ export default async function Overzicht({
                     icon={<GoogleIcon />}
                 />
                 <KpiCard
-                    label="Offline marketingspend (Advertenties, kranten, flyers, ...)"
-                    value={0}
-                    format="currency"
-                    higherIsBetter={false}
-                    icon={<EuroIcon />}
-                />
-                <KpiCard
-                    label="TEST Microsoft Ads spend"
+                    label="Microsoft Ads spend"
                     value={0}
                     format="currency"
                     higherIsBetter={false}
                     icon={<MicrosoftIcon />}
+                    unavailable="to be added"
                 />
                 <KpiCard
-                    label="TEST ChatGPT spend"
+                    label="ChatGPT spend"
                     value={0}
                     format="currency"
                     higherIsBetter={false}
                     icon={<ChatGPTIcon />}
+                    unavailable="to be added"
                 />
             </div>
-            <SectionHeading
-                title="Offline & overige kosten"
-                subtitle="Uit het kostenoverzicht · alleen per volledige maand"
-                icon={<EuroIcon />}
-                accent="#E8B84A"
-                aside={<OfflineTotaal start={start} end={end} />}
-            />
+            <OfflineHeading start={start} end={end} />
             <KostenKaartjes start={start} end={end} compare={compare} />
             {toonKostenUitleg && !heleMaanden(start, end) && (
                 <p className="mt-2 rounded-sm border border-dashed border-gray-500/30 px-5 py-4 text-xs text-gray-500">
