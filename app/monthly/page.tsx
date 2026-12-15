@@ -4,6 +4,7 @@ import Overzicht from "@/components/Overzicht";
 import { addDays, todayUTC } from "@/lib/dates";
 
 
+
 export default function MonthlyPage() {
   return (
     <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Monthly laden...</main>}>
@@ -27,5 +28,9 @@ async function MonthlyContent() {
   const dagenVorigeMaand = new Date(Date.UTC(jaar, maand, 0)).getUTCDate();
   const vorigeEind = new Date(Date.UTC(jaar, maand - 1, Math.min(dagen, dagenVorigeMaand)));
 
-  return <Overzicht start={start} end={gisteren} compare={{ start: vorigeStart, end: vorigeEind }} />;
+  return (
+    <>
+      <Overzicht start={start} end={gisteren} compare={{ start: vorigeStart, end: vorigeEind }} />
+    </>
+  );
 }

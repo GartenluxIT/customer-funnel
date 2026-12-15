@@ -8,6 +8,7 @@ import { resolvePeriods, toISO } from "@/lib/dates"
 const tabs = [
   { label: "Dag", href: "/" },
   { label: "Maand", href: "/monthly" },
+  { label: "Offline", href: "/offline" },
   { label: "HubSpot", href: "/hubspot" },
   { label: "Analytics", href: "/analytics" },
   { label: "Google Ads", href: "/google-ads" },
