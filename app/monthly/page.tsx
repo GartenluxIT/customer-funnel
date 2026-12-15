@@ -7,7 +7,7 @@ import { addDays, todayUTC } from "@/lib/dates";
 
 export default function MonthlyPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Monthly laden...</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Maand data laden...</main>}>
       <MonthlyContent />
     </Suspense>
   );

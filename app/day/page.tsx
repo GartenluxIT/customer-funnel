@@ -6,7 +6,7 @@ import { addDays, todayUTC } from "@/lib/dates";
 
 export default function DailyPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Daily laden...</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dag data laden...</main>}>
       <DailyContent />
     </Suspense>
   );

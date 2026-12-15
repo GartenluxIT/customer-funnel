@@ -17,12 +17,17 @@ import MicrosoftIcon from "./icons/MicrosoftIcon";
 import ChatGPTIcon from "./icons/ChatGPTIcon";
 import KostenKaartjes from "@/components/KostenKaartjes";
 import OfflineTotaal from "@/components/OfflineTotaal";
+import TotaalKosten from "@/components/TotaalKosten";
 
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (site) => GA_SITES[site].propertyId && GA_SITES[site].inTotaal
 );
 
+function heleMaanden(start: Date, end: Date) {
+    const laatsteDag = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+    return start.getUTCDate() === 1 && end.getUTCDate() === laatsteDag;
+}
 
 export async function getGoogleLeadTotals(start: Date, end: Date) {
     const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
@@ -49,10 +54,12 @@ export default async function Overzicht({
     start,
     end,
     compare,
+    toonKostenUitleg = false,
 }: {
     start: Date;
     end: Date;
     compare: Period | null;
+    toonKostenUitleg?: boolean;
 }) {
 
     await connection();
@@ -232,10 +239,26 @@ export default async function Overzicht({
                 title="Offline & overige kosten"
                 subtitle="Uit het kostenoverzicht · alleen per volledige maand"
                 icon={<EuroIcon />}
-                accent="#003399"
+                accent="#E8B84A"
                 aside={<OfflineTotaal start={start} end={end} />}
             />
             <KostenKaartjes start={start} end={end} compare={compare} />
+            {toonKostenUitleg && !heleMaanden(start, end) && (
+                <p className="mt-2 rounded-sm border border-dashed border-gray-500/30 px-5 py-4 text-xs text-gray-500">
+                    Let op bij het vergelijken: de online kosten hierboven (Meta en Google Ads) komen per dag uit de
+                    API&apos;s en tellen alle dagen van je periode mee. De offline kosten staan alleen per hele maand
+                    in het kostenoverzicht, dus een maand die maar deels in je periode valt, telt daar niet mee. Kies
+                    een periode van hele maanden, bijvoorbeeld 1 mei tot en met 30 juni, om beide blokken één op één
+                    te vergelijken.
+                </p>
+            )}
+            <SectionHeading
+                title="Totale marketingkosten"
+                subtitle="Online per dag (API's) + offline & overig per volledige maand (kostenoverzicht)"
+                icon={<EuroIcon />}
+                accent="#E8B84A"
+                aside={<TotaalKosten start={start} end={end} online={totalSpend} />}
+            />
         </main >
     );
 }

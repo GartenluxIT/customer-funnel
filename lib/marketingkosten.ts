@@ -160,11 +160,18 @@ export function beschikbaarheid(
         };
     }
 
-    const ontbreekt = alle.filter((m) => !maanden.some((x) => volgnummer(x) === volgnummer(m)));
+    const isIn = (lijst: Maand[], m: Maand) => lijst.some((x) => volgnummer(x) === volgnummer(m));
+    const deels = alle.filter((m) => !isIn(volledig, m)); // maanden die maar deels in de periode vallen
+    const nietIngevuld = volledig.filter((m) => !isIn(maanden, m)); // hele maanden zonder data
+
+    const redenen = [
+        ...(deels.length ? [`${deels.map(maandLabel).join(" en ")} valt maar deels in de periode`] : []),
+        ...(nietIngevuld.length ? [`${periodeLabel(nietIngevuld)} nog niet ingevuld`] : []),
+    ];
     return {
         ok: true,
         maanden,
-        onvolledig: ontbreekt.length > 0 ? `Alleen ${periodeLabel(maanden)} · ${periodeLabel(ontbreekt)} niet beschikbaar` : undefined,
+        onvolledig: redenen.length ? `Alleen ${periodeLabel(maanden)} · ${redenen.join(" · ")}` : undefined,
     };
 }
 

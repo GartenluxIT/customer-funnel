@@ -17,5 +17,5 @@ async function FlexContent({ searchParams }: { searchParams: Promise<PeriodParam
   await connection();
   const { start, end, compare } = resolvePeriods(await searchParams);
 
-  return <Overzicht start={start} end={end} compare={compare} />;
+  return <Overzicht start={start} end={end} compare={compare} toonKostenUitleg />;
 }
