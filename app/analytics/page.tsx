@@ -15,6 +15,7 @@ import Flag from "@/components/Flag";
 import PeriodCard from "@/components/PeriodCard";
 import SiteComparisonTable from "@/components/SiteComparisonTable";
 import Section from "@/components/Section";
+import MetricIcon, { ANALYTICS_KLEUREN, type MetricSoort } from "@/components/icons/MetricIcon";
 
 function parseSite(value: string | string[] | undefined): GaSite {
     const raw = Array.isArray(value) ? value[0] : value;
@@ -67,15 +68,22 @@ async function GoogleContent({
     const siteColumns = vergelijkSites.map((s) => ({ key: s, naam: GA_SITES[s].naam }));
 
     const cards = [
-        { label: "Sessies", key: "sessions", format: "number" },
-        { label: "Gebruikers", key: "users", format: "number" },
-        { label: "Nieuwe gebruikers", key: "newUsers", format: "number" },
-        { label: "Paginaweergaven", key: "pageViews", format: "number" },
-        { label: "Conversies (key events)", key: "keyEvents", format: "number" },
-        { label: "Conversieratio", key: "keyEventRate", format: "percent" },
-        { label: "Engagement rate", key: "engagementRate", format: "percent" },
-        { label: "Gem. sessieduur", key: "avgSessionDuration", format: "duration" },
-    ] as const;
+        { label: "Sessies", key: "sessions", format: "number", icon: "sessie" },
+        { label: "Gebruikers", key: "users", format: "number", icon: "klant" },
+        { label: "Nieuwe gebruikers", key: "newUsers", format: "number", icon: "nieuweGebruiker" },
+        { label: "Paginaweergaven", key: "pageViews", format: "number", icon: "impressies" },
+        { label: "Conversies (key events)", key: "keyEvents", format: "number", icon: "conversies" },
+        { label: "Conversieratio", key: "keyEventRate", format: "percent", icon: "conversieratio" },
+        { label: "Engagement rate", key: "engagementRate", format: "percent", icon: "engagement" },
+        { label: "Gem. sessieduur", key: "avgSessionDuration", format: "duration", icon: "tijd" },
+    ] as const satisfies readonly { icon: MetricSoort }[];
+
+    // alleen organisch: het Google Ads-verkeer staat op de Google Ads-tab
+    const leadCards = [
+        { label: "Leads via Google organisch", key: "organischLeads", format: "number", icon: "conversies" },
+        { label: "Sessies via Google organisch", key: "organischSessies", format: "number", icon: "sessie" },
+        { label: "Afspraakaanvragen via Google organisch", key: "organischAfspraken", format: "number", icon: "afspraak" },
+    ] as const satisfies readonly { icon: MetricSoort }[];
 
     const landen = [
         { code: "DE", naam: "Duitsland" },
@@ -84,14 +92,7 @@ async function GoogleContent({
         { code: "onbekend", naam: "Onbekend" },
     ] as const;
 
-    const leadCards = [
-        { label: "Leads via Google Ads", key: "adsLeads", format: "number" },
-        { label: "Sessies via Google Ads", key: "adsSessies", format: "number" },
-        { label: "Leads via Google organisch", key: "organischLeads", format: "number" },
-        { label: "Sessies via Google organisch", key: "organischSessies", format: "number" },
-        { label: "Afspraakaanvragen via Google Ads", key: "adsAfspraken", format: "number" },
-        { label: "Afspraakaanvragen via Google organisch", key: "organischAfspraken", format: "number" },
-    ] as const;
+
 
     return (
         <main className="mx-auto w-full max-w-5xl px-6 py-8">
@@ -100,7 +101,7 @@ async function GoogleContent({
                 <SiteSelect options={siteOptions} value={site} />
                 <PeriodCard period={{ start, end }} compare={compare} />
             </div>
-            <Section title="Verkeersbronnen per site (sessies)" icon={<GoogleIcon />}>
+            <Section title="Verkeersbronnen per site (sessies)" icon={<MetricIcon soort="sessie" colors={ANALYTICS_KLEUREN} />}>
                 <SiteComparisonTable columns={siteColumns} data={bronnenPerSite} />
                 <p className="mt-3 text-xs text-gray-500">
                     Lijken twee kolommen bijna gelijk, dan meten die properties waarschijnlijk dezelfde website.
@@ -122,7 +123,7 @@ async function GoogleContent({
                                 value={nu[land.code][c.key]}
                                 previous={vorig?.[land.code][c.key]}
                                 format={c.format}
-                                icon={<GoogleIcon />}
+                                icon={<MetricIcon soort={c.icon} colors={ANALYTICS_KLEUREN} />}
                             />
                         ))}
 
@@ -133,7 +134,7 @@ async function GoogleContent({
                                 value={leadsNu[land.code][c.key]}
                                 previous={leadsVorig?.[land.code][c.key]}
                                 format={c.format}
-                                icon={<GoogleIcon />}
+                                icon={<MetricIcon soort={c.icon} colors={ANALYTICS_KLEUREN} />}
                             />
                         ))}
                     </div>

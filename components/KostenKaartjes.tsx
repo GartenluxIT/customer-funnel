@@ -1,5 +1,5 @@
 import KpiCard from "@/components/KpiCard";
-import EuroIcon from "@/components/icons/EuroIcon";
+import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
 import type { Period } from "@/lib/dates";
 import {
     beschikbaarheid,
@@ -14,19 +14,25 @@ import {
     type Maand,
 } from "@/lib/marketingkosten";
 
+// EU-blauw met goud: dezelfde stijl als het euro-icoon in de kopbalk
+const KLEUR = "#003399";
+const SYMBOOL = "#FFCC00";
+
 type Kaart = {
     label: string;
+    icon: MetricSoort;
     format: "currency" | "percent";
     omzetNodig?: boolean;
     waarde: (data: KostenData, maanden: Maand[]) => number;
 };
 
 const KAARTEN: Kaart[] = [
-    { label: "Offline kosten", format: "currency", waarde: (d, m) => som(kostenIn(d, m, offline)) },
-    { label: "Bureau, tools & overig", format: "currency", waarde: (d, m) => som(kostenIn(d, m, overig)) },
-    { label: "Alle marketingkosten (incl. Meta & Google, volgens facturen)", format: "currency", waarde: (d, m) => som(kostenIn(d, m)) },
+    { label: "Offline kosten", icon: "offline", format: "currency", waarde: (d, m) => som(kostenIn(d, m, offline)) },
+    { label: "Bureau, tools & overig", icon: "bureau", format: "currency", waarde: (d, m) => som(kostenIn(d, m, overig)) },
+    { label: "Alle marketingkosten (incl. Meta & Google, volgens facturen)", icon: "kosten", format: "currency", waarde: (d, m) => som(kostenIn(d, m)) },
     {
         label: "Marketingkosten in % van de omzet",
+        icon: "aandeel",
         format: "percent",
         omzetNodig: true,
         waarde: (d, m) => {
@@ -54,7 +60,7 @@ export default async function KostenKaartjes({ start, end, compare }: Period & {
                         label={k.label}
                         format={k.format}
                         higherIsBetter={false}
-                        icon={<EuroIcon />}
+                        icon={<MetricIcon soort={k.icon} color={KLEUR} symbolColor={SYMBOOL} />}
                         value={nu.ok ? k.waarde(data, nu.maanden) : 0}
                         unavailable={nu.ok ? undefined : nu.reden}
                         note={nu.ok ? nu.onvolledig : undefined}

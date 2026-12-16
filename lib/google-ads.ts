@@ -6,16 +6,18 @@ const API_VERSION = process.env.GOOGLE_ADS_API_VERSION ?? "v23";
 
 const auth = serviceAccount(["https://www.googleapis.com/auth/adwords"]);
 
-const CUSTOMER_IDS = (process.env.GOOGLE_ADS_CUSTOMER_IDS ?? "")
+/** Uit GOOGLE_ADS_ACCOUNTS, bijvoorbeeld "1522708641:DE,2367653393:NL". */
+const ACCOUNTS = (process.env.GOOGLE_ADS_ACCOUNTS ?? process.env.GOOGLE_ADS_CUSTOMER_IDS ?? "")
     .split(",")
-    .map((id) => id.trim().replaceAll("-", ""))
-    .filter(Boolean);
+    .map((deel) => deel.trim())
+    .filter(Boolean)
+    .map((deel) => {
+        const [id, land] = deel.split(":");
+        return { id: id.replaceAll("-", ""), land: land?.toUpperCase() || null };
+    });
 
-/** Welk Ads-account bij welk land hoort (voor de vlag en de volgorde op de pagina). */
-export const ACCOUNT_LANDEN: Record<string, string> = {
-    "1522708641": "DE",
-    "2367653393": "NL",
-};
+const CUSTOMER_IDS = ACCOUNTS.map((a) => a.id);
+const landVan = (id: string) => ACCOUNTS.find((a) => a.id === id)?.land ?? null;
 
 async function adsQuery(customerId: string, query: string) {
     const { token } = await auth.getAccessToken();
@@ -117,7 +119,7 @@ function verdeling(rijen: any[], naamVan: (r: any) => string): Verdeling {
 export async function getGoogleAdsAccounts(start: Date, end: Date): Promise<AdsAccount[]> {
     const accounts = await Promise.all(
         CUSTOMER_IDS.map(async (id): Promise<AdsAccount> => {
-            const land = ACCOUNT_LANDEN[id] ?? null;
+            const land = landVan(id);
             try {
                 const [klant, campagneRijen, actieRijen, apparaatRijen] = await Promise.all([
                     adsQuery(

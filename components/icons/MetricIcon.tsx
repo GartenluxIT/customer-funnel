@@ -15,10 +15,22 @@ export type MetricSoort =
     | "download"
     | "mail"
     | "formulier"
-    | "klant";
+    | "klant"
+    // kostenoverzicht
+    | "offline"
+    | "bureau"
+    | "aandeel"
+    // websiteanalyse
+    | "sessie"
+    | "nieuweGebruiker"
+    | "engagement"
+    | "tijd";
 
 /** Vier kleurvlakken (linksboven, rechtsboven, linksonder, rechtsonder), net als je GoogleIcon. */
 export const GOOGLE_KLEUREN = ["#F5B400", "#E5483B", "#2FA84F", "#3B7DE0"] as const;
+
+/** Google Analytics: geel boven, oranje onder (de warme tinten van Analytics). */
+export const ANALYTICS_KLEUREN = ["#F9AB00", "#F9AB00", "#E37400", "#E37400"] as const;
 
 // muiswijzer, getekend vanaf (0,0); verplaatsen en schalen met transform
 const WIJZER = "M0 0 L0 24 L6.5 18.5 L10.5 27 L14.5 25 L10.5 16.5 L18.5 16.5 Z";
@@ -152,6 +164,63 @@ function Symbool({ soort, kleur, achter, rand = 0 }: { soort: MetricSoort; kleur
                 <g {...lijn}>
                     <circle cx="32" cy="24" r="7.5" />
                     <path d="M17 49 C17 40 23.5 35.5 32 35.5 C40.5 35.5 47 40 47 49" />
+                </g>
+            );
+        case "offline":
+            return (
+                <g {...lijn}>
+                    <path d="M14 17 H42 V47 H19 A5 5 0 0 1 14 42 Z" />
+                    <path d="M42 26 H50 V42 A5 5 0 0 1 40 42" />
+                    <path d="M20 25 H36" />
+                    <path d="M20 32 H36" />
+                    <path d="M20 39 H30" />
+                </g>
+            );
+        case "bureau":
+            return (
+                <g {...lijn}>
+                    <rect x="13" y="23" width="38" height="25" rx="4" />
+                    <path d="M25 23 V19 A3 3 0 0 1 28 16 H36 A3 3 0 0 1 39 19 V23" />
+                    <path d="M13 34 H51" />
+                </g>
+            );
+        case "aandeel":
+            return (
+                <g>
+                    <circle cx="32" cy="32" r="16" {...lijn} />
+                    <path d="M32 32 V16 A16 16 0 0 1 47.2 37 Z" {...vlak} />
+                </g>
+            );
+        case "sessie":
+            return (
+                <g>
+                    <rect x="12" y="16" width="40" height="32" rx="4" {...lijn} />
+                    <path d="M12 25 H52" {...lijn} />
+                    {stip(18.5, 20.5, 1.6)}
+                    {stip(24, 20.5, 1.6)}
+                </g>
+            );
+        case "nieuweGebruiker":
+            return (
+                <g {...lijn}>
+                    <circle cx="27" cy="24" r="7" />
+                    <path d="M13 48 C13 40 19 35.5 27 35.5 C30.5 35.5 33.5 36.3 35.8 37.8" />
+                    <path d="M45 31 V43" />
+                    <path d="M39 37 H51" />
+                </g>
+            );
+        case "engagement":
+            return (
+                <path
+                    d="M32 47 C22 40 14 33 14 25.5 A8.5 8.5 0 0 1 32 21.5 A8.5 8.5 0 0 1 50 25.5 C50 33 42 40 32 47 Z"
+                    {...lijn}
+                />
+            );
+        case "tijd":
+            return (
+                <g {...lijn}>
+                    <circle cx="32" cy="32" r="16" />
+                    <path d="M32 22 V32 L39 36.5" />
                 </g>
             );
     }

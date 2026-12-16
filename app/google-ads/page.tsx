@@ -10,7 +10,12 @@ import CampagneTabel from "@/components/CampagneTabel";
 import Verdeling from "@/components/Verdeling";
 import Flag from "@/components/Flag";
 import GoogleIcon from "@/components/icons/GoogleIcon";
-import MetricIcon, { GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
+import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
+import MetricIcon, { ANALYTICS_KLEUREN, GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
+
+const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
+    (s) => GA_SITES[s].propertyId && GA_SITES[s].inTotaal
+);
 
 const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
 
@@ -41,13 +46,30 @@ export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<
     );
 }
 
+/** Ads-verkeer volgens Analytics, per land opgeteld over de sites. */
+async function analyticsPerLand(start: Date, end: Date) {
+    const perSite = await Promise.all(gaSites.map((s) => getGoogleLeadsPerCountry(start, end, s)));
+    const uit: Record<string, { leads: number; sessies: number; afspraken: number }> = {};
+    for (const perLand of perSite) {
+        for (const [land, c] of Object.entries(perLand)) {
+            const r = (uit[land] ??= { leads: 0, sessies: 0, afspraken: 0 });
+            r.leads += c.adsLeads;
+            r.sessies += c.adsSessies;
+            r.afspraken += c.adsAfspraken;
+        }
+    }
+    return uit;
+}
+
 async function GoogleAdsContent({ searchParams }: { searchParams: Promise<PeriodParams> }) {
     await connection();
     const { start, end, compare } = resolvePeriods(await searchParams);
 
-    const [accounts, vorigeAccounts] = await Promise.all([
+    const [accounts, vorigeAccounts, ga, gaVorig] = await Promise.all([
         getGoogleAdsAccounts(start, end),
         compare ? getGoogleAdsAccounts(compare.start, compare.end) : null,
+        analyticsPerLand(start, end),
+        compare ? analyticsPerLand(compare.start, compare.end) : null,
     ]);
 
     const vorig = (a: AdsAccount) => vorigeAccounts?.find((v) => v.id === a.id && !v.fout);
@@ -73,6 +95,9 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
 
             {accounts.map((account) => {
                 const v = vorig(account);
+                const gaNu = account.land ? ga[account.land] : undefined;
+                const gaToen = account.land ? gaVorig?.[account.land] : undefined;
+
                 return (
                     <Section
                         key={account.id}
@@ -86,6 +111,7 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                             </p>
                         ) : (
                             <>
+                                {/* Google Ads zelf */}
                                 <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                                     {CARDS.map((c) => (
                                         <KpiCard
@@ -99,6 +125,46 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                                         />
                                     ))}
                                 </div>
+
+                                {/* Volgens Google Analytics */}
+                                {gaNu && (
+                                    <>
+                                        <h3 className="mb-2 text-base font-semibold text-gray-900">Volgens Google Analytics</h3>
+                                        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                            <KpiCard
+                                                label="Leads uit Google Ads"
+                                                value={gaNu.leads}
+                                                previous={gaToen?.leads}
+                                                format="number"
+                                                icon={<MetricIcon soort="conversies" colors={ANALYTICS_KLEUREN} />}
+                                            />
+                                            <KpiCard
+                                                label="Kosten per lead"
+                                                value={gaNu.leads ? account.totaal.spend / gaNu.leads : 0}
+                                                previous={v && gaToen?.leads ? v.totaal.spend / gaToen.leads : undefined}
+                                                format="currency"
+                                                higherIsBetter={false}
+                                                icon={<MetricIcon soort="kostenPerConversie" colors={ANALYTICS_KLEUREN} />}
+                                            />
+                                            <KpiCard
+                                                label="Afspraakaanvragen uit Google Ads"
+                                                value={gaNu.afspraken}
+                                                previous={gaToen?.afspraken}
+                                                format="number"
+                                                icon={<MetricIcon soort="afspraak" colors={ANALYTICS_KLEUREN} />}
+                                            />
+                                            <KpiCard
+                                                label="Sessies uit Google Ads"
+                                                value={gaNu.sessies}
+                                                previous={gaToen?.sessies}
+                                                format="number"
+                                                icon={<MetricIcon soort="sessie" colors={ANALYTICS_KLEUREN} />}
+                                            />
+                                        </div>
+                                    </>
+                                )}
+
+                                {/* Conversies per actie */}
                                 {account.perActie.length > 0 && (
                                     <>
                                         <h3 className="mb-2 text-base font-semibold text-gray-900">Conversies per actie</h3>
@@ -108,9 +174,7 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                                                     key={actie.naam}
                                                     label={actie.naam}
                                                     value={actie.conversies}
-                                                    previous={
-                                                        v ? (v.perActie.find((x) => x.naam === actie.naam)?.conversies ?? 0) : undefined
-                                                    }
+                                                    previous={v ? (v.perActie.find((x) => x.naam === actie.naam)?.conversies ?? 0) : undefined}
                                                     format="number"
                                                     icon={<MetricIcon soort={iconVoorActie(actie.naam)} colors={GOOGLE_KLEUREN} />}
                                                 />
@@ -134,3 +198,4 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
         </main>
     );
 }
+

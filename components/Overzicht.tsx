@@ -1,24 +1,25 @@
-
 import { connection } from "next/server";
 import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
-import { toISO, Period } from "@/lib/dates";
+import { toISO, type Period } from "@/lib/dates";
+import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
+import { getGoogleAdsSpend } from "@/lib/google-ads";
+import { getMetaPerCountry, landen } from "@/lib/meta";
 import SectionHeading from "@/components/SectionHeading";
 import PeriodCard from "@/components/PeriodCard";
 import KpiCard from "@/components/KpiCard";
-import FacebookIcon from "@/components/icons/FacebookIcon";
-import HubSpotIcon from "@/components/icons/HubSpotIcon";
-import GoogleIcon from "@/components/icons/GoogleIcon";
-import { getMetaPerCountry } from "@/lib/meta";
-import { landen } from "@/lib/meta";
 import EuroIcon from "@/components/icons/EuroIcon";
 import LeadsIcon from "@/components/icons/LeadsIcon";
-import MicrosoftIcon from "./icons/MicrosoftIcon";
-import ChatGPTIcon from "./icons/ChatGPTIcon";
+import MetricIcon, { GOOGLE_KLEUREN } from "@/components/icons/MetricIcon";
 import KostenKaartjes from "@/components/KostenKaartjes";
 import TotaalKosten from "@/components/TotaalKosten";
 import OfflineHeading from "@/components/OfflineHeading";
-import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
-import { getGoogleAdsSpend } from "@/lib/google-ads";
+
+// kleur per kanaal; het symbool zegt wat het kaartje meet
+const HUBSPOT = "#FF7A59";
+const META = "#1877F2";
+const MICROSOFT = "#0078D4";
+const CHATGPT = "#10A37F";
+const TOTAAL = "#003399";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (site) => GA_SITES[site].propertyId && GA_SITES[site].inTotaal
@@ -55,15 +56,13 @@ export default async function Overzicht({
     compare: Period | null;
     toonKostenUitleg?: boolean;
 }) {
-
     await connection();
     const [
         leadsPerBron, previousLeads,
         showroomVisitors, previousShowroomVisitors,
         nu, vorig,
         google, previousGoogle,
-        googleCost, previousGoogleCost
-
+        googleCost, previousGoogleCost,
     ] = await Promise.all([
         getAllLeads(toISO(start), toISO(end)),
         compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
@@ -77,11 +76,8 @@ export default async function Overzicht({
         compare ? getGoogleAdsSpend(compare.start, compare.end) : null,
     ]);
 
-    const metaLeads = (
-        period: Awaited<ReturnType<typeof getMetaPerCountry>> | null,
-    ) => period
-            ? Object.values(period).reduce((total, metrics) => total + metrics.leads, 0)
-            : 0;
+    const metaLeads = (period: Awaited<ReturnType<typeof getMetaPerCountry>> | null) =>
+        period ? Object.values(period).reduce((total, metrics) => total + metrics.leads, 0) : 0;
 
     const cards = [
         {
@@ -89,50 +85,44 @@ export default async function Overzicht({
             key: "leadsHS",
             value: leadsPerBron.length,
             previous: previousLeads?.length,
-            format: "number",
-            icon: <HubSpotIcon />,
+            icon: <MetricIcon soort="klant" color={HUBSPOT} />,
         },
         {
             label: "Showroombezoekers",
             key: "showroomVisitors",
             value: showroomVisitors,
             previous: previousShowroomVisitors ?? undefined,
-            format: "number",
-            icon: <HubSpotIcon />,
+            icon: <MetricIcon soort="winkel" color={HUBSPOT} />,
         },
         {
             label: "Meta leads",
             key: "leadsFB",
             value: metaLeads(nu),
             previous: vorig ? metaLeads(vorig) : undefined,
-            format: "number",
-            icon: <FacebookIcon />,
+            icon: <MetricIcon soort="conversies" color={META} />,
         },
         {
             label: "Google Ads leads",
             key: "leadsGoogleAds",
             value: google.ads,
             previous: previousGoogle?.ads,
-            format: "number",
-            icon: <GoogleIcon />,
+            icon: <MetricIcon soort="conversies" colors={GOOGLE_KLEUREN} />,
         },
         {
             label: "Google organisch leads",
             key: "leadsGoogleOrganic",
             value: google.organisch,
             previous: previousGoogle?.organisch,
-            format: "number",
-            icon: <GoogleIcon />,
+            icon: <MetricIcon soort="route" colors={GOOGLE_KLEUREN} />,
         },
         {
             label: "Afspraakaanvragen via Google Ads",
             key: "afsprakenGoogleAds",
             value: google.adsAfspraken,
             previous: previousGoogle?.adsAfspraken,
-            format: "number",
-            icon: <GoogleIcon />,
+            icon: <MetricIcon soort="afspraak" colors={GOOGLE_KLEUREN} />,
         },
-    ] as const;
+    ];
 
     const metaSpend = landen.reduce((total, land) => total + nu[land.code].spend, 0);
     const previousMetaSpend = vorig
@@ -148,29 +138,26 @@ export default async function Overzicht({
     const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
 
     return (
-        <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
+        <main className="mx-auto w-full max-w-5xl px-6 py-8">
             <div className="mb-6">
                 <PeriodCard period={{ start, end }} compare={compare} />
             </div>
-            <SectionHeading
-                title="Leads & afspraken"
-                subtitle="HubSpot, Meta en Google"
-                icon={<LeadsIcon />}
-                accent="#E8B84A"
-            />
-            <div className="grid grid-cols-1 gap-4 bg-gray-100 md:grid-cols-2">
+
+            <SectionHeading title="Leads & afspraken" subtitle="HubSpot, Meta en Google" icon={<LeadsIcon />} accent="#E8B84A" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {cards.map((c) => (
                     <KpiCard
                         key={c.key}
                         label={c.label}
                         value={c.value}
                         previous={c.previous}
-                        format={c.format}
+                        format="number"
                         higherIsBetter={true}
                         icon={c.icon}
                     />
                 ))}
             </div>
+
             <SectionHeading
                 title="Online marketingkosten"
                 subtitle="Meta en Google Ads, alle landen"
@@ -185,12 +172,12 @@ export default async function Overzicht({
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <KpiCard
-                    label="Totale online marketing uitgaven (Microsoft + ChatGPT mist nog)"
+                    label="Totale online marketing uitgaven"
                     value={totalSpend}
                     previous={previousTotalSpend}
                     format="currency"
                     higherIsBetter={false}
-                    icon={<EuroIcon />}
+                    icon={<MetricIcon soort="kosten" color={TOTAAL} />}
                 />
                 <KpiCard
                     label="Meta spend"
@@ -198,7 +185,7 @@ export default async function Overzicht({
                     previous={previousMetaSpend}
                     format="currency"
                     higherIsBetter={false}
-                    icon={<FacebookIcon />}
+                    icon={<MetricIcon soort="kosten" color={META} />}
                 />
                 <KpiCard
                     label="Google Ads spend"
@@ -206,27 +193,29 @@ export default async function Overzicht({
                     previous={previousGoogleCost ?? undefined}
                     format="currency"
                     higherIsBetter={false}
-                    icon={<GoogleIcon />}
+                    icon={<MetricIcon soort="kosten" colors={GOOGLE_KLEUREN} />}
                 />
                 <KpiCard
                     label="Microsoft Ads spend"
                     value={0}
                     format="currency"
                     higherIsBetter={false}
-                    icon={<MicrosoftIcon />}
-                    unavailable="to be added"
+                    icon={<MetricIcon soort="kosten" color={MICROSOFT} />}
+                    unavailable="Koppeling volgt nog"
                 />
                 <KpiCard
                     label="ChatGPT spend"
                     value={0}
                     format="currency"
                     higherIsBetter={false}
-                    icon={<ChatGPTIcon />}
-                    unavailable="to be added"
+                    icon={<MetricIcon soort="kosten" color={CHATGPT} />}
+                    unavailable="Koppeling volgt nog"
                 />
             </div>
+
             <OfflineHeading start={start} end={end} />
             <KostenKaartjes start={start} end={end} compare={compare} />
+
             {toonKostenUitleg && !heleMaanden(start, end) && (
                 <p className="mt-2 rounded-sm border border-dashed border-gray-500/30 px-5 py-4 text-xs text-gray-500">
                     Let op bij het vergelijken: de online kosten hierboven (Meta en Google Ads) komen per dag uit de
@@ -236,6 +225,7 @@ export default async function Overzicht({
                     te vergelijken.
                 </p>
             )}
+
             <SectionHeading
                 title="Totale marketingkosten"
                 subtitle="Online per dag (API's) + offline & overig per volledige maand (kostenoverzicht)"
@@ -243,6 +233,6 @@ export default async function Overzicht({
                 accent="#E8B84A"
                 aside={<TotaalKosten start={start} end={end} online={totalSpend} />}
             />
-        </main >
+        </main>
     );
 }

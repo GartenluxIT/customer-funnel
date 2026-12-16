@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { serviceAccount } from "@/lib/google-auth";
 import { parseKostenBlad, type KostenRegel, type OmzetRegel } from "@/lib/kostenParser";
 
@@ -26,7 +27,7 @@ async function sheetsGet(pad: string) {
 }
 
 /** Leest het kostenoverzicht uit de Google Sheet, in de opbouw van het originele Excel-bestand. */
-export async function getKostenData(): Promise<KostenData> {
+export const getKostenData = cache(async (): Promise<KostenData> => {
     if (!SHEET_ID) throw new Error("KOSTEN_SHEET_ID ontbreekt in de omgevingsvariabelen.");
 
     const [meta, waarden] = await Promise.all([
@@ -41,7 +42,7 @@ export async function getKostenData(): Promise<KostenData> {
     const bijgewerkt = stand ? `${stand[3]}-${stand[2].padStart(2, "0")}-${stand[1].padStart(2, "0")}` : null;
 
     return { bijgewerkt, kosten, omzet, onbekendeKanalen };
-}
+});
 
 /* ---------- maanden ---------- */
 
@@ -64,11 +65,18 @@ export function maandenInPeriode(start: Date, end: Date): Maand[] {
     return maanden;
 }
 
+/** "jan 2024 – okt 2026", of bij gaten "jan 2023 – dec 2023, nov 2026". */
 export function periodeLabel(maanden: Maand[]) {
-    if (maanden.length === 0) return "";
-    const eerste = maandLabel(maanden[0]);
-    const laatste = maandLabel(maanden[maanden.length - 1]);
-    return eerste === laatste ? eerste : `${eerste} – ${laatste}`;
+    const gesorteerd = [...maanden].sort((a, b) => volgnummer(a) - volgnummer(b));
+    const reeksen: Maand[][] = [];
+    for (const m of gesorteerd) {
+        const laatste = reeksen.at(-1);
+        if (laatste && volgnummer(m) === volgnummer(laatste.at(-1)!) + 1) laatste.push(m);
+        else reeksen.push([m]);
+    }
+    return reeksen
+        .map((r) => (r.length === 1 ? maandLabel(r[0]) : `${maandLabel(r[0])} – ${maandLabel(r.at(-1)!)}`))
+        .join(", ");
 }
 
 /** De laatste maand waarvoor kosten zijn ingevuld. */
@@ -129,9 +137,16 @@ function heeftOmzet(data: KostenData, m: Maand) {
     return data.omzet.some((o) => o.jaar === m.jaar && o.maand === m.maand);
 }
 
+/** De eerste maand waarvoor kosten zijn ingevuld. */
+export function eersteMaand(data: KostenData): Maand {
+    const r = data.kosten.reduce((min, x) => (volgnummer(x) < volgnummer(min) ? x : min));
+    return { jaar: r.jaar, maand: r.maand };
+}
+
 function bruikbaar(data: KostenData, maanden: Maand[], omzetNodig: boolean) {
-    const grens = volgnummer(laatsteMaand(data));
-    return maanden.filter((m) => volgnummer(m) <= grens && (!omzetNodig || heeftOmzet(data, m)));
+    const van = volgnummer(eersteMaand(data));
+    const tot = volgnummer(laatsteMaand(data));
+    return maanden.filter((m) => volgnummer(m) >= van && volgnummer(m) <= tot && (!omzetNodig || heeftOmzet(data, m)));
 }
 
 /**
@@ -152,6 +167,9 @@ export function beschikbaarheid(
     }
 
     const maanden = bruikbaar(data, volledig, omzetNodig);
+    if (maanden.length === 0 && volledig.every((m) => volgnummer(m) < volgnummer(eersteMaand(data)))) {
+        return { ok: false, reden: `Het kostenoverzicht begint pas in ${maandLabel(eersteMaand(data))}` };
+    }
     if (maanden.length === 0) {
         const wat = omzetNodig ? "Kosten of omzet" : "Kosten";
         return {
@@ -162,9 +180,13 @@ export function beschikbaarheid(
 
     const isIn = (lijst: Maand[], m: Maand) => lijst.some((x) => volgnummer(x) === volgnummer(m));
     const deels = alle.filter((m) => !isIn(volledig, m)); // maanden die maar deels in de periode vallen
-    const nietIngevuld = volledig.filter((m) => !isIn(maanden, m)); // hele maanden zonder data
+    const begin = volgnummer(eersteMaand(data));
+    const zonderData = volledig.filter((m) => !isIn(maanden, m));
+    const voorBegin = zonderData.filter((m) => volgnummer(m) < begin); // vóór het kostenoverzicht begint
+    const nietIngevuld = zonderData.filter((m) => volgnummer(m) >= begin); // (nog) niet ingevuld
 
     const redenen = [
+        ...(voorBegin.length ? [`kostenoverzicht begint pas in ${maandLabel(eersteMaand(data))}`] : []),
         ...(deels.length ? [`${deels.map(maandLabel).join(" en ")} valt maar deels in de periode`] : []),
         ...(nietIngevuld.length ? [`${periodeLabel(nietIngevuld)} nog niet ingevuld`] : []),
     ];
