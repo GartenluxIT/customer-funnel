@@ -1,27 +1,21 @@
-import { JWT } from "google-auth-library";
+import { serviceAccount } from "@/lib/google-auth";
 import { toISO } from "@/lib/dates";
 
 // Controleer de actuele versie in de release notes van de Google Ads API
 const API_VERSION = process.env.GOOGLE_ADS_API_VERSION ?? "v23";
 
-function privateKey() {
-    return (process.env.GA_PRIVATE_KEY ?? "")
-        .trim()
-        .replace(/^["']|["']$/g, "")
-        .replace(/\\n/g, "\n");
-}
-
-// zelfde service account als voor Analytics, maar met de Ads-scope
-const auth = new JWT({
-    email: process.env.GA_CLIENT_EMAIL,
-    key: privateKey(),
-    scopes: ["https://www.googleapis.com/auth/adwords"],
-});
+const auth = serviceAccount(["https://www.googleapis.com/auth/adwords"]);
 
 const CUSTOMER_IDS = (process.env.GOOGLE_ADS_CUSTOMER_IDS ?? "")
     .split(",")
     .map((id) => id.trim().replaceAll("-", ""))
     .filter(Boolean);
+
+/** Welk Ads-account bij welk land hoort (voor de vlag en de volgorde op de pagina). */
+export const ACCOUNT_LANDEN: Record<string, string> = {
+    "1522708641": "DE",
+    "2367653393": "NL",
+};
 
 async function adsQuery(customerId: string, query: string) {
     const { token } = await auth.getAccessToken();
@@ -45,17 +39,165 @@ async function adsQuery(customerId: string, query: string) {
     return (data.results ?? []) as any[];
 }
 
-/** Totale kosten in euro over alle accounts in GOOGLE_ADS_CUSTOMER_IDS. */
+const periode = (start: Date, end: Date) => `segments.date BETWEEN '${toISO(start)}' AND '${toISO(end)}'`;
+
+/* ---------- cijfers ---------- */
+
+export type AdsMetrics = {
+    spend: number;
+    clicks: number;
+    impressions: number;
+    conversions: number;
+    ctr: number; // in procenten
+    cpc: number;
+    costPerConversion: number;
+    conversionRate: number; // in procenten
+};
+
+/** Afgeleide cijfers zelf berekenen uit de totalen, zodat ze ook bij optellen kloppen. */
+function metrics(spend: number, clicks: number, impressions: number, conversions: number): AdsMetrics {
+    return {
+        spend,
+        clicks,
+        impressions,
+        conversions,
+        ctr: impressions ? (clicks / impressions) * 100 : 0,
+        cpc: clicks ? spend / clicks : 0,
+        costPerConversion: conversions ? spend / conversions : 0,
+        conversionRate: clicks ? (conversions / clicks) * 100 : 0,
+    };
+}
+
+function uitRij(m: any) {
+    return {
+        spend: Number(m?.costMicros ?? 0) / 1_000_000,
+        clicks: Number(m?.clicks ?? 0),
+        impressions: Number(m?.impressions ?? 0),
+        conversions: Number(m?.conversions ?? 0),
+    };
+}
+
+export type AdsCampaign = AdsMetrics & { id: string; naam: string; status: string };
+
+export type Verdeling = { naam: string; conversies: number }[];
+
+export type AdsAccount = {
+    id: string;
+    naam: string;
+    land: string | null;
+    totaal: AdsMetrics;
+    campagnes: AdsCampaign[];
+    perActie: Verdeling; // conversies per conversieactie, bijv. "Termin vereinbaren"
+    perApparaat: Verdeling; // conversies per apparaat: mobiel, desktop, tablet
+    fout?: string;
+};
+
+const APPARATEN: Record<string, string> = {
+    MOBILE: "Mobiel",
+    DESKTOP: "Desktop",
+    TABLET: "Tablet",
+    CONNECTED_TV: "Smart-tv",
+    OTHER: "Overig",
+};
+
+/** Rijen met één segment en metrics.conversions → gesorteerde verdeling, zonder nullen. */
+function verdeling(rijen: any[], naamVan: (r: any) => string): Verdeling {
+    const per: Record<string, number> = {};
+    for (const r of rijen) {
+        const naam = naamVan(r);
+        per[naam] = (per[naam] ?? 0) + Number(r.metrics?.conversions ?? 0);
+    }
+    return Object.entries(per)
+        .filter(([, c]) => c > 0)
+        .sort(([, a], [, b]) => b - a)
+        .map(([naam, conversies]) => ({ naam, conversies }));
+}
+
+/** Totalen en campagnes per Ads-account. Een account dat faalt, krijgt `fout` in plaats van de pagina te laten crashen. */
+export async function getGoogleAdsAccounts(start: Date, end: Date): Promise<AdsAccount[]> {
+    const accounts = await Promise.all(
+        CUSTOMER_IDS.map(async (id): Promise<AdsAccount> => {
+            const land = ACCOUNT_LANDEN[id] ?? null;
+            try {
+                const [klant, campagneRijen, actieRijen, apparaatRijen] = await Promise.all([
+                    adsQuery(
+                        id,
+                        `SELECT customer.descriptive_name, metrics.cost_micros, metrics.clicks, metrics.impressions, metrics.conversions
+             FROM customer WHERE ${periode(start, end)}`
+                    ),
+                    adsQuery(
+                        id,
+                        `SELECT campaign.id, campaign.name, campaign.status,
+                    metrics.cost_micros, metrics.clicks, metrics.impressions, metrics.conversions
+             FROM campaign
+             WHERE ${periode(start, end)} AND metrics.cost_micros > 0
+             ORDER BY metrics.cost_micros DESC`
+                    ),
+                    adsQuery(
+                        id,
+                        `SELECT segments.conversion_action_name, metrics.conversions
+             FROM customer WHERE ${periode(start, end)} AND metrics.conversions > 0`
+                    ),
+                    adsQuery(
+                        id,
+                        `SELECT segments.device, metrics.conversions
+             FROM customer WHERE ${periode(start, end)}`
+                    ),
+                ]);
+
+                const t = klant.reduce(
+                    (som, r) => {
+                        const x = uitRij(r.metrics);
+                        return {
+                            spend: som.spend + x.spend,
+                            clicks: som.clicks + x.clicks,
+                            impressions: som.impressions + x.impressions,
+                            conversions: som.conversions + x.conversions,
+                        };
+                    },
+                    { spend: 0, clicks: 0, impressions: 0, conversions: 0 }
+                );
+
+                return {
+                    id,
+                    naam: klant[0]?.customer?.descriptiveName ?? id,
+                    land,
+                    totaal: metrics(t.spend, t.clicks, t.impressions, t.conversions),
+                    campagnes: campagneRijen.map((r) => {
+                        const x = uitRij(r.metrics);
+                        return {
+                            id: String(r.campaign?.id),
+                            naam: r.campaign?.name ?? "(zonder naam)",
+                            status: r.campaign?.status ?? "",
+                            ...metrics(x.spend, x.clicks, x.impressions, x.conversions),
+                        };
+                    }),
+                    perActie: verdeling(actieRijen, (r) => r.segments?.conversionActionName ?? "(onbekend)"),
+                    perApparaat: verdeling(apparaatRijen, (r) => APPARATEN[r.segments?.device] ?? r.segments?.device ?? "Overig"),
+                };
+            } catch (err) {
+                console.error(`Google Ads mislukt voor account ${id}:`, err);
+                return { id, naam: id, land, totaal: metrics(0, 0, 0, 0), campagnes: [], perActie: [], perApparaat: [], fout: String(err) };
+            }
+        })
+    );
+
+    // Duitsland eerst, dan Nederland, dan de rest
+    const volgorde = ["DE", "NL", "BE"];
+    const rang = (a: AdsAccount) => {
+        const i = volgorde.indexOf(a.land ?? "");
+        return i === -1 ? volgorde.length : i;
+    };
+    return accounts.sort((a, b) => rang(a) - rang(b));
+}
+
+/** Totale kosten in euro over alle accounts. Gebruikt op het dashboard (één lichte query per account). */
 export async function getGoogleAdsSpend(start: Date, end: Date): Promise<number> {
     const perAccount = await Promise.all(
         CUSTOMER_IDS.map(async (id) => {
             try {
-                const rows = await adsQuery(
-                    id,
-                    `SELECT metrics.cost_micros FROM customer
-           WHERE segments.date BETWEEN '${toISO(start)}' AND '${toISO(end)}'`
-                );
-                return rows.reduce((som, r) => som + Number(r.metrics?.costMicros ?? 0), 0) / 1_000_000;
+                const rows = await adsQuery(id, `SELECT metrics.cost_micros FROM customer WHERE ${periode(start, end)}`);
+                return rows.reduce((som, r) => som + uitRij(r.metrics).spend, 0);
             } catch (err) {
                 console.error(`Google Ads mislukt voor account ${id}:`, err);
                 return 0;

@@ -60,6 +60,8 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
 
     return (
         <>
+
+            {/*  TODO -> OfflineHeading toevoegen. */}
             <SectionHeading
                 title="Offline & overige kosten"
                 subtitle={`${label}${vergelijkLabel ? ` · vergeleken met ${vergelijkLabel}` : ""}${data.bijgewerkt ? ` · stand ${datum.format(new Date(data.bijgewerkt))}` : ""}`}

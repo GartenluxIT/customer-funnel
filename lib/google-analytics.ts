@@ -272,21 +272,3 @@ export async function getTrafficSources(site: GaSite, start: Date, end: Date) {
         return {};
     }
 }
-
-export async function getGoogleAdsCost(start: Date, end: Date, site: GaSite) {
-    const p = clampPeriod(start, end, GA_MIN);
-    if (!p) return 0;
-
-    try {
-        const res = await runReport({
-            property: `properties/${GA_SITES[site].propertyId}`,
-            dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
-            dimensions: [{ name: "sessionCampaignName" }],
-            metrics: [{ name: "advertiserAdCost" }],
-        });
-        return Number(res.rows?.[0]?.metricValues?.[0]?.value ?? 0);
-    } catch (err) {
-        console.error(`Google Ads-kosten mislukt voor ${site}:`, err);
-        return 0;
-    }
-}

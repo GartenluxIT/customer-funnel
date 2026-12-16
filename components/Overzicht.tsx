@@ -2,7 +2,6 @@
 import { connection } from "next/server";
 import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
 import { toISO, Period } from "@/lib/dates";
-import { GA_SITES, getGoogleAdsCost, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 import SectionHeading from "@/components/SectionHeading";
 import PeriodCard from "@/components/PeriodCard";
 import KpiCard from "@/components/KpiCard";
@@ -18,6 +17,8 @@ import ChatGPTIcon from "./icons/ChatGPTIcon";
 import KostenKaartjes from "@/components/KostenKaartjes";
 import TotaalKosten from "@/components/TotaalKosten";
 import OfflineHeading from "@/components/OfflineHeading";
+import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
+import { getGoogleAdsSpend } from "@/lib/google-ads";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (site) => GA_SITES[site].propertyId && GA_SITES[site].inTotaal
@@ -43,12 +44,6 @@ export async function getGoogleLeadTotals(start: Date, end: Date) {
     return { ads, organisch, adsAfspraken, organischAfspraken };
 }
 
-export async function getGoogleAdsCostTotal(start: Date, end: Date) {
-    const perSite = await Promise.all(gaSites.map((site) => getGoogleAdsCost(start, end, site)));
-    return perSite.reduce((som, kosten) => som + kosten, 0);
-}
-
-
 export default async function Overzicht({
     start,
     end,
@@ -67,7 +62,8 @@ export default async function Overzicht({
         showroomVisitors, previousShowroomVisitors,
         nu, vorig,
         google, previousGoogle,
-        googleCost, previousGoogleCost,
+        googleCost, previousGoogleCost
+
     ] = await Promise.all([
         getAllLeads(toISO(start), toISO(end)),
         compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
@@ -77,8 +73,8 @@ export default async function Overzicht({
         compare ? getMetaPerCountry(compare.start, compare.end) : null,
         getGoogleLeadTotals(start, end),
         compare ? getGoogleLeadTotals(compare.start, compare.end) : null,
-        getGoogleAdsCostTotal(start, end),
-        compare ? getGoogleAdsCostTotal(compare.start, compare.end) : null,
+        getGoogleAdsSpend(start, end),
+        compare ? getGoogleAdsSpend(compare.start, compare.end) : null,
     ]);
 
     const metaLeads = (

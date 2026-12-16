@@ -12,7 +12,7 @@ const tabs = [
   { label: "Offline", href: "/offline" },
   { label: "HubSpot", href: "/hubspot" },
   { label: "Analytics", href: "/analytics" },
-  // { label: "Google Ads", href: "/google-ads" },
+  { label: "Google Ads", href: "/google-ads" },
   { label: "Meta", href: "/meta" },
   // { label: "Microsoft", href: "/microsoft" },
   // { label: "ChatGPT", href: "/chatgpt" },
