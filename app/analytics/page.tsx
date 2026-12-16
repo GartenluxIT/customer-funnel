@@ -76,14 +76,24 @@ async function GoogleContent({
         { label: "Conversieratio", key: "keyEventRate", format: "percent", icon: "conversieratio" },
         { label: "Engagement rate", key: "engagementRate", format: "percent", icon: "engagement" },
         { label: "Gem. sessieduur", key: "avgSessionDuration", format: "duration", icon: "tijd" },
-    ] as const satisfies readonly { icon: MetricSoort }[];
+    ] as const satisfies readonly {
+        label: string;
+        key: string;
+        format: "number" | "percent" | "duration";
+        icon: MetricSoort;
+    }[];
 
     // alleen organisch: het Google Ads-verkeer staat op de Google Ads-tab
     const leadCards = [
         { label: "Leads via Google organisch", key: "organischLeads", format: "number", icon: "conversies" },
         { label: "Sessies via Google organisch", key: "organischSessies", format: "number", icon: "sessie" },
         { label: "Afspraakaanvragen via Google organisch", key: "organischAfspraken", format: "number", icon: "afspraak" },
-    ] as const satisfies readonly { icon: MetricSoort }[];
+    ] as const satisfies readonly {
+        label: string;
+        key: string;
+        format: "number" | "percent" | "duration";
+        icon: MetricSoort;
+    }[];
 
     const landen = [
         { code: "DE", naam: "Duitsland" },
