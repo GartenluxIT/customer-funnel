@@ -139,8 +139,8 @@ async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodPa
 
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-8">
-      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+    <main className="dashboard-page">
+      <div className="mb-4 card-grid">
         <PeriodCard period={{ start, end }} compare={compare} />
         <KpiCard
           label="Nieuwe contacten"

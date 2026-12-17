@@ -25,8 +25,8 @@ async function ChatGPTContent({
   const { start, end, compare } = resolvePeriods(await searchParams);
 
   return (
-    <main className="mx-auto w-full max-w-5xl bg-gray-100 px-6 py-8">
-      <div className="mb-6">
+    <main className="dashboard-page">
+      <div className="mb-4 card-grid">
         <PeriodCard period={{ start, end }} compare={compare} />
       </div>
       <p className="text-gray-500">Deze pagina komt binnenkort.</p>

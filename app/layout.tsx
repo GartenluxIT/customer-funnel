@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense
           fallback={
             <nav aria-label="Dashboard" className="border-b border-gray-200">
-              <div className="mx-auto max-w-6xl px-6 py-3 text-sm text-gray-500">
+              <div className="mx-auto max-w-[1800px] px-4 lg:px-8 py-3 text-sm text-gray-500">
                 Navigatie laden...
               </div>
             </nav>

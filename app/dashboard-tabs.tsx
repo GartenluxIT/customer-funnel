@@ -15,12 +15,12 @@ const tabs = [
   { label: "Analytics", href: "/analytics" },
   { label: "Google Ads", href: "/google-ads" },
   { label: "Meta", href: "/meta" },
-  // { label: "Microsoft", href: "/microsoft" },
-  // { label: "ChatGPT", href: "/chatgpt" },
+  { label: "Microsoft", href: "/microsoft" },
+  { label: "ChatGPT", href: "/chatgpt" },
   // { label: "To Do", href: "/todo" },
 ];
 
-const VASTE_PERIODE = ["/", "/month"];
+const VASTE_PERIODE = ["/day", "/month"];
 
 export default function DashboardTabs() {
   const pathname = usePathname();
@@ -28,9 +28,9 @@ export default function DashboardTabs() {
   const query = searchParams.toString();
 
   return (
-    <nav aria-label="Dashboard" className="border-b border-gray-200 bg-background">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6">
-        <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+    <nav aria-label="Dashboard" className="border-b border-white/10">
+      <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between gap-4 px-4 lg:px-8">
+        <ul className="flex h-full min-w-0 flex-1 items-stretch gap-2 overflow-x-auto">
           {tabs.map((tab) => {
             const isActive = pathname === tab.href;
             return (
@@ -38,7 +38,7 @@ export default function DashboardTabs() {
                 <TabLink
                   href={query ? `${tab.href}?${query}` : tab.href}
                   current={isActive}
-                  className={`block border-b-2 px-4 py-3 text-sm font-medium transition-colors ${isActive ? "border-[#E8B84A] text-white" : "border-transparent text-gray-400 hover:text-white"
+                  className={`flex h-full items-center border-b-2 px-4 text-sm font-medium transition-colors ${isActive ? "border-[#E8B84A] text-white" : "border-transparent text-gray-400 hover:text-white"
                     }`}
                 >
                   {tab.label}
@@ -48,11 +48,11 @@ export default function DashboardTabs() {
           })}
         </ul>
 
-        {!VASTE_PERIODE.includes(pathname) && (
-          <div className="m-2">
-            <PeriodPicker searchParams={searchParams} />
-          </div>
-        )}
+        <div className="flex h-full shrink-0 items-center justify-end">
+          {pathname === "/day" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
+          {pathname === "/month" && <span className="text-sm text-gray-400">Vorige maand</span>}
+          {!VASTE_PERIODE.includes(pathname) && <PeriodPicker searchParams={searchParams} />}
+        </div>
 
       </div>
     </nav>

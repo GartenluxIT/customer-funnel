@@ -62,8 +62,8 @@ async function MetaContent({
   const totaalLeads = landen.reduce((som, land) => som + nu[land.code].leads, 0);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-8">
-      <div className="mb-6">
+    <main className="dashboard-page">
+      <div className="mb-4 card-grid">
         <PeriodCard period={{ start, end }} compare={compare} />
       </div>
       <SectionHeading
@@ -86,7 +86,7 @@ async function MetaContent({
           icon={<Flag code={land.code} />}
           iconClassName="flex h-6 w-7 items-center"
         >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="card-grid">
             {cards.map((c) => (
               <KpiCard
                 key={c.key}

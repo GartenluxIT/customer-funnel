@@ -112,6 +112,19 @@ export const COMPARE_LABELS: Record<Exclude<CompareMode, "off">, string> = {
 };
 
 export function previousPeriod(start: Date, end: Date): Period {
+    const lastDayOfEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+    const wholeMonths = start.getUTCDate() === 1 && end.getUTCDate() === lastDayOfEnd;
+
+    if (wholeMonths) {
+        // same number of calendar months directly before: nov → okt, q3 → q2
+        const months =
+            (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1;
+        return {
+            start: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - months, 1)),
+            end: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 0)),
+        };
+    }
+
     const length = end.getTime() - start.getTime();
     const prevEnd = addDays(start, -1);
     return { start: new Date(prevEnd.getTime() - length), end: prevEnd };

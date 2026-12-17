@@ -1,5 +1,6 @@
-import { CARD, CARD_UNAVAILABLE } from "@/lib/styles";
+import { HEADING } from "@/lib/styles";
 
+/** Section title: plain text with a thin line underneath. Only cards get a box. */
 export default function SectionHeading({
     title,
     subtitle,
@@ -13,20 +14,23 @@ export default function SectionHeading({
     icon?: React.ReactNode;
     accent?: string;
     aside?: React.ReactNode;
-    /** Reason there is no data for this period. Set → same style as an empty card. */
+    /** Reason there is no data for this period. Set → muted title with the reason on the right. */
     unavailable?: string;
 }) {
-    if (unavailable) {
-        return (
-            <div className={`mb-4 mt-10 flex items-center gap-4 px-5 py-4 first:mt-0 ${CARD_UNAVAILABLE}`}>
-                {icon && <span className="h-10 w-10 shrink-0 opacity-40 grayscale">{icon}</span>}
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-2xl font-semibold tracking-tight text-gray-500">{title}</h2>
-                    {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
-                </div>
+    return (
+        <div className={`mb-4 mt-12 first:mt-0 ${HEADING} ${unavailable ? "border-dashed" : ""}`}>
+            <span className="h-5 w-1 shrink-0 rounded-full" style={{ backgroundColor: unavailable ? "#6B7280" : accent }} />
+            {icon && <span className={`h-7 w-7 shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}>{icon}</span>}
+
+            <div className="min-w-0 flex-1">
+                <h2 className={`text-lg font-semibold tracking-tight ${unavailable ? "text-gray-500" : "text-gray-900"}`}>{title}</h2>
+                {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+            </div>
+
+            {unavailable ? (
                 <div className="text-right">
-                    <p className="flex items-center justify-end gap-2 text-base font-medium text-gray-500">
-                        <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" aria-hidden="true">
+                    <p className="flex items-center justify-end gap-1.5 text-sm font-medium text-gray-500">
+                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
                             <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
                             <path d="M5 15 L15 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                         </svg>
@@ -34,21 +38,9 @@ export default function SectionHeading({
                     </p>
                     <p className="text-xs text-amber-500">{unavailable}</p>
                 </div>
-            </div>
-        );
-    }
-
-    return (
-        <div
-            className={`mb-4 mt-10 flex items-center gap-4 border-l-4 px-5 py-4 first:mt-0 ${CARD}`}
-            style={{ borderLeftColor: accent }}
-        >
-            {icon && <span className="h-10 w-10 shrink-0">{icon}</span>}
-            <div className="min-w-0 flex-1">
-                <h2 className="text-2xl font-semibold tracking-tight text-gray-900">{title}</h2>
-                {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
-            </div>
-            {aside && <div className="text-right">{aside}</div>}
+            ) : (
+                aside && <div className="text-right">{aside}</div>
+            )}
         </div>
     );
 }

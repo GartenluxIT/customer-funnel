@@ -14,3 +14,9 @@ export const PANEL = "rounded-md border border-white/10 bg-black/10 shadow-md sh
 
 /** Hover effect for clickable or highlighted blocks. */
 export const HOVER = "transition-colors hover:border-white/20";
+
+/** Section titles: plain text with a thin line underneath, no box. */
+export const HEADING = "flex items-center gap-3 border-b border-white/10 pb-3";
+
+/** Small muted remark under a block, e.g. why something is missing. One line instead of an empty card. */
+export const NOTE = "flex items-start gap-2 text-xs text-gray-500";

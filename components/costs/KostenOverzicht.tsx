@@ -79,14 +79,13 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
             {ontbreekt.length > 0 && (
                 <p className="mb-4 rounded-sm border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-gray-900">
                     Voor {periodeLabel(ontbreekt)} zijn nog geen kosten ingevuld (laatste maand: {maandLabel(laatsteMaand(data))}).
-                    Die maanden tellen als € 0.
                 </p>
             )}
 
             <KostenKaartjes start={start} end={end} compare={compare} />
 
             <Section title={`Kosten per kanaal · ${label}`}>
-                <BreakdownList rows={kanaalRows} color="#003399" />
+                <BreakdownList rows={kanaalRows} color="#003399" emptyText="Geen kosten ingevuld voor deze periode." />.
                 <p className="mt-3 text-xs text-gray-500">
                     Meta en Google Ads staan hier niet bij: die komen rechtstreeks uit de API&apos;s.
                 </p>

@@ -203,7 +203,7 @@ export default function DateRangePicker(props: Props) {
             <button
                 type="button"
                 onClick={() => (open ? setOpen(false) : openPicker())}
-                className="flex items-center gap-3 rounded-md px-3 py-2 text-right hover:bg-surface-muted"
+                className="flex items-center gap-3 rounded-md px-3 py-1 text-right hover:bg-white/5"
             >
                 <span className="flex flex-col">
                     <span className="text-sm font-semibold text-gray-900">

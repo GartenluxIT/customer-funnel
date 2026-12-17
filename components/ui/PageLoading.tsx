@@ -26,7 +26,7 @@ export default function PageLoading({
     cards?: number;
 }) {
     return (
-        <main className="mx-auto w-full max-w-5xl px-6 py-8" aria-busy="true">
+        <main className="dashboard-page" aria-busy="true">
             <LoadingBar />
 
             <div className="mb-6 flex items-center gap-3 rounded-sm bg-surface px-6 py-5 shadow-sm">
@@ -42,7 +42,7 @@ export default function PageLoading({
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="card-grid">
                 {Array.from({ length: cards }, (_, i) => (
                     <CardSkeleton key={i} />
                 ))}

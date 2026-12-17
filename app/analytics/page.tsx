@@ -106,11 +106,12 @@ async function GoogleContent({
 
 
     return (
-        <main className="mx-auto w-full max-w-5xl px-6 py-8">
-
-            <div className="mb-6 flex flex-col gap-4">
-                <SiteSelect options={siteOptions} value={site} />
+        <main className="dashboard-page">
+            <div className="mb-4 card-grid">
                 <PeriodCard period={{ start, end }} compare={compare} />
+            </div>
+            <div className="mb-4">
+                <SiteSelect options={siteOptions} value={site} />
             </div>
             <Section title="Verkeersbronnen per site (sessies)" icon={<MetricIcon soort="sessie" colors={ANALYTICS_KLEUREN} />}>
                 <SiteComparisonTable columns={siteColumns} data={bronnenPerSite} />
@@ -126,7 +127,7 @@ async function GoogleContent({
                     icon={<Flag code={land.code} />}
                     iconClassName="flex h-6 w-7 items-center"
                 >
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="card-grid">
                         {cards.map((c) => (
                             <KpiCard
                                 key={c.key}

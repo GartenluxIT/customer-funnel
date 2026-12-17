@@ -77,8 +77,8 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
     const totaal = accounts.reduce((som, a) => som + a.totaal.spend, 0);
 
     return (
-        <main className="mx-auto w-full max-w-5xl px-6 py-8">
-            <div className="mb-8">
+        <main className="dashboard-page">
+            <div className="mb-4 card-grid">
                 <PeriodCard period={{ start, end }} compare={compare} />
             </div>
 
@@ -113,7 +113,7 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                         ) : (
                             <>
                                 {/* Google Ads zelf */}
-                                <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div className="mb-6 card-grid">
                                     {CARDS.map((c) => (
                                         <KpiCard
                                             key={c.key}
@@ -131,7 +131,7 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                                 {gaNu && (
                                     <>
                                         <h3 className="mb-2 text-base font-semibold text-gray-900">Volgens Google Analytics</h3>
-                                        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <div className="mb-6 card-grid">
                                             <KpiCard
                                                 label="Leads uit Google Ads"
                                                 value={gaNu.leads}
@@ -169,7 +169,7 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                                 {account.perActie.length > 0 && (
                                     <>
                                         <h3 className="mb-2 text-base font-semibold text-gray-900">Conversies per actie</h3>
-                                        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <div className="mb-6 card-grid">
                                             {account.perActie.map((actie) => (
                                                 <KpiCard
                                                     key={actie.naam}

@@ -1,4 +1,5 @@
 import KpiCard, { type Comparison } from "@/components/ui/KpiCard";
+import Notice from "@/components/ui/Notice";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
 import type { ComparisonPeriod, Period } from "@/lib/dates";
 import {
@@ -26,6 +27,9 @@ type Kaart = {
     waarde: (data: KostenData, maanden: Maand[]) => number;
 };
 
+/** Reasons are full sentences; inside a sentence they start lower-case. */
+const inline = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "");
+
 const KAARTEN: Kaart[] = [
     { label: "Offline kosten", icon: "offline", format: "currency", waarde: (d, m) => som(kostenIn(d, m, offline)) },
     { label: "Bureau, tools & overig", icon: "bureau", format: "currency", waarde: (d, m) => som(kostenIn(d, m, overig)) },
@@ -42,7 +46,10 @@ const KAARTEN: Kaart[] = [
     },
 ];
 
-/** De vier kostenkaartjes. Is er voor een periode geen data, dan staat dat duidelijk op het kaartje. */
+/**
+ * The cost cards from the Sheet. Only cards with data are shown; whatever is missing
+ * is explained in one quiet line underneath instead of an empty card per metric.
+ */
 export default async function KostenKaartjes({
     start,
     end,
@@ -55,32 +62,59 @@ export default async function KostenKaartjes({
 }) {
     const data = await getKostenData();
 
-    return (
-        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {KAARTEN.map((k) => {
-                const nu = beschikbaarheid(data, start, end, { omzetNodig: k.omzetNodig });
-                const compared: Comparison[] = comparisons.map((c) => {
-                    const then = vergelijkBeschikbaarheid(data, nu, start, c.start, { omzetNodig: k.omzetNodig });
-                    if (!then) return { label: c.label, unavailable: "niet beschikbaar" };
-                    return then.ok
-                        ? { label: c.label, value: k.waarde(data, then.maanden) }
-                        : { label: c.label, unavailable: then.reden };
-                });
+    const cards = KAARTEN.map((k) => ({ k, now: beschikbaarheid(data, start, end, { omzetNodig: k.omzetNodig }) }));
+    const shown = cards.filter((c) => c.now.ok);
+    const missing = cards.filter((c) => !c.now.ok);
 
-                return (
-                    <KpiCard
-                        key={k.label}
-                        label={k.label}
-                        format={k.format}
-                        higherIsBetter={false}
-                        icon={<MetricIcon soort={k.icon} color={KLEUR} symbolColor={SYMBOOL} />}
-                        value={nu.ok ? k.waarde(data, nu.maanden) : 0}
-                        unavailable={nu.ok ? undefined : nu.reden}
-                        note={nu.ok ? nu.onvolledig : undefined}
-                        comparisons={compared.length > 0 ? compared : undefined}
-                    />
-                );
-            })}
+    // Nothing at all for this period: one line, no cards.
+    if (shown.length === 0) {
+        return (
+            <Notice className="mb-6">
+                Geen offline en overige kosten voor deze periode: {missing[0].now.ok ? "" : inline(missing[0].now.reden)}.
+                Deze kosten staan per hele maand in het kostenoverzicht.
+            </Notice>
+        );
+    }
+
+    return (
+        <div className="mb-6">
+            <div className="card-grid">
+                {shown.map(({ k, now }) => {
+                    if (!now.ok) return null;
+                    const compared: Comparison[] = comparisons.map((c) => {
+                        const then = vergelijkBeschikbaarheid(data, now, start, c.start, { omzetNodig: k.omzetNodig });
+                        if (!then) return { label: c.label, unavailable: "niet beschikbaar" };
+                        return then.ok
+                            ? { label: c.label, value: k.waarde(data, then.maanden) }
+                            : { label: c.label, unavailable: then.reden };
+                    });
+
+                    return (
+                        <KpiCard
+                            key={k.label}
+                            label={k.label}
+                            format={k.format}
+                            higherIsBetter={false}
+                            icon={<MetricIcon soort={k.icon} color={KLEUR} symbolColor={SYMBOOL} />}
+                            value={k.waarde(data, now.maanden)}
+                            note={now.onvolledig}
+                            comparisons={compared.length > 0 ? compared : undefined}
+                        />
+                    );
+                })}
+            </div>
+
+            {missing.length > 0 && (
+                <Notice className="mt-3">
+                    Nog niet beschikbaar:{" "}
+                    {missing.map(({ k, now }, i) => (
+                        <span key={k.label}>
+                            {i > 0 && "; "}
+                            {k.label.toLowerCase()} ({now.ok ? "" : inline(now.reden)})
+                        </span>
+                    ))}
+                </Notice>
+            )}
         </div>
     );
 }

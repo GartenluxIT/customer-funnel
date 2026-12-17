@@ -9,12 +9,16 @@ export type BreakdownRow = {
 const nf = new Intl.NumberFormat("nl-NL");
 const pf = new Intl.NumberFormat("nl-NL", { style: "percent", maximumFractionDigits: 1 });
 
-export default function BreakdownList({ rows, color = "#FF7A59" }: { rows: BreakdownRow[]; color?: string }) {
+export default function BreakdownList({
+    rows,
+    color = "#FF7A59",
+    emptyText = "Geen leads in deze periode.",
+}: { rows: BreakdownRow[]; color?: string; emptyText?: string }) {
     const total = rows.reduce((sum, r) => sum + r.value, 0);
     const max = Math.max(1, ...rows.map((r) => r.value));
 
     if (rows.length === 0) {
-        return <p className="text-sm text-gray-500">Geen leads in deze periode.</p>;
+        return <p className="text-sm text-gray-500">{emptyText}</p>;
     }
 
     return (

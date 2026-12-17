@@ -10,12 +10,11 @@ import MetricIcon, { GOOGLE_KLEUREN, type MetricSoort } from "@/components/icons
 import KostenKaartjes from "@/components/costs/KostenKaartjes";
 import TotaalKosten from "@/components/costs/TotaalKosten";
 import OfflineHeading from "@/components/costs/OfflineHeading";
+import Notice from "@/components/ui/Notice";
 
 // colour per channel; the symbol says what the card measures
 const HUBSPOT = "#FF7A59";
 const META = "#1877F2";
-const MICROSOFT = "#0078D4";
-const CHATGPT = "#10A37F";
 const EU_BLUE = "#003399";
 const GOLD = "#FFCC00";
 
@@ -97,13 +96,13 @@ export default async function Overzicht({
         ));
 
     return (
-        <main className="mx-auto w-full max-w-5xl px-6 py-8">
+        <main className="dashboard-page">
             <div className="mb-6">
                 <PeriodCard period={{ start, end }} comparisons={comparisons} />
             </div>
 
             <SectionHeading title="Leads & afspraken" subtitle="HubSpot, Meta en Google" icon={<LeadsIcon />} accent="#E8B84A" />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{renderCards(LEAD_CARDS)}</div>
+            <div className="card-grid">{renderCards(LEAD_CARDS)}</div>
 
             <SectionHeading
                 title="Online marketingkosten"
@@ -117,37 +116,17 @@ export default async function Overzicht({
                     </>
                 }
             />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {renderCards(ONLINE_COST_CARDS)}
-                <KpiCard
-                    label="Microsoft Ads spend"
-                    value={0}
-                    format="currency"
-                    higherIsBetter={false}
-                    icon={icon("kosten", MICROSOFT)}
-                    unavailable="Koppeling volgt nog"
-                />
-                <KpiCard
-                    label="ChatGPT spend"
-                    value={0}
-                    format="currency"
-                    higherIsBetter={false}
-                    icon={icon("kosten", CHATGPT)}
-                    unavailable="Koppeling volgt nog"
-                />
-            </div>
+            <div className="card-grid">{renderCards(ONLINE_COST_CARDS)}</div>
+            <Notice className="mb-6 mt-3">Microsoft Advertising en ChatGPT Ads komen hier zodra de koppelingen klaar zijn.</Notice>
 
             <OfflineHeading start={start} end={end} />
             <KostenKaartjes start={start} end={end} comparisons={comparisons} />
 
             {showCostExplanation && !isWholeMonths(start, end) && (
-                <p className="mt-2 rounded-sm border border-dashed border-gray-500/30 px-5 py-4 text-xs text-gray-500">
-                    Let op bij het vergelijken: de online kosten hierboven (Meta en Google Ads) komen per dag uit de
-                    API&apos;s en tellen alle dagen van je periode mee. De offline kosten staan alleen per hele maand
-                    in het kostenoverzicht, dus een maand die maar deels in je periode valt, telt daar niet mee. Kies
-                    een periode van hele maanden, bijvoorbeeld 1 mei tot en met 30 juni, om beide blokken één op één
-                    te vergelijken.
-                </p>
+                <Notice className="-mt-3 mb-6">
+                    Online kosten tellen elke dag van je periode mee, offline kosten alleen hele maanden. Kies hele
+                    maanden (bijvoorbeeld 1 mei t/m 30 juni) om beide één op één te vergelijken.
+                </Notice>
             )}
 
             <SectionHeading
