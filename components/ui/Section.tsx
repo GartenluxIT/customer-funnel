@@ -1,3 +1,6 @@
+import { PANEL } from "@/lib/styles";
+
+/** Collapsible block, e.g. one per country. Open by default. */
 export default function Section({
     title,
     icon,
@@ -12,8 +15,8 @@ export default function Section({
     children: React.ReactNode;
 }) {
     return (
-        <details open={defaultOpen} className="group mb-6 rounded-sm bg-surface shadow-sm">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
+        <details open={defaultOpen} className={`group mb-6 ${PANEL}`}>
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-md px-6 py-4 select-none [&::-webkit-details-marker]:hidden">
                 {icon && <span className={`shrink-0 ${iconClassName}`}>{icon}</span>}
                 <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
                 <svg

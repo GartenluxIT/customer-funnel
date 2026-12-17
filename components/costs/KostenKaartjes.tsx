@@ -1,6 +1,6 @@
-import KpiCard from "@/components/KpiCard";
+import KpiCard, { type Comparison } from "@/components/ui/KpiCard";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
-import type { Period } from "@/lib/dates";
+import type { ComparisonPeriod, Period } from "@/lib/dates";
 import {
     beschikbaarheid,
     getKostenData,
@@ -43,16 +43,29 @@ const KAARTEN: Kaart[] = [
 ];
 
 /** De vier kostenkaartjes. Is er voor een periode geen data, dan staat dat duidelijk op het kaartje. */
-export default async function KostenKaartjes({ start, end, compare }: Period & { compare: Period | null }) {
+export default async function KostenKaartjes({
+    start,
+    end,
+    compare,
+    comparisons = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [],
+}: Period & {
+    /** One comparison period (older pages). Use `comparisons` for several. */
+    compare?: Period | null;
+    comparisons?: ComparisonPeriod[];
+}) {
     const data = await getKostenData();
 
     return (
         <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {KAARTEN.map((k) => {
                 const nu = beschikbaarheid(data, start, end, { omzetNodig: k.omzetNodig });
-                const toen = compare
-                    ? vergelijkBeschikbaarheid(data, nu, start, compare.start, { omzetNodig: k.omzetNodig })
-                    : null;
+                const compared: Comparison[] = comparisons.map((c) => {
+                    const then = vergelijkBeschikbaarheid(data, nu, start, c.start, { omzetNodig: k.omzetNodig });
+                    if (!then) return { label: c.label, unavailable: "niet beschikbaar" };
+                    return then.ok
+                        ? { label: c.label, value: k.waarde(data, then.maanden) }
+                        : { label: c.label, unavailable: then.reden };
+                });
 
                 return (
                     <KpiCard
@@ -64,8 +77,7 @@ export default async function KostenKaartjes({ start, end, compare }: Period & {
                         value={nu.ok ? k.waarde(data, nu.maanden) : 0}
                         unavailable={nu.ok ? undefined : nu.reden}
                         note={nu.ok ? nu.onvolledig : undefined}
-                        previous={toen?.ok ? k.waarde(data, toen.maanden) : undefined}
-                        previousUnavailable={toen && !toen.ok ? toen.reden : undefined}
+                        comparisons={compared.length > 0 ? compared : undefined}
                     />
                 );
             })}

@@ -7,6 +7,9 @@ export const DAY = 86_400_000;
 /** Eerste datum waarop het dashboard data toont. Eerder kiezen kan niet. */
 export const EARLIEST_DATE = new Date(Date.UTC(2023, 0, 1));
 
+/** A period to compare against, with the label shown on the cards (e.g. "vs okt 26"). */
+export type ComparisonPeriod = Period & { label: string };
+
 export type Period = { start: Date; end: Date };
 type ParamValue = string | string[] | undefined;
 

@@ -2,12 +2,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getAllLeads, getContactsPerLifecycleStage } from "@/lib/hubspot";
 import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
-import PeriodCard from "@/components/PeriodCard";
-import KpiCard from "@/components/KpiCard";
-import Section from "@/components/Section";
-import BreakdownList, { type BreakdownRow } from "@/components/BreakdownList";
-import Flag from "@/components/Flag";
+import PeriodCard from "@/components/ui/PeriodCard";
+import KpiCard from "@/components/ui/KpiCard";
+import Section from "@/components/ui/Section";
+import BreakdownList, { type BreakdownRow } from "@/components/ui/BreakdownList";
+import Flag from "@/components/ui/Flag";
 import HubSpotIcon from "@/components/icons/HubSpotIcon";
+import PageLoading from "@/components/ui/PageLoading";
 
 const SOURCE_LABELS: Record<string, string> = {
   ORGANIC_SEARCH: "Organisch zoeken",
@@ -99,7 +100,7 @@ function stageRows(nu: StageResult, vorig: StageResult | null): BreakdownRow[] {
 
 export default function HubspotPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Hubspot laden...</main>}>
+    <Suspense fallback={<PageLoading message="Kosten en campagnes ophalen uit Hubspot…" cards={8} />}>
       <HubspotContent searchParams={searchParams} />
     </Suspense>
   );

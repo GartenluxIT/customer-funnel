@@ -17,6 +17,9 @@ import {
     type PresetKey,
 } from "@/lib/dates";
 
+import { useTransition } from "react";
+import LoadingBar from "@/components/ui/LoadingBar";
+
 /* ---------- types & helpers ---------- */
 
 type Props = {
@@ -77,6 +80,8 @@ export default function DateRangePicker(props: Props) {
     const router = useRouter();
     const pathname = usePathname();
     const rootRef = useRef<HTMLDivElement>(null);
+    const [isPending, startTransition] = useTransition();
+
 
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<Draft>(() => draftFromProps(props));
@@ -174,7 +179,9 @@ export default function DateRangePicker(props: Props) {
             }
         }
 
-        router.replace(`${pathname}?${params}`, { scroll: false });
+        startTransition(() => {
+            router.replace(`${pathname}?${params}`, { scroll: false });
+        });
         setOpen(false);
     }
 
@@ -192,7 +199,7 @@ export default function DateRangePicker(props: Props) {
 
     return (
         <div ref={rootRef} className="relative">
-            {/* Knop rechtsboven */}
+            {isPending && <LoadingBar label="Periode laden" />}
             <button
                 type="button"
                 onClick={() => (open ? setOpen(false) : openPicker())}

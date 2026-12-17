@@ -1,20 +1,37 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import Overzicht from "@/components/Overzicht";
-import { addDays, todayUTC } from "@/lib/dates";
+import Overzicht from "@/components/overview/Overzicht";
+import { addDays, todayUTC, type ComparisonPeriod } from "@/lib/dates";
+import PageLoading from "@/components/ui/PageLoading";
 
+/** Same day n months earlier; clamps to the last day of a shorter month (31 mrt → 28 feb). */
+function shiftMonths(date: Date, months: number) {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay)));
+}
 
-export default function DailyPage() {
+/** A 7-day window ending on `end`. */
+const week = (end: Date) => ({ start: addDays(end, -6), end });
+
+export default function DayPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Dag data laden...</main>}>
-      <DailyContent />
+    <Suspense fallback={<PageLoading />}>
+      <DayContent />
     </Suspense>
   );
 }
 
-async function DailyContent() {
+async function DayContent() {
   await connection();
-  const gisteren = addDays(todayUTC(), -1);
+  const yesterday = addDays(todayUTC(), -1);
 
-  return <Overzicht start={gisteren} end={gisteren} compare={null} />;
+  const current = week(yesterday);
+  const comparisons: ComparisonPeriod[] = [
+    { ...week(shiftMonths(yesterday, -1)), label: "vs vorige maand" },
+    { ...week(shiftMonths(yesterday, -12)), label: "vs vorig jaar" },
+  ];
+
+  return <Overzicht start={current.start} end={current.end} comparisons={comparisons} />;
 }

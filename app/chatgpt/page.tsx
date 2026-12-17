@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
-import PeriodCard from "@/components/PeriodCard";
-
+import PeriodCard from "@/components/ui/PeriodCard";
+import PageLoading from "@/components/ui/PageLoading";
 
 export default function ChatGPTPage({
   searchParams,
@@ -10,7 +10,7 @@ export default function ChatGPTPage({
   searchParams: Promise<PeriodParams>;
 }) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">ChatGPT laden...</main>}>
+    <Suspense fallback={<PageLoading message="Kosten en campagnes ophalen uitChatGPT" />}>
       <ChatGPTContent searchParams={searchParams} />
     </Suspense>
   );

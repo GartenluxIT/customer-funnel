@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import DateRangePicker from "@/components/DateRangePicker";
+import DateRangePicker from "@/components/navigation/DateRangePicker";
 import { resolvePeriods, toISO } from "@/lib/dates"
+import TabLink from "@/components/navigation/TabLink";
 
 const tabs = [
   { label: "Dag", href: "/day" },
-  { label: "Maand", href: "/monthly" },
+  { label: "Maand", href: "/month" },
   { label: "Flex", href: "/flex" },
   { label: "Offline", href: "/offline" },
   { label: "HubSpot", href: "/hubspot" },
@@ -19,7 +20,7 @@ const tabs = [
   // { label: "To Do", href: "/todo" },
 ];
 
-const VASTE_PERIODE = ["/", "/monthly"];
+const VASTE_PERIODE = ["/", "/month"];
 
 export default function DashboardTabs() {
   const pathname = usePathname();
@@ -32,19 +33,16 @@ export default function DashboardTabs() {
         <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {tabs.map((tab) => {
             const isActive = pathname === tab.href;
-
             return (
               <li key={tab.href}>
-                <Link
+                <TabLink
                   href={query ? `${tab.href}?${query}` : tab.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`block border-b-2 px-4 py-3 text-sm font-medium transition-colors ${isActive
-                    ? "border-accent text-foreground"
-                    : "border-transparent text-gray-600 hover:border-accent/60 hover:text-foreground"
+                  current={isActive}
+                  className={`block border-b-2 px-4 py-3 text-sm font-medium transition-colors ${isActive ? "border-[#E8B84A] text-white" : "border-transparent text-gray-400 hover:text-white"
                     }`}
                 >
                   {tab.label}
-                </Link>
+                </TabLink>
               </li>
             );
           })}

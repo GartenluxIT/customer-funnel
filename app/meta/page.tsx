@@ -2,14 +2,15 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getMetaPerCountry, landen } from "@/lib/meta";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
-import KpiCard from "@/components/KpiCard";
-import Flag from "@/components/Flag";
-import PeriodCard from "@/components/PeriodCard";
-import Section from "@/components/Section";
+import KpiCard from "@/components/ui/KpiCard";
+import Flag from "@/components/ui/Flag";
+import PeriodCard from "@/components/ui/PeriodCard";
+import Section from "@/components/ui/Section";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
 import type { MetaMetrics } from "@/lib/meta";
-import SectionHeading from "@/components/SectionHeading";
+import SectionHeading from "@/components/ui/SectionHeading";
 import FacebookIcon from "@/components/icons/FacebookIcon";
+import PageLoading from "@/components/ui/PageLoading";
 
 const META_BLAUW = "#1877F2";
 
@@ -19,7 +20,7 @@ export default function MetaPage({
   searchParams: Promise<PeriodParams>;
 }) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Meta laden...</main>}>
+    <Suspense fallback={<PageLoading message="Kosten en campagnes ophalen uit Meta" />}>
       <MetaContent searchParams={searchParams} />
     </Suspense>
   );

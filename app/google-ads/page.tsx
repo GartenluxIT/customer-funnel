@@ -2,16 +2,17 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getGoogleAdsAccounts, type AdsAccount, type AdsMetrics } from "@/lib/google-ads";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
-import KpiCard from "@/components/KpiCard";
-import PeriodCard from "@/components/PeriodCard";
-import Section from "@/components/Section";
-import SectionHeading from "@/components/SectionHeading";
-import CampagneTabel from "@/components/CampagneTabel";
-import Verdeling from "@/components/Verdeling";
-import Flag from "@/components/Flag";
+import KpiCard from "@/components/ui/KpiCard";
+import PeriodCard from "@/components/ui/PeriodCard";
+import Section from "@/components/ui/Section";
+import SectionHeading from "@/components/ui/SectionHeading";
+import CampagneTabel from "@/components/google-ads/CampagneTabel";
+import Verdeling from "@/components/ui/Verdeling";
+import Flag from "@/components/ui/Flag";
 import GoogleIcon from "@/components/icons/GoogleIcon";
 import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 import MetricIcon, { ANALYTICS_KLEUREN, GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
+import PageLoading from "@/components/ui/PageLoading";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (s) => GA_SITES[s].propertyId && GA_SITES[s].inTotaal
@@ -40,7 +41,7 @@ const CARDS = [
 
 export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
     return (
-        <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-6 py-8">Laden...</main>}>
+        <Suspense fallback={<PageLoading message="Kosten en campagnes ophalen uit Google Ads…" cards={8} />}>
             <GoogleAdsContent searchParams={searchParams} />
         </Suspense>
     );

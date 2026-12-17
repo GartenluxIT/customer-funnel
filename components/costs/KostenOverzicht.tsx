@@ -1,7 +1,7 @@
-import KostenKaartjes from "@/components/KostenKaartjes";
-import SectionHeading from "@/components/SectionHeading";
-import Section from "@/components/Section";
-import BreakdownList, { type BreakdownRow } from "@/components/BreakdownList";
+import KostenKaartjes from "@/components/costs/KostenKaartjes";
+import SectionHeading from "@/components/ui/SectionHeading";
+import Section from "@/components/ui/Section";
+import BreakdownList, { type BreakdownRow } from "@/components/ui/BreakdownList";
 import EuroIcon from "@/components/icons/EuroIcon";
 import type { Period } from "@/lib/dates";
 import {

@@ -1,3 +1,5 @@
+import { CARD, CARD_UNAVAILABLE } from "@/lib/styles";
+
 export default function SectionHeading({
     title,
     subtitle,
@@ -11,12 +13,12 @@ export default function SectionHeading({
     icon?: React.ReactNode;
     accent?: string;
     aside?: React.ReactNode;
-    /** Reden waarom er voor deze periode geen data is. Gezet → balk in dezelfde stijl als een leeg kaartje. */
+    /** Reason there is no data for this period. Set → same style as an empty card. */
     unavailable?: string;
 }) {
     if (unavailable) {
         return (
-            <div className="mb-4 mt-10 flex items-center gap-4 rounded-sm border border-dashed border-gray-500/50 bg-surface/40 px-5 py-4 first:mt-0">
+            <div className={`mb-4 mt-10 flex items-center gap-4 px-5 py-4 first:mt-0 ${CARD_UNAVAILABLE}`}>
                 {icon && <span className="h-10 w-10 shrink-0 opacity-40 grayscale">{icon}</span>}
                 <div className="min-w-0 flex-1">
                     <h2 className="text-2xl font-semibold tracking-tight text-gray-500">{title}</h2>
@@ -38,7 +40,7 @@ export default function SectionHeading({
 
     return (
         <div
-            className="mb-4 mt-10 flex items-center gap-4 rounded-sm border-l-4 bg-surface px-5 py-4 shadow-sm first:mt-0"
+            className={`mb-4 mt-10 flex items-center gap-4 border-l-4 px-5 py-4 first:mt-0 ${CARD}`}
             style={{ borderLeftColor: accent }}
         >
             {icon && <span className="h-10 w-10 shrink-0">{icon}</span>}

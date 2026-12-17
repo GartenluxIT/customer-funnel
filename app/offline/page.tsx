@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
-import PeriodCard from "@/components/PeriodCard";
-import KostenOverzicht from "@/components/KostenOverzicht";
+import PeriodCard from "@/components/ui/PeriodCard";
+import KostenOverzicht from "@/components/costs/KostenOverzicht";
+import PageLoading from "@/components/ui/PageLoading";
 
 
 export default function OfflinePage({
@@ -11,7 +12,7 @@ export default function OfflinePage({
   searchParams: Promise<PeriodParams>;
 }) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Offline content laden...</main>}>
+    <Suspense fallback={<PageLoading message="Offline content laden..." />}>
       <OfflineContent searchParams={searchParams} />
     </Suspense>
   );

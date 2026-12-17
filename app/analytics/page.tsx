@@ -8,14 +8,15 @@ import {
     type GaSite,
 } from "@/lib/google-analytics";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
-import SiteSelect from "@/components/SiteSelect";
-import KpiCard from "@/components/KpiCard";
+import SiteSelect from "@/components/navigation/SiteSelect";
+import KpiCard from "@/components/ui/KpiCard";
 import GoogleIcon from "@/components/icons/GoogleIcon";
-import Flag from "@/components/Flag";
-import PeriodCard from "@/components/PeriodCard";
-import SiteComparisonTable from "@/components/SiteComparisonTable";
-import Section from "@/components/Section";
+import Flag from "@/components/ui/Flag";
+import PeriodCard from "@/components/ui/PeriodCard";
+import SiteComparisonTable from "@/components/analytics/SiteComparisonTable";
+import Section from "@/components/ui/Section";
 import MetricIcon, { ANALYTICS_KLEUREN, type MetricSoort } from "@/components/icons/MetricIcon";
+import PageLoading from "@/components/ui/PageLoading";
 
 function parseSite(value: string | string[] | undefined): GaSite {
     const raw = Array.isArray(value) ? value[0] : value;
@@ -28,7 +29,7 @@ export default function GooglePage({
     searchParams: Promise<PeriodParams>;
 }) {
     return (
-        <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-6 py-8">Google Analytics laden...</main>}>
+        <Suspense fallback={<PageLoading message="Data en campagnes ophalen uit Google Analytics" />}>
             <GoogleContent searchParams={searchParams} />
         </Suspense>
     );
