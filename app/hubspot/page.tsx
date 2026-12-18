@@ -1,175 +1,318 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getAllLeads, getContactsPerLifecycleStage } from "@/lib/hubspot";
-import { resolvePeriods, toISO, type PeriodParams } from "@/lib/dates";
+import { getLifecycleStages } from "@/lib/hubspot";
+import {
+  APPOINTMENT_TYPE,
+  SHOWROOM_PLAN,
+  SOURCE_CHANNELS,
+  buildFunnel,
+  channelOf,
+  countryOf,
+  emptyFunnel,
+  getAppointments,
+  getFunnelContacts,
+  getPropertyOptions,
+  getStagesReached,
+  groupBy,
+  medianHoursToFirstContact,
+  type ChannelKey,
+  type Contact,
+  type Funnel,
+} from "@/lib/hubspot-funnel";
+import { getMetaPerCountry, landen } from "@/lib/meta";
+import { getGoogleAdsSpend } from "@/lib/google-ads";
+import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
-import KpiCard from "@/components/ui/KpiCard";
+import KpiCard, { type Comparison } from "@/components/ui/KpiCard";
 import Section from "@/components/ui/Section";
+import SectionHeading from "@/components/ui/SectionHeading";
 import BreakdownList, { type BreakdownRow } from "@/components/ui/BreakdownList";
+import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
-import HubSpotIcon from "@/components/icons/HubSpotIcon";
 import PageLoading from "@/components/ui/PageLoading";
+import ChannelColumn from "@/components/overview/ChannelColumn";
+import FunnelRow from "@/components/hubspot/FunnelRow";
+import MetricIcon, { GOOGLE_KLEUREN, type MetricSoort } from "@/components/icons/MetricIcon";
 
-const SOURCE_LABELS: Record<string, string> = {
-  ORGANIC_SEARCH: "Organisch zoeken",
-  PAID_SEARCH: "Betaald zoeken",
-  PAID_SOCIAL: "Betaalde social",
-  SOCIAL_MEDIA: "Organische social",
-  EMAIL_MARKETING: "E-mailmarketing",
-  REFERRALS: "Verwijzingen",
-  DIRECT_TRAFFIC: "Direct verkeer",
-  OFFLINE: "Offline",
-  OTHER_CAMPAIGNS: "Overige campagnes",
-  AI_REFERRALS: "AI-verwijzingen",
-  onbekend: "Onbekend",
+const HUBSPOT = "#FF7A59";
+const icon = (kind: MetricSoort) => <MetricIcon soort={kind} color={HUBSPOT} />;
+
+/** Everything one column needs: its funnel and, for paid channels, what it cost. */
+type Group = { funnel: Funnel; spend?: number };
+
+type CardDef = {
+  label: string;
+  format: "number" | "percent" | "currency";
+  higherIsBetter?: boolean;
+  icon: MetricSoort;
+  value: (g: Group) => number | undefined;
 };
 
-// HubSpot's "country" is vrije tekst: verschillende schrijfwijzen samenvoegen
-const COUNTRY_CODES: Record<string, string> = {
-  nl: "NL", netherlands: "NL", "the netherlands": "NL", nederland: "NL", niederlande: "NL",
-  de: "DE", germany: "DE", deutschland: "DE", duitsland: "DE", allemagne: "DE",
-  be: "BE", belgium: "BE", belgië: "BE", belgie: "BE", belgien: "BE", belgique: "BE",
+const pct = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0);
+
+/** The same cards in every source column, so you compare down a column and across columns. */
+const SOURCE_CARDS: CardDef[] = [
+  { label: "Leads", format: "number", icon: "conversies", value: (g) => g.funnel.leads },
+  { label: "Afspraak gemaakt", format: "percent", icon: "afspraak", value: (g) => pct(g.funnel.appointment, g.funnel.leads) },
+  { label: "Offerte verstuurd", format: "percent", icon: "formulier", value: (g) => pct(g.funnel.quote, g.funnel.leads) },
+  {
+    label: "Kosten per afspraak",
+    format: "currency",
+    higherIsBetter: false,
+    icon: "kostenPerConversie",
+    value: (g) => (g.spend === undefined ? undefined : g.funnel.appointment ? g.spend / g.funnel.appointment : 0),
+  },
+  {
+    label: "Kosten per geaccepteerde offerte",
+    format: "currency",
+    higherIsBetter: false,
+    icon: "kostenPerConversie",
+    value: (g) => (g.spend === undefined ? undefined : g.funnel.won ? g.spend / g.funnel.won : 0),
+  },
+];
+
+const COUNTRY_CARDS: CardDef[] = SOURCE_CARDS.slice(0, 3);
+
+const COUNTRIES = [
+  { code: "DE", naam: "Duitsland" },
+  { code: "NL", naam: "Nederland" },
+  { code: "BE", naam: "België" },
+  { code: "overig", naam: "Overige landen" },
+  { code: "onbekend", naam: "Onbekend" },
+];
+
+const CHANNEL_COLOURS: Record<ChannelKey, string | readonly string[]> = {
+  meta: "#1877F2",
+  googleAds: GOOGLE_KLEUREN,
+  organic: [GOOGLE_KLEUREN[2]],
+  other: "#6B7280",
 };
-
-const COUNTRY_NAMES: Record<string, string> = {
-  NL: "Nederland",
-  DE: "Duitsland",
-  BE: "België",
-  onbekend: "Onbekend",
-};
-
-type Lead = Awaited<ReturnType<typeof getAllLeads>>[number];
-type StageResult = Awaited<ReturnType<typeof getContactsPerLifecycleStage>>;
-
-
-function sourceKey(lead: Lead) {
-  return lead.properties?.hs_analytics_source || "onbekend";
-}
-
-function countryKey(lead: Lead) {
-  const raw = lead.properties?.country?.trim();
-  if (!raw) return "onbekend";
-  return COUNTRY_CODES[raw.toLowerCase()] ?? raw;
-}
-
-function countBy(leads: Lead[], keyOf: (lead: Lead) => string) {
-  const counts: Record<string, number> = {};
-  for (const lead of leads) {
-    const key = keyOf(lead);
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return counts;
-}
-
-function toRows(
-  nu: Record<string, number>,
-  vorig: Record<string, number> | null,
-  label: (key: string) => string,
-  icon?: (key: string) => React.ReactNode
-): BreakdownRow[] {
-  return Object.entries(nu)
-    .sort(([, a], [, b]) => b - a)
-    .map(([key, value]) => ({
-      key,
-      label: label(key),
-      value,
-      previous: vorig ? (vorig[key] ?? 0) : undefined,
-      icon: icon?.(key),
-    }));
-}
-
-function stageRows(nu: StageResult, vorig: StageResult | null): BreakdownRow[] {
-  const rows: BreakdownRow[] = nu.stages.map((stage) => ({
-    key: stage.value,
-    label: stage.label,
-    value: stage.total,
-    previous: vorig ? (vorig.stages.find((s) => s.value === stage.value)?.total ?? 0) : undefined,
-  }));
-
-  if (nu.zonderFase > 0 || (vorig?.zonderFase ?? 0) > 0) {
-    rows.push({
-      key: "zonder-fase",
-      label: "Zonder lifecycle stage",
-      value: nu.zonderFase,
-      previous: vorig?.zonderFase,
-    });
-  }
-
-  return rows;
-}
 
 export default function HubspotPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading message="Kosten en campagnes ophalen uit Hubspot…" cards={8} />}>
+    <Suspense fallback={<PageLoading message="Leads, afspraken en offertes ophalen uit HubSpot…" summary cards={8} />}>
       <HubspotContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
+/** All HubSpot data and ad spend for one period. */
+async function loadPeriod(start: Date, end: Date, statusLabels: Record<string, string>) {
+  const [s, e] = [toISO(start), toISO(end)];
+  const [contacts, appointments, meta, googleAdsSpend] = await Promise.all([
+    getFunnelContacts(s, e),
+    getAppointments(s, e),
+    getMetaPerCountry(start, end),
+    getGoogleAdsSpend(start, end),
+  ]);
+  const metaSpend = landen.reduce((sum, land) => sum + meta[land.code].spend, 0);
+
+  const byChannel = groupBy(contacts, channelOf);
+  const channels = Object.fromEntries(
+    SOURCE_CHANNELS.map((ch) => [
+      ch.key,
+      {
+        funnel: buildFunnel(byChannel[ch.key] ?? [], statusLabels),
+        spend: ch.key === "meta" ? metaSpend : ch.key === "googleAds" ? googleAdsSpend : undefined,
+      },
+    ])
+  ) as Record<ChannelKey, Group>;
+
+  const byCountry = groupBy(contacts, countryOf);
+  const countries = Object.fromEntries(
+    COUNTRIES.map((c) => [c.code, { funnel: buildFunnel(byCountry[c.code] ?? [], statusLabels) }])
+  ) as Record<string, Group>;
+
+  return { contacts, appointments, total: buildFunnel(contacts, statusLabels), channels, countries };
+}
+
+function countByLabel(contacts: Contact[], property: string, labels: Record<string, string>) {
+  const counts: Record<string, number> = {};
+  for (const c of contacts) {
+    const v = c.properties[property];
+    if (v) counts[labels[v] ?? v] = (counts[labels[v] ?? v] ?? 0) + 1;
+  }
+  return counts;
+}
 
 async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   await connection();
   const { start, end, compare } = resolvePeriods(await searchParams);
+  const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
-  const [leads, leadsVorig, stages, stagesVorig] = await Promise.all([
-    getAllLeads(toISO(start), toISO(end)),
-    compare ? getAllLeads(toISO(compare.start), toISO(compare.end)) : null,
-    getContactsPerLifecycleStage(toISO(start), toISO(end)),
-    compare ? getContactsPerLifecycleStage(toISO(compare.start), toISO(compare.end)) : null,
+  const [statusLabels, typeLabels, showroomLabels, stages] = await Promise.all([
+    getPropertyOptions("hs_lead_status"),
+    getPropertyOptions(APPOINTMENT_TYPE),
+    getPropertyOptions(SHOWROOM_PLAN),
+    getLifecycleStages(),
   ]);
 
-  const bronRows = toRows(
-    countBy(leads, sourceKey),
-    leadsVorig ? countBy(leadsVorig, sourceKey) : null,
-    (key) => SOURCE_LABELS[key] ?? key
+  const [now, before, stagesNow, stagesBefore] = await Promise.all([
+    loadPeriod(start, end, statusLabels),
+    compare ? loadPeriod(compare.start, compare.end, statusLabels) : null,
+    getStagesReached(toISO(start), toISO(end), stages),
+    compare ? getStagesReached(toISO(compare.start), toISO(compare.end), stages) : null,
+  ]);
+
+  /** Comparison for a card: same calculation on the comparison period. */
+  const compared = (valueBefore: () => number | undefined): Comparison[] | undefined =>
+    before ? comparisons.map((c) => ({ label: c.label, value: valueBefore() })) : undefined;
+
+  const card = (def: CardDef, g: Group, gBefore: Group | undefined) => {
+    const value = def.value(g);
+    if (value === undefined) return null; // e.g. cost cards in a column without ad spend
+    return (
+      <KpiCard
+        key={def.label}
+        label={def.label}
+        value={value}
+        format={def.format}
+        higherIsBetter={def.higherIsBetter ?? true}
+        icon={icon(def.icon)}
+        comparisons={compared(() => (gBefore ? def.value(gBefore) : undefined))}
+      />
+    );
+  };
+
+  const f = now.total;
+  const fb = before?.total;
+  const step = (label: string, kind: MetricSoort, pick: (x: Funnel) => number) => ({
+    label,
+    value: pick(f),
+    icon: icon(kind),
+    comparisons: fb ? comparisons.map((c) => ({ label: c.label, value: pick(fb) })) : undefined,
+  });
+
+  // appointments by date, by type; showroom plans of the new leads
+  const typesNow = countByLabel(now.appointments, APPOINTMENT_TYPE, typeLabels);
+  const typesBefore = before ? countByLabel(before.appointments, APPOINTMENT_TYPE, typeLabels) : null;
+  const showroomNow = countByLabel(now.contacts, SHOWROOM_PLAN, showroomLabels);
+  const showroomBefore = before ? countByLabel(before.contacts, SHOWROOM_PLAN, showroomLabels) : null;
+  const firstContact = medianHoursToFirstContact(now.contacts);
+
+  const simpleCard = (label: string, value: number, previous: number | undefined, kind: MetricSoort, higherIsBetter = true) => (
+    <KpiCard
+      key={label}
+      label={label}
+      value={value}
+      format="number"
+      higherIsBetter={higherIsBetter}
+      icon={icon(kind)}
+      comparisons={before ? comparisons.map((c) => ({ label: c.label, value: previous ?? 0 })) : undefined}
+    />
   );
 
-  const landRows = toRows(
-    countBy(leads, countryKey),
-    leadsVorig ? countBy(leadsVorig, countryKey) : null,
-    (key) => COUNTRY_NAMES[key] ?? key,
-    (key) => <Flag code={key} />
-  );
+  const stageRows: BreakdownRow[] = stagesNow.map((s) => ({
+    key: s.value,
+    label: s.label,
+    value: s.total,
+    previous: stagesBefore ? (stagesBefore.find((b) => b.value === s.value)?.total ?? 0) : undefined,
+  }));
 
-  const lifecycleRows = stageRows(stages, stagesVorig);
-  const nieuweContacten = lifecycleRows.reduce((sum, r) => sum + r.value, 0);
-  const nieuweContactenVorig = stagesVorig
-    ? lifecycleRows.reduce((sum, r) => sum + (r.previous ?? 0), 0)
-    : undefined;
-
+  const visibleCountries = COUNTRIES.filter((c) => now.countries[c.code].funnel.leads > 0);
 
   return (
     <main className="dashboard-page">
-      <div className="mb-4 card-grid">
-        <PeriodCard period={{ start, end }} compare={compare} />
-        <KpiCard
-          label="Nieuwe contacten"
-          value={nieuweContacten}
-          previous={nieuweContactenVorig}
-          format="number"
-          icon={<HubSpotIcon />}
-        />
+      <PeriodCard period={{ start, end }} comparisons={comparisons} />
+
+      {/* 1. the journey */}
+      <SectionHeading title="Van lead tot offerte" subtitle="Leads die in deze periode binnenkwamen, met hun lead status van nu" />
+      <FunnelRow
+        steps={[
+          step("Nieuwe leads", "conversies", (x) => x.leads),
+          step("Contact gelegd", "bellen", (x) => x.contact),
+          step("Afspraak", "afspraak", (x) => x.appointment),
+          step("Offerte verstuurd", "formulier", (x) => x.quote),
+          step("Offerte geaccepteerd", "klant", (x) => x.won),
+        ]}
+      />
+      <div className="mt-3 flex flex-col gap-1">
+        <Notice>
+          Afgevallen (No result, Blocked): {f.lost} · Toekomstige interesse: {f.later}
+          {f.noStatus > 0 && ` · Zonder lead status: ${f.noStatus}`}
+        </Notice>
+        <Notice>
+          Recente leads hebben nog weinig tijd gehad om door te stromen. Bij een korte of net afgelopen periode vallen de
+          percentages daardoor lager uit; kijk voor een eerlijk beeld naar een periode van een maand of langer.
+        </Notice>
       </div>
 
-      <Section title="Leads per bron" icon={<HubSpotIcon />}>
-        <BreakdownList rows={bronRows} />
-      </Section>
+      {/* 2. per source, the channel columns from the overview */}
+      <SectionHeading title="Per bron" subtitle="Waar de leads vandaan komen en hoe ver ze komen (oorspronkelijke bron in HubSpot)" />
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+        {SOURCE_CHANNELS.map((ch) => (
+          <ChannelColumn key={ch.key} name={ch.name} description={ch.description} colour={CHANNEL_COLOURS[ch.key]}>
+            {SOURCE_CARDS.map((def) => card(def, now.channels[ch.key], before?.channels[ch.key]))}
+          </ChannelColumn>
+        ))}
+      </div>
+      <Notice className="mt-4">
+        Kosten komen rechtstreeks uit Meta en Google Ads. &quot;Betaald zoeken&quot; in HubSpot kan ook Microsoft Ads
+        bevatten zodra die campagnes lopen.
+      </Notice>
 
-      <Section title="Leads per land" icon={<HubSpotIcon />}>
-        <BreakdownList rows={landRows} />
-      </Section>
+      {/* 3. appointments and follow-up */}
+      <SectionHeading title="Afspraken & opvolging" />
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+        <ChannelColumn name="Afspraken" description="op afspraakdatum in de periode">
+          {simpleCard("Alle afspraken", now.appointments.length, before?.appointments.length, "afspraak")}
+          {Object.entries(typesNow)
+            .sort(([, a], [, b]) => b - a)
+            .map(([type, n]) => simpleCard(type, n, typesBefore?.[type], "afspraak"))}
+        </ChannelColumn>
 
-      <Section title="Nieuwe contacten per lifecycle stage" icon={<HubSpotIcon />}>
-        <BreakdownList rows={lifecycleRows} color="#FF7A59" />
-        <p className="mt-3 text-xs text-gray-500">
-          Contacten aangemaakt in de gekozen periode, ingedeeld naar hun huidige fase.
-        </p>
-      </Section>
+        <ChannelColumn name="Showroombezoek gepland" description="intentie, geen bevestigd bezoek">
+          {Object.keys(showroomNow).length === 0 ? (
+            <Notice>Geen nieuwe leads met een gepland showroombezoek.</Notice>
+          ) : (
+            Object.entries(showroomNow)
+              .sort(([, a], [, b]) => b - a)
+              .map(([plan, n]) => simpleCard(plan, n, showroomBefore?.[plan], "winkel"))
+          )}
+        </ChannelColumn>
 
-      <p className="mt-2 rounded-sm border border-dashed border-gray-500/30 px-5 py-4 text-xs text-gray-500">
-        Advertentiekosten en -conversies uit HubSpot's Ads-tool zijn niet via de API beschikbaar.
-        Kosten komen daarom rechtstreeks uit Meta en Google.
-      </p>
+        <ChannelColumn name="Opvolging" description="hoe snel pakt sales het op">
+          {simpleCard("Nog niet bereikt na 48 uur", f.waiting48h, fb?.waiting48h, "bellen", false)}
+          {firstContact ? (
+            <KpiCard
+              label="Mediane tijd tot eerste contact (uren)"
+              value={Math.round(firstContact.hours * 10) / 10}
+              format="number"
+              higherIsBetter={false}
+              icon={icon("tijd")}
+              note={`Gemeten bij ${firstContact.measured} van ${f.leads} leads`}
+            />
+          ) : (
+            <Notice>HubSpot heeft voor deze leads nog geen datum van eerste contact.</Notice>
+          )}
+          {simpleCard("Afgevallen", f.lost, fb?.lost, "klant", false)}
+        </ChannelColumn>
+      </div>
+
+      {/* 4. per country */}
+      <SectionHeading title="Per land" subtitle="Land volgens het contact in HubSpot" />
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+        {visibleCountries.map((c) => (
+          <ChannelColumn
+            key={c.code}
+            name={c.naam}
+            icon={["DE", "NL", "BE"].includes(c.code) ? <Flag code={c.code} /> : undefined}
+            colour="#6B7280"
+          >
+            {COUNTRY_CARDS.map((def) => card(def, now.countries[c.code], before?.countries[c.code] ?? { funnel: emptyFunnel() }))}
+          </ChannelColumn>
+        ))}
+      </div>
+
+      {/* 5. lifecycle stages, second layer */}
+      <div className="mt-12">
+        <Section title="Lifecycle stages bereikt in de periode" defaultOpen={false}>
+          <BreakdownList rows={stageRows} color={HUBSPOT} emptyText="Geen contacten die in deze periode een fase bereikten." />
+          <Notice className="mt-3">
+            Telt hoeveel contacten in de periode een fase binnenkwamen, ook als ze eerder al contact waren.
+          </Notice>
+        </Section>
+      </div>
     </main>
   );
 }

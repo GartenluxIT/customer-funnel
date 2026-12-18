@@ -1,6 +1,5 @@
 import { cache } from "react";
-import { DAY, addDays, toISO, type Period } from "@/lib/dates";
-import { getShowroomVisitorCount } from "@/lib/hubspot";
+import { DAY, addDays, type Period } from "@/lib/dates";
 import { getGoogleAdsSpend } from "@/lib/google-ads";
 import { getMetaPerCountry, landen } from "@/lib/meta";
 import { getGoogleLeadTotals } from "@/lib/kerncijfers";
@@ -9,7 +8,7 @@ import { getGoogleLeadTotals } from "@/lib/kerncijfers";
 export type TrendFigures = {
     metaLeads: number;
     googleAdsLeads: number;
-    showroombezoekers: number;
+    hubspotAppointments: number;
     onlineSpend: number;
 };
 
@@ -37,17 +36,21 @@ export function splitPeriod(start: Date, end: Date): Period[] {
     return slices;
 }
 
-/** Only the four sources the summary needs (not all HubSpot leads), so a slice is cheap. */
+/** Only the sources the sparklines need. HubSpot is left out: its card has no sparkline. */
 async function figuresFor(start: Date, end: Date): Promise<TrendFigures> {
-    const [showroom, meta, google, googleAdsSpend] = await Promise.all([
-        getShowroomVisitorCount(toISO(start), toISO(end)),
+    const [meta, google, googleAdsSpend] = await Promise.all([
         getMetaPerCountry(start, end),
         getGoogleLeadTotals(start, end),
         getGoogleAdsSpend(start, end),
     ]);
     const metaLeads = landen.reduce((sum, land) => sum + meta[land.code].leads, 0);
     const metaSpend = landen.reduce((sum, land) => sum + meta[land.code].spend, 0);
-    return { metaLeads, googleAdsLeads: google.ads, showroombezoekers: showroom, onlineSpend: metaSpend + googleAdsSpend };
+    return {
+        metaLeads,
+        googleAdsLeads: google.ads,
+        hubspotAppointments: 0, // that card has no sparkline, see SummaryRow
+        onlineSpend: metaSpend + googleAdsSpend,
+    };
 }
 
 /**

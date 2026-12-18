@@ -49,6 +49,7 @@ const CHANNELS: Channel[] = [
             { label: "Leads", key: "metaLeads", format: "number", icon: icon("conversies", META) },
             { label: "Uitgaven", key: "metaSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", META) },
             { label: "Kosten per lead", key: "metaCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", META) },
+            { label: "Kosten per afspraak (HubSpot)", key: "metaCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", META) },
         ],
     },
     {
@@ -59,16 +60,25 @@ const CHANNELS: Channel[] = [
             { label: "Leads", key: "googleAdsLeads", format: "number", icon: icon("conversies", GOOGLE_KLEUREN) },
             { label: "Uitgaven", key: "googleAdsSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", GOOGLE_KLEUREN) },
             { label: "Kosten per lead", key: "googleAdsCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", GOOGLE_KLEUREN) },
-            { label: "Afspraakaanvragen", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN) },
+            { label: "Kosten per afspraak (HubSpot)", key: "googleAdsCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", GOOGLE_KLEUREN) },
+            { label: "Afspraakaanvragen (GA4)", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN) },
         ],
     },
     {
-        name: "Organisch & CRM",
+        name: "Google organisch",
         description: "zonder advertentiekosten",
-        colour: [GOOGLE_KLEUREN[2], HUBSPOT],
+        colour: [GOOGLE_KLEUREN[2]],
+        cards: [{ label: "Leads", key: "googleOrganischLeads", format: "number", icon: icon("route", GOOGLE_KLEUREN) }],
+    },
+    {
+        name: "HubSpot",
+        description: "wat er met de leads gebeurt",
+        colour: HUBSPOT,
         cards: [
-            { label: "Google organisch leads", key: "googleOrganischLeads", format: "number", icon: icon("route", GOOGLE_KLEUREN) },
-            { label: "Lifecyclestage leads HubSpot", key: "hubspotLeads", format: "number", icon: icon("klant", HUBSPOT) },
+            { label: "Nieuwe leads", key: "hubspotLeads", format: "number", icon: icon("klant", HUBSPOT) },
+            { label: "Leads met afspraak", key: "hubspotAppointments", format: "number", icon: icon("afspraak", HUBSPOT) },
+            { label: "Offerte verstuurd", key: "hubspotQuotes", format: "number", icon: icon("formulier", HUBSPOT) },
+            { label: "Offerte geaccepteerd", key: "hubspotWon", format: "number", icon: icon("klant", HUBSPOT) },
         ],
     },
 ];
@@ -123,18 +133,24 @@ export default async function Overzicht({
 
             <SectionHeading
                 title="Per kanaal"
-                subtitle="Leads en online kosten van elk kanaal, alle landen"
+                subtitle="Leads en online kosten van elk kanaal, en wat HubSpot er daarna van ziet"
                 icon={<LeadsIcon />}
                 accent="#E8B84A"
             />
-            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
                 {CHANNELS.map((ch) => (
                     <ChannelColumn key={ch.name} name={ch.name} description={ch.description} colour={ch.colour}>
                         {renderCards(ch.cards)}
                     </ChannelColumn>
                 ))}
             </div>
-            <Notice className="mb-6 mt-4">Microsoft Advertising en ChatGPT Ads komen hier als eigen kolom zodra de koppelingen klaar zijn.</Notice>
+            <div className="mb-6 mt-4 flex flex-col gap-1">
+                <Notice>
+                    HubSpot-cijfers gaan over de leads die in deze periode binnenkwamen, met hun lead status van nu. Recente leads
+                    hebben nog weinig tijd gehad om een afspraak of offerte te krijgen.
+                </Notice>
+                <Notice>Microsoft Advertising en ChatGPT Ads komen hier als eigen kolom zodra de koppelingen klaar zijn.</Notice>
+            </div>
 
             <OfflineHeading start={start} end={end} />
             <KostenKaartjes start={start} end={end} comparisons={comparisons} />

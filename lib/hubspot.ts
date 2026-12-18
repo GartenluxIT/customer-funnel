@@ -22,9 +22,9 @@ export function defaultPeriod() {
     const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));       // laatste dag vorige maand
     return { start, end };
 }
-type Filter = { propertyName: string; operator: string; value?: string };
+export type Filter = { propertyName: string; operator: string; value?: string; values?: string[] };
 
-function createdateFilters(startDate?: string, endDate?: string): Filter[] {
+export function createdateFilters(startDate?: string, endDate?: string): Filter[] {
     const filters: Filter[] = [];
 
     const start = startDate ? parseDate(startDate) : undefined;
@@ -51,7 +51,7 @@ function getLeadFilters(startDate?: string, endDate?: string) {
     }];
 }
 
-async function searchContacts(body: object) {
+export async function searchContacts(body: object) {
     for (let attempt = 0; ; attempt++) {
         const now = Date.now();
         const requestAt = Math.max(now, nextSearchRequestAt);
@@ -130,7 +130,7 @@ export async function getShowroomVisitorCount(startDate: string, endDate: string
 
 
 
-const PROPERTIES_URL = "https://api.hubapi.com/crm/properties/2026-09/0-1";
+export const PROPERTIES_URL = "https://api.hubapi.com/crm/properties/2026-09/0-1";
 
 export type LifecycleStage = { value: string; label: string; order: number };
 export type StageCount = LifecycleStage & { total: number };

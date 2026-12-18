@@ -17,6 +17,8 @@ type SummaryDef = {
     higherIsBetter: boolean;
     /** "sum" figures are shown per day in the sparkline, so a short last slice does not look like a dip. */
     kind: "sum" | "ratio";
+    /** false: no sparkline. For HubSpot cohorts the last points always dip (those leads are too new), which misleads. */
+    trend?: boolean;
     value: (k: TrendFigures) => number;
 };
 
@@ -25,7 +27,7 @@ const adLeads = (k: TrendFigures) => k.metaLeads + k.googleAdsLeads;
 /** The four numbers that answer "how are we doing?". Change the list here to show other headlines. */
 const SUMMARY: SummaryDef[] = [
     { label: "Leads uit advertenties", icon: "conversies", format: "number", higherIsBetter: true, kind: "sum", value: adLeads },
-    { label: "Showroombezoekers", icon: "winkel", format: "number", higherIsBetter: true, kind: "sum", value: (k) => k.showroombezoekers },
+    { label: "Leads met afspraak (HubSpot)", icon: "afspraak", format: "number", higherIsBetter: true, kind: "sum", trend: false, value: (k) => k.hubspotAppointments },
     { label: "Online marketingkosten", icon: "kosten", format: "currency", higherIsBetter: false, kind: "sum", value: (k) => k.onlineSpend },
     {
         label: "Kosten per lead (online)",
@@ -85,9 +87,11 @@ export default function SummaryRow({
                             : undefined
                     }
                 >
-                    <Suspense fallback={<SparklineSkeleton />}>
-                        <SummaryTrend def={s} start={start} end={end} />
-                    </Suspense>
+                    {s.trend !== false && (
+                        <Suspense fallback={<SparklineSkeleton />}>
+                            <SummaryTrend def={s} start={start} end={end} />
+                        </Suspense>
+                    )}
                 </KpiCard>
             ))}
         </div>

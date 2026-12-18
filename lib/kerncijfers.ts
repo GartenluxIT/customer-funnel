@@ -1,4 +1,4 @@
-import { getAllLeads, getShowroomVisitorCount } from "@/lib/hubspot";
+import { getHubspotFigures } from "@/lib/hubspot-funnel";
 import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 import { getGoogleAdsSpend } from "@/lib/google-ads";
 import { getMetaPerCountry, landen } from "@/lib/meta";
@@ -25,8 +25,16 @@ export async function getGoogleLeadTotals(start: Date, end: Date) {
 }
 
 export type Kerncijfers = {
+    /** HubSpot, leads that came in during the period (every lifecycle stage, also those already further). */
     hubspotLeads: number;
-    showroombezoekers: number;
+    /** Of those leads: how many reached an appointment, a quote, an accepted quote (lead status now). */
+    hubspotAppointments: number;
+    hubspotQuotes: number;
+    hubspotWon: number;
+    metaAppointments: number;
+    googleAdsAppointments: number;
+    metaCostPerAppointment: number;
+    googleAdsCostPerAppointment: number;
     metaLeads: number;
     googleAdsLeads: number;
     googleOrganischLeads: number;
@@ -40,9 +48,8 @@ export type Kerncijfers = {
 
 /** Alle kerncijfers voor één periode, uit alle online bronnen. */
 export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfers> {
-    const [leads, showroom, meta, google, googleAdsSpend] = await Promise.all([
-        getAllLeads(toISO(start), toISO(end)),
-        getShowroomVisitorCount(toISO(start), toISO(end)),
+    const [hubspot, meta, google, googleAdsSpend] = await Promise.all([
+        getHubspotFigures(toISO(start), toISO(end)),
         getMetaPerCountry(start, end),
         getGoogleLeadTotals(start, end),
         getGoogleAdsSpend(start, end),
@@ -52,8 +59,14 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
     const metaSpend = landen.reduce((som, land) => som + meta[land.code].spend, 0);
 
     return {
-        hubspotLeads: leads.length,
-        showroombezoekers: showroom,
+        hubspotLeads: hubspot.leads,
+        hubspotAppointments: hubspot.appointments,
+        hubspotQuotes: hubspot.quotes,
+        hubspotWon: hubspot.won,
+        metaAppointments: hubspot.metaAppointments,
+        googleAdsAppointments: hubspot.googleAdsAppointments,
+        metaCostPerAppointment: hubspot.metaAppointments ? metaSpend / hubspot.metaAppointments : 0,
+        googleAdsCostPerAppointment: hubspot.googleAdsAppointments ? googleAdsSpend / hubspot.googleAdsAppointments : 0,
         metaLeads,
         googleAdsLeads: google.ads,
         googleOrganischLeads: google.organisch,
