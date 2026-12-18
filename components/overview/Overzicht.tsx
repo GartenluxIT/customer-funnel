@@ -11,12 +11,12 @@ import KostenKaartjes from "@/components/costs/KostenKaartjes";
 import TotaalKosten from "@/components/costs/TotaalKosten";
 import OfflineHeading from "@/components/costs/OfflineHeading";
 import Notice from "@/components/ui/Notice";
+import SummaryRow from "@/components/overview/SummaryRow";
+import ChannelColumn from "@/components/overview/ChannelColumn";
 
 // colour per channel; the symbol says what the card measures
 const HUBSPOT = "#FF7A59";
 const META = "#1877F2";
-const EU_BLUE = "#003399";
-const GOLD = "#FFCC00";
 
 const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolColour?: string) =>
     typeof colour === "string" ? (
@@ -33,29 +33,50 @@ type CardDef = {
     icon: React.ReactNode;
 };
 
-const LEAD_CARDS: CardDef[] = [
-    { label: "Lifecyclestage leads HubSpot", key: "hubspotLeads", format: "number", icon: icon("klant", HUBSPOT) },
-    { label: "Showroombezoekers", key: "showroombezoekers", format: "number", icon: icon("winkel", HUBSPOT) },
-    { label: "Meta leads", key: "metaLeads", format: "number", icon: icon("conversies", META) },
-    { label: "Google Ads leads", key: "googleAdsLeads", format: "number", icon: icon("conversies", GOOGLE_KLEUREN) },
-    { label: "Google organisch leads", key: "googleOrganischLeads", format: "number", icon: icon("route", GOOGLE_KLEUREN) },
-    { label: "Afspraakaanvragen via Google Ads", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN) },
-];
+type Channel = { name: string; description?: string; colour: string | readonly string[]; cards: CardDef[] };
 
-const ONLINE_COST_CARDS: CardDef[] = [
-    { label: "Totale online marketing uitgaven", key: "onlineSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", EU_BLUE, GOLD) },
-    { label: "Meta spend", key: "metaSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", META) },
-    { label: "Google Ads spend", key: "googleAdsSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", GOOGLE_KLEUREN) },
-    { label: "Kosten per lead Meta", key: "metaCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", META) },
-    { label: "Kosten per lead Google Ads (GA4)", key: "googleAdsCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", GOOGLE_KLEUREN) },
+/**
+ * The overview answers one question per column: how is this channel doing?
+ * Leads, spend and cost per lead of a channel sit together, so you compare down, not across the page.
+ * The totals are in the summary row at the top, so they are not repeated here.
+ */
+const CHANNELS: Channel[] = [
+    {
+        name: "Meta",
+        description: "Facebook & Instagram",
+        colour: META,
+        cards: [
+            { label: "Leads", key: "metaLeads", format: "number", icon: icon("conversies", META) },
+            { label: "Uitgaven", key: "metaSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", META) },
+            { label: "Kosten per lead", key: "metaCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", META) },
+        ],
+    },
+    {
+        name: "Google Ads",
+        description: "leads volgens GA4",
+        colour: GOOGLE_KLEUREN,
+        cards: [
+            { label: "Leads", key: "googleAdsLeads", format: "number", icon: icon("conversies", GOOGLE_KLEUREN) },
+            { label: "Uitgaven", key: "googleAdsSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", GOOGLE_KLEUREN) },
+            { label: "Kosten per lead", key: "googleAdsCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", GOOGLE_KLEUREN) },
+            { label: "Afspraakaanvragen", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN) },
+        ],
+    },
+    {
+        name: "Organisch & CRM",
+        description: "zonder advertentiekosten",
+        colour: [GOOGLE_KLEUREN[2], HUBSPOT],
+        cards: [
+            { label: "Google organisch leads", key: "googleOrganischLeads", format: "number", icon: icon("route", GOOGLE_KLEUREN) },
+            { label: "Lifecyclestage leads HubSpot", key: "hubspotLeads", format: "number", icon: icon("klant", HUBSPOT) },
+        ],
+    },
 ];
 
 function isWholeMonths(start: Date, end: Date) {
     const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
     return start.getUTCDate() === 1 && end.getUTCDate() === lastDay;
 }
-
-const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
 
 /**
  * The overview used by the Dag, Maand and Flex pages. Only the periods differ:
@@ -97,27 +118,23 @@ export default async function Overzicht({
 
     return (
         <main className="dashboard-page">
-            <div className="mb-6">
-                <PeriodCard period={{ start, end }} comparisons={comparisons} />
-            </div>
-
-            <SectionHeading title="Leads & afspraken" subtitle="HubSpot, Meta en Google" icon={<LeadsIcon />} accent="#E8B84A" />
-            <div className="card-grid">{renderCards(LEAD_CARDS)}</div>
+            <PeriodCard period={{ start, end }} comparisons={comparisons} />
+            <SummaryRow current={current} previous={previous} comparisons={comparisons} />
 
             <SectionHeading
-                title="Online marketingkosten"
-                subtitle="Rechtstreeks uit Meta en Google Ads, alle landen"
-                icon={<EuroIcon />}
+                title="Per kanaal"
+                subtitle="Leads en online kosten van elk kanaal, alle landen"
+                icon={<LeadsIcon />}
                 accent="#E8B84A"
-                aside={
-                    <>
-                        <p className="text-xs text-gray-500">Totaal</p>
-                        <p className="text-xl font-semibold text-gray-900">{euro.format(current.onlineSpend)}</p>
-                    </>
-                }
             />
-            <div className="card-grid">{renderCards(ONLINE_COST_CARDS)}</div>
-            <Notice className="mb-6 mt-3">Microsoft Advertising en ChatGPT Ads komen hier zodra de koppelingen klaar zijn.</Notice>
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+                {CHANNELS.map((ch) => (
+                    <ChannelColumn key={ch.name} name={ch.name} description={ch.description} colour={ch.colour}>
+                        {renderCards(ch.cards)}
+                    </ChannelColumn>
+                ))}
+            </div>
+            <Notice className="mb-6 mt-4">Microsoft Advertising en ChatGPT Ads komen hier als eigen kolom zodra de koppelingen klaar zijn.</Notice>
 
             <OfflineHeading start={start} end={end} />
             <KostenKaartjes start={start} end={end} comparisons={comparisons} />

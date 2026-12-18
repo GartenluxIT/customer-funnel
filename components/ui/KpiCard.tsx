@@ -1,12 +1,19 @@
-import { CARD, CARD_UNAVAILABLE, HOVER } from "@/lib/styles";
+import { formatChange, formatDuration, formatEuro, formatNumber, formatPercent } from "@/lib/format";
+import {
+    TEXT_LABEL,
+    TEXT_META,
+    TEXT_VALUE,
+    TEXT_VALUE_LARGE,
+    BADGE, BADGE_BAD, BADGE_GOOD, BADGE_NEUTRAL, CARD, CARD_HIGHLIGHT, CARD_UNAVAILABLE, HOVER
+} from "@/lib/styles";
 
 type Format = "currency" | "number" | "percent" | "duration";
 
 const formatters: Record<Format, (v: number) => string> = {
-    currency: (v) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(v),
-    number: (v) => new Intl.NumberFormat("nl-NL").format(v),
-    percent: (v) => new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 2 }).format(v) + "%",
-    duration: (v) => `${Math.floor(v / 60)}m ${String(Math.round(v % 60)).padStart(2, "0")}s`,
+    currency: formatEuro,
+    number: formatNumber,
+    percent: formatPercent,
+    duration: formatDuration,
 };
 
 type Props = {
@@ -24,20 +31,34 @@ type Props = {
     note?: string;
     /** Several comparisons below each other, e.g. previous month and previous year. Replaces `previous`. */
     comparisons?: Comparison[];
+    /** "large" for the summary row at the top of a page: bigger number, brighter card. */
+    size?: "default" | "large";
 };
 
 export type Comparison = { label: string; value?: number; unavailable?: string };
 
-function compareChange(value: number, previous: number | undefined, higherIsBetter: boolean) {
+/** Change against an earlier value as a small badge: the arrow shows the direction, the colour whether that is good. */
+function ChangeBadge({ value, previous, higherIsBetter }: { value: number; previous?: number; higherIsBetter: boolean }) {
     const change = previous ? (value - previous) / previous : null;
-    let color = "text-gray-500";
-    if (change) color = (change > 0) === higherIsBetter ? "text-emerald-600" : "text-red-600";
-    const text =
-        change === null
-            ? "geen vergelijking"
-            : `${change > 0 ? "+" : ""}${new Intl.NumberFormat("nl-NL", { style: "percent", maximumFractionDigits: 1 }).format(change)}`;
-    return { color, text };
+    if (change === null) return <span className={`${BADGE} ${BADGE_NEUTRAL}`}>–</span>;
+
+    const tone = change === 0 ? BADGE_NEUTRAL : (change > 0) === higherIsBetter ? BADGE_GOOD : BADGE_BAD;
+    const text = formatChange(change);
+    return (
+        <span className={`${BADGE} ${tone}`}>
+            {change !== 0 && (
+                <svg viewBox="0 0 10 10" className={`h-2.5 w-2.5 ${change < 0 ? "rotate-180" : ""}`} aria-hidden="true">
+                    <path d="M5 1.5 9 7.5H1z" fill="currentColor" />
+                </svg>
+            )}
+            <span className="sr-only">{change > 0 ? "gestegen met" : "gedaald met"} </span>
+            {text}
+        </span>
+    );
 }
+
+/** "vs vorige maand" → "vorige maand": the badge already says it is a comparison. */
+const shortLabel = (label: string) => label.replace(/^vs\.?\s+/i, "");
 
 export default function KpiCard({
     label,
@@ -50,12 +71,14 @@ export default function KpiCard({
     previousUnavailable,
     note,
     comparisons,
+    size = "default",
 }: Props) {
+    const large = size === "large";
     // small icon next to the label: it says which channel and what is measured, the number does the talking
     const header = (muted: boolean) => (
         <div className="flex min-w-0 items-center gap-2">
             <span className={`h-6 w-6 shrink-0 ${muted ? "opacity-40 grayscale" : ""}`}>{icon}</span>
-            <span className="truncate text-sm font-medium text-gray-500" title={label}>
+            <span className={`truncate ${TEXT_LABEL}`} title={label}>
                 {label}
             </span>
         </div>
@@ -78,41 +101,36 @@ export default function KpiCard({
     }
 
     const fmt = formatters[format] ?? formatters.number;
-    const single = compareChange(value, previous, higherIsBetter);
 
     return (
-        <div className={`flex flex-col gap-2 px-5 py-4 ${CARD} ${HOVER}`}>
+        <div className={`flex flex-col gap-2 ${large ? `px-6 py-5 ${CARD_HIGHLIGHT}` : `px-5 py-4 ${CARD}`} ${HOVER}`}>
             {header(false)}
-            <span className="text-3xl font-semibold tracking-tight tabular-nums text-gray-900">{fmt(value)}</span>
+            <span className={large ? TEXT_VALUE_LARGE : TEXT_VALUE}>{fmt(value)}</span>
             {note && <span className="text-xs text-amber-500">{note}</span>}
 
             {comparisons ? (
-                <span className="flex flex-col gap-0.5 text-xs tabular-nums">
-                    {comparisons.map((v) => {
-                        if (v.unavailable || v.value === undefined) {
-                            return (
-                                <span key={v.label} className="text-gray-500">
-                                    {v.label}: niet beschikbaar
-                                </span>
-                            );
-                        }
-                        const w = compareChange(value, v.value, higherIsBetter);
-                        return (
-                            <span key={v.label}>
-                                <span className="text-gray-500">{v.label}: </span>
-                                <span className={`font-medium ${w.color}`}>{w.text}</span>
-                                <span className="text-gray-500"> ({fmt(v.value)})</span>
+                <span className={`flex flex-col gap-1 ${TEXT_META}`}>
+                    {comparisons.map((v) => (
+                        <span key={v.label} className="flex items-center gap-2">
+                            {v.unavailable || v.value === undefined ? (
+                                <span className={`${BADGE} ${BADGE_NEUTRAL}`}>n.b.</span>
+                            ) : (
+                                <ChangeBadge value={value} previous={v.value} higherIsBetter={higherIsBetter} />
+                            )}
+                            <span className="truncate">
+                                {shortLabel(v.label)}
+                                {v.value !== undefined && !v.unavailable && <span className="tabular-nums"> · {fmt(v.value)}</span>}
                             </span>
-                        );
-                    })}
+                        </span>
+                    ))}
                 </span>
             ) : previousUnavailable ? (
                 <span className="text-xs text-amber-500">Vergelijking niet beschikbaar: {previousUnavailable}</span>
             ) : (
                 previous !== undefined && (
-                    <span className="text-xs tabular-nums">
-                        <span className={`font-medium ${single.color}`}>{single.text}</span>
-                        <span className="text-gray-500"> ({fmt(previous)})</span>
+                    <span className="flex items-center gap-2 text-xs">
+                        <ChangeBadge value={value} previous={previous} higherIsBetter={higherIsBetter} />
+                        <span className="tabular-nums text-gray-500">{fmt(previous)}</span>
                     </span>
                 )
             )}

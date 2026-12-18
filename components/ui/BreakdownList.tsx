@@ -1,3 +1,5 @@
+import { formatNumber, formatShare } from "@/lib/format";
+
 export type BreakdownRow = {
     key: string;
     label: string;
@@ -34,11 +36,11 @@ export default function BreakdownList({
                             <span className="min-w-0 flex-1 truncate font-medium text-gray-900">{r.label}</span>
                             {r.previous !== undefined && (
                                 <span className={`text-xs font-medium ${changeColor}`}>
-                                    {change === null ? "–" : `${change > 0 ? "+" : ""}${pf.format(change)}`}
+                                    {change === null ? "–" : `${change > 0 ? "+" : ""}${formatShare(change)}`}
                                 </span>
                             )}
-                            <span className="w-12 text-right text-xs text-gray-500">{total ? pf.format(r.value / total) : "0%"}</span>
-                            <span className="w-12 text-right text-base font-semibold text-gray-900">{nf.format(r.value)}</span>
+                            <span className="w-12 text-right text-xs text-gray-500">{total ? formatShare(r.value / total) : "0%"}</span>
+                            <span className="w-12 text-right text-base font-semibold text-gray-900">{formatNumber(r.value)}</span>
                         </div>
                         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-500/20">
                             <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: color }} />

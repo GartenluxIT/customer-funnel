@@ -13,14 +13,11 @@ import GoogleIcon from "@/components/icons/GoogleIcon";
 import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 import MetricIcon, { ANALYTICS_KLEUREN, GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
 import PageLoading from "@/components/ui/PageLoading";
+import { formatEuro } from "@/lib/format";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (s) => GA_SITES[s].propertyId && GA_SITES[s].inTotaal
 );
-
-const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
-
-
 
 const CARDS = [
     { label: "Kosten", key: "spend", format: "currency", higherIsBetter: false, icon: "kosten" },
@@ -89,7 +86,7 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                 aside={
                     <>
                         <p className="text-xs text-gray-500">Totale kosten</p>
-                        <p className="text-xl font-semibold text-gray-900">{euro.format(totaal)}</p>
+                        <p className="text-xl font-semibold text-gray-900">{formatEuro(totaal)}</p>
                     </>
                 }
             />

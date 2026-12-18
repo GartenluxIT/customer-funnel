@@ -20,3 +20,23 @@ export const HEADING = "flex items-center gap-3 border-b border-white/10 pb-3";
 
 /** Small muted remark under a block, e.g. why something is missing. One line instead of an empty card. */
 export const NOTE = "flex items-start gap-2 text-xs text-gray-500";
+
+/** The headline cards at the top of a page: same card, a touch brighter so the eye lands there first. */
+export const CARD_HIGHLIGHT = "rounded-md border border-white/15 bg-white/[0.07] shadow-md shadow-black/20";
+
+/** Comparison badges: soft background, light text that stays readable on the dark navy. */
+export const BADGE = "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums";
+export const BADGE_GOOD = "bg-[#34D399]/15 text-[#34D399]";
+export const BADGE_BAD = "bg-[#F87171]/15 text-[#F87171]";
+export const BADGE_NEUTRAL = "bg-white/10 text-gray-500";
+
+/* Typography: four sizes for the whole dashboard. Numbers always use tabular figures so columns line up. */
+/** Section and block titles. */
+export const TEXT_TITLE = "text-lg font-semibold tracking-tight text-gray-900";
+/** Card labels and column headers. */
+export const TEXT_LABEL = "text-sm font-medium text-gray-500";
+/** The number on a card; the large variant is for the summary row. */
+export const TEXT_VALUE = "text-3xl font-semibold tracking-tight tabular-nums text-gray-900";
+export const TEXT_VALUE_LARGE = "text-4xl font-semibold tracking-tight tabular-nums text-gray-900";
+/** Subtitles, comparisons and remarks. */
+export const TEXT_META = "text-xs text-gray-500";

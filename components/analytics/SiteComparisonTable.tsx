@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 type Column = { key: string; naam: string };
 
 const nf = new Intl.NumberFormat("nl-NL");
@@ -48,7 +49,7 @@ export default function SiteComparisonTable({
                                 const value = data[col.key]?.[row];
                                 return (
                                     <td key={col.key} className="px-4 py-3 text-right tabular-nums text-gray-900">
-                                        {value === undefined ? <span className="text-gray-500">–</span> : nf.format(value)}
+                                        {value === undefined ? <span className="text-gray-500">–</span> : formatNumber(value)}
                                     </td>
                                 );
                             })}

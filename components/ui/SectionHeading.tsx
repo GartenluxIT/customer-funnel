@@ -1,4 +1,4 @@
-import { HEADING } from "@/lib/styles";
+import { HEADING, TEXT_META, TEXT_TITLE } from "@/lib/styles";
 
 /** Section title: plain text with a thin line underneath. Only cards get a box. */
 export default function SectionHeading({
@@ -23,8 +23,8 @@ export default function SectionHeading({
             {icon && <span className={`h-7 w-7 shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}>{icon}</span>}
 
             <div className="min-w-0 flex-1">
-                <h2 className={`text-lg font-semibold tracking-tight ${unavailable ? "text-gray-500" : "text-gray-900"}`}>{title}</h2>
-                {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+                <h2 className={`${TEXT_TITLE} ${unavailable ? "!text-gray-500" : ""}`}>{title}</h2>
+                {subtitle && <p className={TEXT_META}>{subtitle}</p>}
             </div>
 
             {unavailable ? (

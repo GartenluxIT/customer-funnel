@@ -1,4 +1,5 @@
 import type { Verdeling as Data } from "@/lib/google-ads";
+import { formatNumber, formatShare } from "@/lib/format";
 
 // Categorische kleuren in vaste volgorde, gecontroleerd op kleurenblindheid tegen het donkere oppervlak (#243A5C).
 const KLEUREN = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23"];
@@ -28,11 +29,11 @@ export default function Verdeling({ data, eenheid = "conversies" }: { data: Data
 
     return (
         <div>
-            <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Verdeling van ${getal.format(totaal)} ${eenheid}`}>
+            <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Verdeling van ${formatNumber(totaal)} ${eenheid}`}>
                 {delen.map((d, i) => (
                     <div
                         key={d.naam}
-                        title={`${d.naam}: ${getal.format(d.conversies)} (${procent.format(d.conversies / totaal)})`}
+                        title={`${d.naam}: ${formatNumber(d.conversies)} (${formatShare(d.conversies / totaal)})`}
                         style={{ width: `${(d.conversies / totaal) * 100}%`, backgroundColor: KLEUREN[i] }}
                     />
                 ))}
@@ -43,14 +44,14 @@ export default function Verdeling({ data, eenheid = "conversies" }: { data: Data
                     <li key={d.naam} className="flex items-center gap-3 py-2">
                         <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: KLEUREN[i] }} aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate text-gray-900">{d.naam}</span>
-                        <span className="tabular-nums font-semibold text-gray-900">{getal.format(d.conversies)}</span>
-                        <span className="w-14 text-right tabular-nums text-gray-500">{procent.format(d.conversies / totaal)}</span>
+                        <span className="tabular-nums font-semibold text-gray-900">{formatNumber(d.conversies)}</span>
+                        <span className="w-14 text-right tabular-nums text-gray-500">{formatShare(d.conversies / totaal)}</span>
                     </li>
                 ))}
                 <li className="flex items-center gap-3 py-2 font-semibold">
                     <span className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="flex-1 text-gray-900">Totaal</span>
-                    <span className="tabular-nums text-gray-900">{getal.format(totaal)}</span>
+                    <span className="tabular-nums text-gray-900">{formatNumber(totaal)}</span>
                     <span className="w-14" />
                 </li>
             </ul>

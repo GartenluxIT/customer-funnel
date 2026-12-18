@@ -17,8 +17,8 @@ import {
     som,
     somPer,
 } from "@/lib/marketingkosten";
+import { formatEuro } from "@/lib/format";
 
-const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const datum = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** Offline en overige marketingkosten voor de gekozen periode (per hele maand). */
@@ -111,19 +111,19 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
                                         )}
                                     </td>
                                     <td className="px-4 py-3 text-right tabular-nums text-gray-900">
-                                        {catNu[categorie] ? euro.format(catNu[categorie]) : <span className="text-gray-500">–</span>}
+                                        {catNu[categorie] ? formatEuro(catNu[categorie]) : <span className="text-gray-500">–</span>}
                                     </td>
                                     {catToen && (
                                         <td className="px-4 py-3 text-right tabular-nums text-gray-900">
-                                            {catToen[categorie] ? euro.format(catToen[categorie]) : <span className="text-gray-500">–</span>}
+                                            {catToen[categorie] ? formatEuro(catToen[categorie]) : <span className="text-gray-500">–</span>}
                                         </td>
                                     )}
                                 </tr>
                             ))}
                             <tr className="font-semibold">
                                 <td className="py-3 pr-4 text-gray-900">Totaal</td>
-                                <td className="px-4 py-3 text-right tabular-nums text-gray-900">{euro.format(som(nu))}</td>
-                                {toen && <td className="px-4 py-3 text-right tabular-nums text-gray-900">{euro.format(som(toen))}</td>}
+                                <td className="px-4 py-3 text-right tabular-nums text-gray-900">{formatEuro(som(nu))}</td>
+                                {toen && <td className="px-4 py-3 text-right tabular-nums text-gray-900">{formatEuro(som(toen))}</td>}
                             </tr>
                         </tbody>
                     </table>

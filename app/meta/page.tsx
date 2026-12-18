@@ -11,6 +11,7 @@ import type { MetaMetrics } from "@/lib/meta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import FacebookIcon from "@/components/icons/FacebookIcon";
 import PageLoading from "@/components/ui/PageLoading";
+import { formatEuro, formatNumber } from "@/lib/format";
 
 const META_BLAUW = "#1877F2";
 
@@ -56,8 +57,6 @@ async function MetaContent({
     icon: MetricSoort;
   }[];
 
-  const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
-
   const totaalSpend = landen.reduce((som, land) => som + nu[land.code].spend, 0);
   const totaalLeads = landen.reduce((som, land) => som + nu[land.code].leads, 0);
 
@@ -68,13 +67,13 @@ async function MetaContent({
       </div>
       <SectionHeading
         title="Meta"
-        subtitle={`${landen.length} landen · ${new Intl.NumberFormat("nl-NL").format(totaalLeads)} leads · rechtstreeks uit Meta Ads`}
+        subtitle={`${landen.length} landen · ${formatNumber(totaalLeads)} leads · rechtstreeks uit Meta Ads`}
         icon={<FacebookIcon />}
         accent="#1877F2"
         aside={
           <>
             <p className="text-xs text-gray-500">Totale kosten</p>
-            <p className="text-xl font-semibold text-gray-900">{euro.format(totaalSpend)}</p>
+            <p className="text-xl font-semibold text-gray-900">{formatEuro(totaalSpend)}</p>
           </>
         }
       />

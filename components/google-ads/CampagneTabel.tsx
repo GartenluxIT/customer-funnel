@@ -1,8 +1,5 @@
 import type { AdsCampaign } from "@/lib/google-ads";
-
-const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-const euro2 = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
-const getal = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
+import { formatEuro, formatNumber } from "@/lib/format";
 
 const STATUS: Record<string, string> = { ENABLED: "actief", PAUSED: "gepauzeerd", REMOVED: "verwijderd" };
 
@@ -37,12 +34,12 @@ export default function CampagneTabel({ campagnes, max = 10 }: { campagnes: AdsC
                                     <span className="text-xs text-gray-500">{STATUS[c.status] ?? c.status.toLowerCase()}</span>
                                 )}
                             </td>
-                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{euro.format(c.spend)}</td>
-                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{getal.format(c.clicks)}</td>
-                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{euro2.format(c.cpc)}</td>
-                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{getal.format(c.conversions)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{formatEuro(c.spend)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{formatNumber(c.clicks)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{formatEuro(c.cpc)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-gray-900">{formatNumber(c.conversions)}</td>
                             <td className="px-3 py-3 text-right tabular-nums text-gray-900">
-                                {c.conversions ? euro2.format(c.costPerConversion) : <span className="text-gray-500">–</span>}
+                                {c.conversions ? formatEuro(c.costPerConversion) : <span className="text-gray-500">–</span>}
                             </td>
                         </tr>
                     ))}

@@ -1,7 +1,7 @@
 import type { Period } from "@/lib/dates";
+import { formatEuro } from "@/lib/format";
 import { beschikbaarheid, getKostenData, kostenIn, offline, som } from "@/lib/marketingkosten";
 
-const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
 
 /** Totaal van de offline kosten, voor rechts in een SectionHeading. */
 export default async function OfflineTotaal({ start, end }: Period) {
@@ -13,7 +13,7 @@ export default async function OfflineTotaal({ start, end }: Period) {
             <p className="text-xs text-gray-500">Totaal offline</p>
             {b.ok ? (
                 <>
-                    <p className="text-xl font-semibold text-gray-900">{euro.format(som(kostenIn(data, b.maanden, offline)))}</p>
+                    <p className="text-xl font-semibold text-gray-900">{formatEuro(som(kostenIn(data, b.maanden, offline)))}</p>
                     {b.onvolledig && <p className="text-xs text-amber-500">{b.onvolledig}</p>}
                 </>
             ) : (
