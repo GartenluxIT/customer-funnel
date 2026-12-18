@@ -40,3 +40,17 @@ export const TEXT_VALUE = "text-3xl font-semibold tracking-tight tabular-nums te
 export const TEXT_VALUE_LARGE = "text-4xl font-semibold tracking-tight tabular-nums text-gray-900";
 /** Subtitles, comparisons and remarks. */
 export const TEXT_META = "text-xs text-gray-500";
+
+/*
+ * Colour use. Colour only where it means something:
+ *  - channel colour: the small bar above each channel column (and flags for countries)
+ *  - green / red: better or worse in the comparison badges
+ *  - gold: the brand accent on section titles
+ * Card icons stay quiet so the numbers stand out. Set ICON_STYLE to "colour" to bring the coloured icons back.
+ */
+export const ICON_STYLE: "quiet" | "colour" = "quiet";
+/** Quiet icons: a dark disc with a light symbol, the same on every card. */
+export const ICON_QUIET_DISC = "#2E3B55";
+export const ICON_QUIET_SYMBOL = "#CBD5E1";
+/** Icons next to section titles. Off: the gold bar and the title are enough. */
+export const HEADING_ICONS = false;

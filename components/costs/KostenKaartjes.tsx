@@ -22,7 +22,7 @@ const SYMBOOL = "#FFCC00";
 type Kaart = {
     label: string;
     icon: MetricSoort;
-    format: "currency" | "percent";
+    format: "currencyExact" | "percent";
     omzetNodig?: boolean;
     waarde: (data: KostenData, maanden: Maand[]) => number;
 };
@@ -31,9 +31,9 @@ type Kaart = {
 const inline = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "");
 
 const KAARTEN: Kaart[] = [
-    { label: "Offline kosten", icon: "offline", format: "currency", waarde: (d, m) => som(kostenIn(d, m, offline)) },
-    { label: "Bureau, tools & overig", icon: "bureau", format: "currency", waarde: (d, m) => som(kostenIn(d, m, overig)) },
-    { label: "Alle marketingkosten (incl. Meta & Google, volgens facturen)", icon: "kosten", format: "currency", waarde: (d, m) => som(kostenIn(d, m)) },
+    { label: "Offline kosten", icon: "offline", format: "currencyExact", waarde: (d, m) => som(kostenIn(d, m, offline)) },
+    { label: "Bureau, tools & overig", icon: "bureau", format: "currencyExact", waarde: (d, m) => som(kostenIn(d, m, overig)) },
+    { label: "Alle marketingkosten (facturen)", icon: "kosten", format: "currencyExact", waarde: (d, m) => som(kostenIn(d, m)) },
     {
         label: "Marketingkosten in % van de omzet",
         icon: "aandeel",
@@ -65,6 +65,7 @@ export default async function KostenKaartjes({
     const cards = KAARTEN.map((k) => ({ k, now: beschikbaarheid(data, start, end, { omzetNodig: k.omzetNodig }) }));
     const shown = cards.filter((c) => c.now.ok);
     const missing = cards.filter((c) => !c.now.ok);
+    const notes = [...new Set(shown.map((c) => (c.now.ok ? c.now.onvolledig : undefined)).filter((n): n is string => !!n))];
 
     // Nothing at all for this period: one line, no cards.
     if (shown.length === 0) {
@@ -97,12 +98,18 @@ export default async function KostenKaartjes({
                             higherIsBetter={false}
                             icon={<MetricIcon soort={k.icon} color={KLEUR} symbolColor={SYMBOOL} />}
                             value={k.waarde(data, now.maanden)}
-                            note={now.onvolledig}
                             comparisons={compared.length > 0 ? compared : undefined}
                         />
                     );
                 })}
             </div>
+
+            {/* the same remark used to sit on every card; now once, under the cards */}
+            {notes.length > 0 && (
+                <Notice tone="warning" className="mt-3">
+                    {notes.join(" · ")}
+                </Notice>
+            )}
 
             {missing.length > 0 && (
                 <Notice className="mt-3">

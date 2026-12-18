@@ -19,7 +19,7 @@ function label(start: Date) {
 
 export default function MonthPage() {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<PageLoading summary />}>
       <MonthContent />
     </Suspense>
   );

@@ -1,3 +1,5 @@
+import { ICON_QUIET_DISC, ICON_QUIET_SYMBOL, ICON_STYLE } from "@/lib/styles";
+
 export type MetricSoort =
     | "kosten"
     | "conversies"
@@ -258,6 +260,16 @@ export default function MetricIcon({
     colors?: readonly [string, string, string, string];
     symbolColor?: string;
 }) {
+    // quiet style (lib/styles.ts): one dark disc and a light symbol for every icon, no channel colours
+    if (ICON_STYLE === "quiet") {
+        return (
+            <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true">
+                <circle cx="32" cy="32" r="32" fill={ICON_QUIET_DISC} />
+                <Symbool soort={soort} kleur={ICON_QUIET_SYMBOL} achter={ICON_QUIET_DISC} />
+            </svg>
+        );
+    }
+
     // kleur voor gaten in het symbool (oog van het prijslabel, € op de munt)
     const achter = colors ? "#1F2937" : color;
 

@@ -8,7 +8,7 @@ import PageLoading from "@/components/ui/PageLoading";
 
 export default function FlexPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<PageLoading summary />}>
       <FlexContent searchParams={searchParams} />
     </Suspense>
   );

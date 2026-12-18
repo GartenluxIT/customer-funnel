@@ -1,4 +1,5 @@
-import { formatNumber, formatShare } from "@/lib/format";
+import { formatChange, formatEuro, formatEuroExact, formatNumber, formatShare } from "@/lib/format";
+import { BADGE, BADGE_BAD, BADGE_GOOD, BADGE_NEUTRAL } from "@/lib/styles";
 
 export type BreakdownRow = {
     key: string;
@@ -8,26 +9,34 @@ export type BreakdownRow = {
     icon?: React.ReactNode;
 };
 
-const nf = new Intl.NumberFormat("nl-NL");
-const pf = new Intl.NumberFormat("nl-NL", { style: "percent", maximumFractionDigits: 1 });
-
 export default function BreakdownList({
     rows,
     color = "#FF7A59",
     emptyText = "Geen leads in deze periode.",
-}: { rows: BreakdownRow[]; color?: string; emptyText?: string }) {
+    format = "number",
+    higherIsBetter = true,
+}: {
+    rows: BreakdownRow[];
+    color?: string;
+    emptyText?: string;
+    /** "currency": € sign, cents only under € 100. "currencyExact": always with cents. */
+    format?: "number" | "currency" | "currencyExact";
+    /** false for costs: then a rise is shown in red. */
+    higherIsBetter?: boolean;
+}) {
     const total = rows.reduce((sum, r) => sum + r.value, 0);
     const max = Math.max(1, ...rows.map((r) => r.value));
+    const fmt = format === "currencyExact" ? formatEuroExact : format === "currency" ? formatEuro : formatNumber;
 
     if (rows.length === 0) {
         return <p className="text-sm text-gray-500">{emptyText}</p>;
     }
 
     return (
-        <ul className="divide-y divide-gray-500/20">
+        <ul className="divide-y divide-white/10">
             {rows.map((r) => {
                 const change = r.previous ? (r.value - r.previous) / r.previous : null;
-                const changeColor = !change ? "text-gray-500" : change > 0 ? "text-emerald-500" : "text-red-500";
+                const tone = !change ? BADGE_NEUTRAL : (change > 0) === higherIsBetter ? BADGE_GOOD : BADGE_BAD;
 
                 return (
                     <li key={r.key} className="py-3">
@@ -35,14 +44,19 @@ export default function BreakdownList({
                             {r.icon && <span className="flex h-5 w-7 shrink-0 items-center">{r.icon}</span>}
                             <span className="min-w-0 flex-1 truncate font-medium text-gray-900">{r.label}</span>
                             {r.previous !== undefined && (
-                                <span className={`text-xs font-medium ${changeColor}`}>
-                                    {change === null ? "–" : `${change > 0 ? "+" : ""}${formatShare(change)}`}
+                                <span className={`${BADGE} ${tone}`}>
+                                    {change === null ? "–" : `${change > 0 ? "+" : "−"}${formatChange(change)}`}
                                 </span>
                             )}
-                            <span className="w-12 text-right text-xs text-gray-500">{total ? formatShare(r.value / total) : "0%"}</span>
-                            <span className="w-12 text-right text-base font-semibold text-gray-900">{formatNumber(r.value)}</span>
+                            {/* fixed-width columns with tabular figures, so share and value line up in every row */}
+                            <span className="w-14 shrink-0 text-right text-xs tabular-nums text-gray-500">
+                                {total ? formatShare(r.value / total) : "0%"}
+                            </span>
+                            <span className="w-32 shrink-0 whitespace-nowrap text-right text-base font-semibold tabular-nums text-gray-900">
+                                {fmt(r.value)}
+                            </span>
                         </div>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-500/20">
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                             <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: color }} />
                         </div>
                     </li>

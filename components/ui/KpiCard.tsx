@@ -1,4 +1,4 @@
-import { formatChange, formatDuration, formatEuro, formatNumber, formatPercent } from "@/lib/format";
+import { formatChange, formatDuration, formatEuro, formatEuroExact, formatNumber, formatPercent } from "@/lib/format";
 import {
     TEXT_LABEL,
     TEXT_META,
@@ -7,10 +7,12 @@ import {
     BADGE, BADGE_BAD, BADGE_GOOD, BADGE_NEUTRAL, CARD, CARD_HIGHLIGHT, CARD_UNAVAILABLE, HOVER
 } from "@/lib/styles";
 
-type Format = "currency" | "number" | "percent" | "duration";
+/** "currencyExact": always with cents (cost overview); "currency": cents only under € 100. */
+type Format = "currency" | "currencyExact" | "number" | "percent" | "duration";
 
 const formatters: Record<Format, (v: number) => string> = {
     currency: formatEuro,
+    currencyExact: formatEuroExact,
     number: formatNumber,
     percent: formatPercent,
     duration: formatDuration,
@@ -33,6 +35,8 @@ type Props = {
     comparisons?: Comparison[];
     /** "large" for the summary row at the top of a page: bigger number, brighter card. */
     size?: "default" | "large";
+    /** Extra content at the bottom of the card, e.g. a sparkline. */
+    children?: React.ReactNode;
 };
 
 export type Comparison = { label: string; value?: number; unavailable?: string };
@@ -72,6 +76,7 @@ export default function KpiCard({
     note,
     comparisons,
     size = "default",
+    children,
 }: Props) {
     const large = size === "large";
     // small icon next to the label: it says which channel and what is measured, the number does the talking
@@ -134,6 +139,7 @@ export default function KpiCard({
                     </span>
                 )
             )}
+            {children && <div className="mt-auto pt-2">{children}</div>}
         </div>
     );
 }

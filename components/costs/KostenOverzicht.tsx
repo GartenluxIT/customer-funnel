@@ -4,20 +4,17 @@ import Section from "@/components/ui/Section";
 import BreakdownList, { type BreakdownRow } from "@/components/ui/BreakdownList";
 import EuroIcon from "@/components/icons/EuroIcon";
 import type { Period } from "@/lib/dates";
+import { formatEuroExact } from "@/lib/format";
 import {
     getKostenData,
     kostenIn,
-    laatsteMaand,
-    maandLabel,
     maandenInPeriode,
-    maandenZonderData,
     nietViaApi,
     offline,
     periodeLabel,
     som,
     somPer,
 } from "@/lib/marketingkosten";
-import { formatEuro } from "@/lib/format";
 
 const datum = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -30,8 +27,6 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
 
     const nu = kostenIn(data, maanden);
     const toen = vergelijkMaanden ? kostenIn(data, vergelijkMaanden) : null;
-
-    const ontbreekt = maandenZonderData(data, maanden);
 
     // kanalen zonder API: offline eerst, daarbinnen op bedrag
     const perKanaalNu = somPer(nu.filter(nietViaApi), (r) => r.kanaal);
@@ -60,13 +55,10 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
 
     return (
         <>
-
-            {/*  TODO -> OfflineHeading toevoegen. */}
             <SectionHeading
                 title="Offline & overige kosten"
                 subtitle={`${label}${vergelijkLabel ? ` · vergeleken met ${vergelijkLabel}` : ""}${data.bijgewerkt ? ` · stand ${datum.format(new Date(data.bijgewerkt))}` : ""}`}
                 icon={<EuroIcon />}
-                accent="#003399"
             />
 
             {data.onbekendeKanalen.length > 0 && (
@@ -76,16 +68,10 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
                 </p>
             )}
 
-            {ontbreekt.length > 0 && (
-                <p className="mb-4 rounded-sm border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-gray-900">
-                    Voor {periodeLabel(ontbreekt)} zijn nog geen kosten ingevuld (laatste maand: {maandLabel(laatsteMaand(data))}).
-                </p>
-            )}
-
             <KostenKaartjes start={start} end={end} compare={compare} />
 
             <Section title={`Kosten per kanaal · ${label}`}>
-                <BreakdownList rows={kanaalRows} color="#003399" emptyText="Geen kosten ingevuld voor deze periode." />.
+                <BreakdownList rows={kanaalRows} color="#003399" format="currencyExact" higherIsBetter={false} />
                 <p className="mt-3 text-xs text-gray-500">
                     Meta en Google Ads staan hier niet bij: die komen rechtstreeks uit de API&apos;s.
                 </p>
@@ -111,19 +97,19 @@ export default async function KostenOverzicht({ start, end, compare }: Period & 
                                         )}
                                     </td>
                                     <td className="px-4 py-3 text-right tabular-nums text-gray-900">
-                                        {catNu[categorie] ? formatEuro(catNu[categorie]) : <span className="text-gray-500">–</span>}
+                                        {catNu[categorie] ? formatEuroExact(catNu[categorie]) : <span className="text-gray-500">–</span>}
                                     </td>
                                     {catToen && (
                                         <td className="px-4 py-3 text-right tabular-nums text-gray-900">
-                                            {catToen[categorie] ? formatEuro(catToen[categorie]) : <span className="text-gray-500">–</span>}
+                                            {catToen[categorie] ? formatEuroExact(catToen[categorie]) : <span className="text-gray-500">–</span>}
                                         </td>
                                     )}
                                 </tr>
                             ))}
                             <tr className="font-semibold">
                                 <td className="py-3 pr-4 text-gray-900">Totaal</td>
-                                <td className="px-4 py-3 text-right tabular-nums text-gray-900">{formatEuro(som(nu))}</td>
-                                {toen && <td className="px-4 py-3 text-right tabular-nums text-gray-900">{formatEuro(som(toen))}</td>}
+                                <td className="px-4 py-3 text-right tabular-nums text-gray-900">{formatEuroExact(som(nu))}</td>
+                                {toen && <td className="px-4 py-3 text-right tabular-nums text-gray-900">{formatEuroExact(som(toen))}</td>}
                             </tr>
                         </tbody>
                     </table>

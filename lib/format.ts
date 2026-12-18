@@ -30,3 +30,6 @@ export const formatChange = (fraction: number) => {
 /** Seconds as "2m 05s". */
 export const formatDuration = (seconds: number) =>
     `${Math.floor(seconds / 60)}m ${String(Math.round(seconds % 60)).padStart(2, "0")}s`;
+
+/** Always with cents, e.g. "€ 566.242,13". For the cost overview, which follows the invoices to the cent. */
+export const formatEuroExact = (v: number) => euroCents.format(v);

@@ -17,7 +17,7 @@ const week = (end: Date) => ({ start: addDays(end, -6), end });
 
 export default function DayPage() {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<PageLoading summary />}>
       <DayContent />
     </Suspense>
   );

@@ -119,7 +119,7 @@ export default async function Overzicht({
     return (
         <main className="dashboard-page">
             <PeriodCard period={{ start, end }} comparisons={comparisons} />
-            <SummaryRow current={current} previous={previous} comparisons={comparisons} />
+            <SummaryRow start={start} end={end} current={current} previous={previous} comparisons={comparisons} />
 
             <SectionHeading
                 title="Per kanaal"
