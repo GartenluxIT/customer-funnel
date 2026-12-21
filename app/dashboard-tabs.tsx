@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import DateRangePicker from "@/components/navigation/DateRangePicker";
 import { resolvePeriods, toISO } from "@/lib/dates"
@@ -8,6 +7,7 @@ import TabLink from "@/components/navigation/TabLink";
 
 const tabs = [
   { label: "Dag", href: "/day" },
+  { label: "Week", href: "/week" },
   { label: "Maand", href: "/month" },
   { label: "Flex", href: "/flex" },
   { label: "Offline", href: "/offline" },
@@ -15,12 +15,12 @@ const tabs = [
   { label: "Analytics", href: "/analytics" },
   { label: "Google Ads", href: "/google-ads" },
   { label: "Meta", href: "/meta" },
-  { label: "Microsoft", href: "/microsoft" },
-  { label: "ChatGPT", href: "/chatgpt" },
+  // { label: "Microsoft", href: "/microsoft" },
+  // { label: "ChatGPT", href: "/chatgpt" },
   // { label: "To Do", href: "/todo" },
 ];
 
-const VASTE_PERIODE = ["/day", "/month"];
+const VASTE_PERIODE = ["/day", "/week", "/month"];
 
 export default function DashboardTabs() {
   const pathname = usePathname();
@@ -49,7 +49,8 @@ export default function DashboardTabs() {
         </ul>
 
         <div className="flex h-full shrink-0 items-center justify-end">
-          {pathname === "/day" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
+          {pathname === "/day" && <span className="text-sm text-gray-400">Gisteren</span>}
+          {pathname === "/week" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
           {pathname === "/month" && <span className="text-sm text-gray-400">Vorige maand</span>}
           {!VASTE_PERIODE.includes(pathname) && <PeriodPicker searchParams={searchParams} />}
         </div>

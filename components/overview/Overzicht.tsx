@@ -13,6 +13,7 @@ import OfflineHeading from "@/components/costs/OfflineHeading";
 import Notice from "@/components/ui/Notice";
 import SummaryRow from "@/components/overview/SummaryRow";
 import ChannelColumn from "@/components/overview/ChannelColumn";
+import CountrySplit from "@/components/overview/CountrySplit";
 
 // colour per channel; the symbol says what the card measures
 const HUBSPOT = "#FF7A59";
@@ -25,9 +26,14 @@ const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolC
         <MetricIcon soort={kind} colors={colour} />
     );
 
+/** Only the key figures that are a single number (not the per-country split). */
+type NumberKey = { [K in keyof Kerncijfers]: Kerncijfers[K] extends number ? K : never }[keyof Kerncijfers];
+
 type CardDef = {
     label: string;
-    key: keyof Kerncijfers;
+    key: NumberKey;
+    /** Show where this number comes from, per country, at the bottom of the card. */
+    perCountry?: "metaLeadsPerCountry";
     format: "number" | "currency";
     higherIsBetter?: boolean;
     icon: React.ReactNode;
@@ -46,7 +52,7 @@ const CHANNELS: Channel[] = [
         description: "Facebook & Instagram",
         colour: META,
         cards: [
-            { label: "Leads", key: "metaLeads", format: "number", icon: icon("conversies", META) },
+            { label: "Leads", key: "metaLeads", format: "number", icon: icon("conversies", META), perCountry: "metaLeadsPerCountry" },
             { label: "Uitgaven", key: "metaSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", META) },
             { label: "Kosten per lead", key: "metaCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", META) },
             { label: "Kosten per afspraak (HubSpot)", key: "metaCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", META) },
@@ -110,7 +116,7 @@ export default async function Overzicht({
         ...comparisons.map((c) => getKerncijfers(c.start, c.end)),
     ]);
 
-    const comparisonsFor = (key: keyof Kerncijfers): Comparison[] | undefined =>
+    const comparisonsFor = (key: NumberKey): Comparison[] | undefined =>
         comparisons.length > 0 ? comparisons.map((c, i) => ({ label: c.label, value: previous[i][key] })) : undefined;
 
     const renderCards = (cards: CardDef[]) =>
@@ -123,7 +129,9 @@ export default async function Overzicht({
                 higherIsBetter={c.higherIsBetter ?? true}
                 icon={c.icon}
                 comparisons={comparisonsFor(c.key)}
-            />
+            >
+                {c.perCountry && <CountrySplit values={current[c.perCountry]} />}
+            </KpiCard>
         ));
 
     return (

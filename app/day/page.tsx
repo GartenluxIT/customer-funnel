@@ -1,23 +1,21 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
-import { addDays, todayUTC, type ComparisonPeriod } from "@/lib/dates";
 import PageLoading from "@/components/ui/PageLoading";
+import { addDays, todayUTC, type ComparisonPeriod } from "@/lib/dates";
 
-/** Same day n months earlier; clamps to the last day of a shorter month (31 mrt → 28 feb). */
-function shiftMonths(date: Date, months: number) {
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth() + months;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay)));
-}
+/**
+ * Same weekday a year earlier: 52 weeks back (364 days).
+ * A Tuesday is compared with a Tuesday; the same date could fall on a Sunday, when there are far fewer leads.
+ * Prefer the same date? Use: new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate()))
+ */
+const sameWeekdayLastYear = (d: Date) => addDays(d, -364);
 
-/** A 7-day window ending on `end`. */
-const week = (end: Date) => ({ start: addDays(end, -6), end });
+const day = (d: Date) => ({ start: d, end: d });
 
 export default function DayPage() {
   return (
-    <Suspense fallback={<PageLoading summary />}>
+    <Suspense fallback={<PageLoading message="Gegevens van gisteren ophalen…" summary />}>
       <DayContent />
     </Suspense>
   );
@@ -27,11 +25,10 @@ async function DayContent() {
   await connection();
   const yesterday = addDays(todayUTC(), -1);
 
-  const current = week(yesterday);
   const comparisons: ComparisonPeriod[] = [
-    { ...week(shiftMonths(yesterday, -1)), label: "vs vorige maand" },
-    { ...week(shiftMonths(yesterday, -12)), label: "vs vorig jaar" },
+    { ...day(addDays(yesterday, -1)), label: "vs eergisteren" },
+    { ...day(sameWeekdayLastYear(yesterday)), label: "vs vorig jaar" },
   ];
 
-  return <Overzicht start={current.start} end={current.end} comparisons={comparisons} />;
+  return <Overzicht start={yesterday} end={yesterday} comparisons={comparisons} />;
 }

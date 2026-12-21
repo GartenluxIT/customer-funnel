@@ -22,14 +22,19 @@ function Arrow({ from, to }: { from: number; to: number }) {
     );
 }
 
-/** The journey as one row: large cards with the conversion to the next step in between. */
-export default function FunnelRow({ steps }: { steps: FunnelStepCard[] }) {
+/** The journey as one row: large cards with the conversion to the next step in between. Any number of steps. */
+export default function FunnelRow({ steps, size = "large" }: { steps: FunnelStepCard[]; size?: "default" | "large" }) {
+    // card, arrow, card, arrow, … as grid columns on wide screens
+    const columns = steps.map(() => "minmax(0,1fr)").join(" auto ");
     return (
-        <div className="grid grid-cols-1 items-stretch gap-2 xl:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr] xl:gap-3">
+        <div
+            className="grid grid-cols-1 items-stretch gap-2 xl:gap-3 xl:[grid-template-columns:var(--funnel-cols)]"
+            style={{ "--funnel-cols": columns } as React.CSSProperties}
+        >
             {steps.map((s, i) => (
                 <Fragment key={s.label}>
                     {i > 0 && <Arrow from={steps[i - 1].value} to={s.value} />}
-                    <KpiCard size="large" label={s.label} value={s.value} format="number" icon={s.icon} comparisons={s.comparisons} />
+                    <KpiCard size={size} label={s.label} value={s.value} format="number" icon={s.icon} comparisons={s.comparisons} />
                 </Fragment>
             ))}
         </div>

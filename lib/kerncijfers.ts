@@ -36,6 +36,8 @@ export type Kerncijfers = {
     metaCostPerAppointment: number;
     googleAdsCostPerAppointment: number;
     metaLeads: number;
+    /** Meta leads per country where the ad was shown (DE, NL, BE, onbekend). */
+    metaLeadsPerCountry: Record<string, number>;
     googleAdsLeads: number;
     googleOrganischLeads: number;
     googleAdsAfspraken: number;
@@ -68,6 +70,7 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
         metaCostPerAppointment: hubspot.metaAppointments ? metaSpend / hubspot.metaAppointments : 0,
         googleAdsCostPerAppointment: hubspot.googleAdsAppointments ? googleAdsSpend / hubspot.googleAdsAppointments : 0,
         metaLeads,
+        metaLeadsPerCountry: Object.fromEntries(landen.map((land) => [land.code, meta[land.code].leads])),
         googleAdsLeads: google.ads,
         googleOrganischLeads: google.organisch,
         googleAdsAfspraken: google.adsAfspraken,
