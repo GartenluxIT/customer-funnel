@@ -3,9 +3,8 @@ import { getKerncijfers, type CountryFigures, type Kerncijfers } from "@/lib/ker
 import type { ComparisonPeriod } from "@/lib/dates";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PeriodCard from "@/components/ui/PeriodCard";
-import KpiCard, { type Comparison } from "@/components/ui/KpiCard";
+import KpiCard from "@/components/ui/KpiCard";
 import EuroIcon from "@/components/icons/EuroIcon";
-import LeadsIcon from "@/components/icons/LeadsIcon";
 import MetricIcon, { GOOGLE_KLEUREN, type MetricSoort } from "@/components/icons/MetricIcon";
 import KostenKaartjes from "@/components/costs/KostenKaartjes";
 import TotaalKosten from "@/components/costs/TotaalKosten";
@@ -14,7 +13,9 @@ import Notice from "@/components/ui/Notice";
 import SummaryRow from "@/components/overview/SummaryRow";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import TargetsSection from "@/components/targets/TargetsSection";
+import CountrySwitch from "@/components/overview/CountrySwitch";
 import CountrySplit from "@/components/overview/CountrySplit";
+import Flag from "@/components/ui/Flag";
 
 // colour per channel; the symbol says what the card measures
 const HUBSPOT = "#FF7A59";
@@ -28,6 +29,13 @@ const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolC
     );
 
 /** Only the key figures that are a single number (not the per-country split). */
+/** Countries with a button above the channel columns. */
+const COUNTRIES = [
+    { code: "DE", naam: "Duitsland" },
+    { code: "NL", naam: "Nederland" },
+    { code: "BE", naam: "België" },
+];
+
 type NumberKey = { [K in keyof Kerncijfers]: Kerncijfers[K] extends number ? K : never }[keyof Kerncijfers];
 
 /** "share": a count or amount split over the countries. "value": a rate worked out per country. */
@@ -128,50 +136,70 @@ export default async function Overzicht({
         ...comparisons.map((c) => getKerncijfers(c.start, c.end)),
     ]);
 
-    const comparisonsFor = (key: NumberKey): Comparison[] | undefined =>
-        comparisons.length > 0 ? comparisons.map((c, i) => ({ label: c.label, value: previous[i][key] })) : undefined;
+    /**
+     * The channel cards for all countries together (country undefined) or for one country.
+     * All countries: the total, with the split per country at the bottom of the card.
+     * One country: every card takes its value from that country's figures, comparisons too, without the split.
+     */
+    const renderCards = (cards: CardDef[], country?: string) =>
+        cards.map((c) => {
+            const valueOf = (k: Kerncijfers) =>
+                country ? (c.split?.value(k.countries[country] ?? ({} as CountryFigures)) ?? 0) : k[c.key];
+            return (
+                <KpiCard
+                    key={c.key}
+                    label={c.label}
+                    value={valueOf(current)}
+                    format={c.format}
+                    higherIsBetter={c.higherIsBetter ?? true}
+                    icon={c.icon}
+                    comparisons={
+                        comparisons.length > 0 ? comparisons.map((cmp, i) => ({ label: cmp.label, value: valueOf(previous[i]) })) : undefined
+                    }
+                >
+                    {/* all countries: show where the number comes from; one country: the card is that country already */}
+                    {!country && c.split && (
+                        <CountrySplit
+                            mode={c.split.mode}
+                            format={c.format === "currency" ? "currency" : "number"}
+                            values={Object.fromEntries(Object.entries(current.countries).map(([code, f]) => [code, c.split!.value(f)]))}
+                        />
+                    )}
+                </KpiCard>
+            );
+        });
 
-    const renderCards = (cards: CardDef[]) =>
-        cards.map((c) => (
-            <KpiCard
-                key={c.key}
-                label={c.label}
-                value={current[c.key]}
-                format={c.format}
-                higherIsBetter={c.higherIsBetter ?? true}
-                icon={c.icon}
-                comparisons={comparisonsFor(c.key)}
-            >
-                {c.split && (
-                    <CountrySplit
-                        mode={c.split.mode}
-                        format={c.format === "currency" ? "currency" : "number"}
-                        values={Object.fromEntries(Object.entries(current.countries).map(([code, f]) => [code, c.split!.value(f)]))}
-                    />
-                )}
-            </KpiCard>
-        ));
+    const channelGrid = (country?: string) => (
+        <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+            {CHANNELS.map((ch) => (
+                <ChannelColumn key={ch.name} name={ch.name} description={ch.description} colour={ch.colour}>
+                    {renderCards(ch.cards, country)}
+                </ChannelColumn>
+            ))}
+        </div>
+    );
+
+    // only countries that have any figures in this period get a button
+    const countries = COUNTRIES.filter((c) => {
+        const f = current.countries[c.code];
+        return f && Object.values(f).some((v) => v > 0);
+    });
 
     return (
         <main className="dashboard-page">
             <PeriodCard period={{ start, end }} comparisons={comparisons} />
             <SummaryRow start={start} end={end} current={current} previous={previous} comparisons={comparisons} />
-            {/* TargetsSection pas tonen als je Doelen.csv hebt ingevuld op google.drive */}
             {/* <TargetsSection start={start} end={end} mode={targets} figures={current} /> */}
 
-            <SectionHeading
+            <CountrySwitch
                 title="Per kanaal"
                 subtitle="Leads en online kosten van elk kanaal, en wat HubSpot er daarna van ziet"
-                icon={<LeadsIcon />}
-                accent="#E8B84A"
+                options={[
+                    { key: "all", label: "Alle landen" },
+                    ...countries.map((c) => ({ key: c.code, label: c.naam, icon: <Flag code={c.code} /> })),
+                ]}
+                panels={Object.fromEntries([["all", channelGrid()], ...countries.map((c) => [c.code, channelGrid(c.code)])])}
             />
-            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
-                {CHANNELS.map((ch) => (
-                    <ChannelColumn key={ch.name} name={ch.name} description={ch.description} colour={ch.colour}>
-                        {renderCards(ch.cards)}
-                    </ChannelColumn>
-                ))}
-            </div>
             <div className="mb-6 mt-4 flex flex-col gap-1">
                 <Notice>
                     HubSpot-cijfers gaan over de leads die in deze periode binnenkwamen, met hun lead status van nu. Recente leads
