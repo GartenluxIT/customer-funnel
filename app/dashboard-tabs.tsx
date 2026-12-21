@@ -6,7 +6,7 @@ import { resolvePeriods, toISO } from "@/lib/dates"
 import TabLink from "@/components/navigation/TabLink";
 
 const tabs = [
-  { label: "Dag", href: "/day" },
+  { label: "Dag", href: "/" },
   { label: "Week", href: "/week" },
   { label: "Maand", href: "/month" },
   { label: "Flex", href: "/flex" },
