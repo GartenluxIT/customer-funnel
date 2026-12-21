@@ -193,18 +193,25 @@ export async function getGoogleAdsAccounts(start: Date, end: Date): Promise<AdsA
     return accounts.sort((a, b) => rang(a) - rang(b));
 }
 
-/** Totale kosten in euro over alle accounts. Gebruikt op het dashboard (één lichte query per account). */
-export async function getGoogleAdsSpend(start: Date, end: Date): Promise<number> {
+/** Kosten in euro per land (het land van elk account uit GOOGLE_ADS_ACCOUNTS). Eén lichte query per account. */
+export async function getGoogleAdsSpendPerCountry(start: Date, end: Date): Promise<Record<string, number>> {
     const perAccount = await Promise.all(
         CUSTOMER_IDS.map(async (id) => {
             try {
                 const rows = await adsQuery(id, `SELECT metrics.cost_micros FROM customer WHERE ${periode(start, end)}`);
-                return rows.reduce((som, r) => som + uitRij(r.metrics).spend, 0);
+                return [landVan(id) ?? "onbekend", rows.reduce((som, r) => som + uitRij(r.metrics).spend, 0)] as const;
             } catch (err) {
                 console.error(`Google Ads mislukt voor account ${id}:`, err);
-                return 0;
+                return [landVan(id) ?? "onbekend", 0] as const;
             }
         })
     );
-    return perAccount.reduce((som, kosten) => som + kosten, 0);
+    const result: Record<string, number> = {};
+    for (const [land, kosten] of perAccount) result[land] = (result[land] ?? 0) + kosten;
+    return result;
+}
+
+/** Totale kosten in euro over alle accounts. */
+export async function getGoogleAdsSpend(start: Date, end: Date): Promise<number> {
+    return Object.values(await getGoogleAdsSpendPerCountry(start, end)).reduce((som, k) => som + k, 0);
 }

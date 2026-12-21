@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { getKerncijfers, type Kerncijfers } from "@/lib/kerncijfers";
+import { getKerncijfers, type CountryFigures, type Kerncijfers } from "@/lib/kerncijfers";
 import type { ComparisonPeriod } from "@/lib/dates";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PeriodCard from "@/components/ui/PeriodCard";
@@ -13,6 +13,7 @@ import OfflineHeading from "@/components/costs/OfflineHeading";
 import Notice from "@/components/ui/Notice";
 import SummaryRow from "@/components/overview/SummaryRow";
 import ChannelColumn from "@/components/overview/ChannelColumn";
+import TargetsSection from "@/components/targets/TargetsSection";
 import CountrySplit from "@/components/overview/CountrySplit";
 
 // colour per channel; the symbol says what the card measures
@@ -29,11 +30,19 @@ const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolC
 /** Only the key figures that are a single number (not the per-country split). */
 type NumberKey = { [K in keyof Kerncijfers]: Kerncijfers[K] extends number ? K : never }[keyof Kerncijfers];
 
+/** "share": a count or amount split over the countries. "value": a rate worked out per country. */
+type Split = { mode: "share" | "value"; value: (c: CountryFigures) => number | undefined };
+const share = (pick: (c: CountryFigures) => number): Split => ({ mode: "share", value: pick });
+const rate = (a: (c: CountryFigures) => number, b: (c: CountryFigures) => number): Split => ({
+    mode: "value",
+    value: (c) => (b(c) ? a(c) / b(c) : undefined),
+});
+
 type CardDef = {
     label: string;
     key: NumberKey;
-    /** Show where this number comes from, per country, at the bottom of the card. */
-    perCountry?: "metaLeadsPerCountry";
+    /** Where this number comes from, per country, at the bottom of the card. */
+    split?: Split;
     format: "number" | "currency";
     higherIsBetter?: boolean;
     icon: React.ReactNode;
@@ -52,10 +61,10 @@ const CHANNELS: Channel[] = [
         description: "Facebook & Instagram",
         colour: META,
         cards: [
-            { label: "Leads", key: "metaLeads", format: "number", icon: icon("conversies", META), perCountry: "metaLeadsPerCountry" },
-            { label: "Uitgaven", key: "metaSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", META) },
-            { label: "Kosten per lead", key: "metaCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", META) },
-            { label: "Kosten per afspraak (HubSpot)", key: "metaCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", META) },
+            { label: "Leads", key: "metaLeads", format: "number", icon: icon("conversies", META), split: share((c) => c.metaLeads) },
+            { label: "Uitgaven", key: "metaSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", META), split: share((c) => c.metaSpend) },
+            { label: "Kosten per lead", key: "metaCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", META), split: rate((c) => c.metaSpend, (c) => c.metaLeads) },
+            { label: "Kosten per afspraak (HubSpot)", key: "metaCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", META), split: rate((c) => c.metaSpend, (c) => c.metaAppointments) },
         ],
     },
     {
@@ -63,28 +72,28 @@ const CHANNELS: Channel[] = [
         description: "leads volgens GA4",
         colour: GOOGLE_KLEUREN,
         cards: [
-            { label: "Leads", key: "googleAdsLeads", format: "number", icon: icon("conversies", GOOGLE_KLEUREN) },
-            { label: "Uitgaven", key: "googleAdsSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", GOOGLE_KLEUREN) },
-            { label: "Kosten per lead", key: "googleAdsCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", GOOGLE_KLEUREN) },
-            { label: "Kosten per afspraak (HubSpot)", key: "googleAdsCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", GOOGLE_KLEUREN) },
-            { label: "Afspraakaanvragen (GA4)", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN) },
+            { label: "Leads", key: "googleAdsLeads", format: "number", icon: icon("conversies", GOOGLE_KLEUREN), split: share((c) => c.googleAdsLeads) },
+            { label: "Uitgaven", key: "googleAdsSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", GOOGLE_KLEUREN), split: share((c) => c.googleAdsSpend) },
+            { label: "Kosten per lead", key: "googleAdsCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", GOOGLE_KLEUREN), split: rate((c) => c.googleAdsSpend, (c) => c.googleAdsLeads) },
+            { label: "Kosten per afspraak (HubSpot)", key: "googleAdsCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", GOOGLE_KLEUREN), split: rate((c) => c.googleAdsSpend, (c) => c.googleAdsAppointments) },
+            { label: "Afspraakaanvragen (GA4)", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN), split: share((c) => c.googleAdsAfspraken) },
         ],
     },
     {
         name: "Google organisch",
         description: "zonder advertentiekosten",
         colour: [GOOGLE_KLEUREN[2]],
-        cards: [{ label: "Leads", key: "googleOrganischLeads", format: "number", icon: icon("route", GOOGLE_KLEUREN) }],
+        cards: [{ label: "Leads", key: "googleOrganischLeads", format: "number", icon: icon("route", GOOGLE_KLEUREN), split: share((c) => c.googleOrganischLeads) }],
     },
     {
         name: "HubSpot",
         description: "wat er met de leads gebeurt",
         colour: HUBSPOT,
         cards: [
-            { label: "Nieuwe leads", key: "hubspotLeads", format: "number", icon: icon("klant", HUBSPOT) },
-            { label: "Leads met afspraak", key: "hubspotAppointments", format: "number", icon: icon("afspraak", HUBSPOT) },
-            { label: "Offerte verstuurd", key: "hubspotQuotes", format: "number", icon: icon("formulier", HUBSPOT) },
-            { label: "Offerte geaccepteerd", key: "hubspotWon", format: "number", icon: icon("klant", HUBSPOT) },
+            { label: "Nieuwe leads", key: "hubspotLeads", format: "number", icon: icon("klant", HUBSPOT), split: share((c) => c.hubspotLeads) },
+            { label: "Leads met afspraak", key: "hubspotAppointments", format: "number", icon: icon("afspraak", HUBSPOT), split: share((c) => c.hubspotAppointments) },
+            { label: "Offerte verstuurd", key: "hubspotQuotes", format: "number", icon: icon("formulier", HUBSPOT), split: share((c) => c.hubspotQuotes) },
+            { label: "Offerte geaccepteerd", key: "hubspotWon", format: "number", icon: icon("klant", HUBSPOT), split: share((c) => c.hubspotWon) },
         ],
     },
 ];
@@ -103,11 +112,14 @@ export default async function Overzicht({
     end,
     comparisons = [],
     showCostExplanation = false,
+    targets = "period",
 }: {
     start: Date;
     end: Date;
     comparisons?: ComparisonPeriod[];
     showCostExplanation?: boolean;
+    /** "monthToDate" for short periods (Dag, Week): judge this month so far instead of the page's few days. */
+    targets?: "period" | "monthToDate";
 }) {
     await connection();
 
@@ -130,7 +142,13 @@ export default async function Overzicht({
                 icon={c.icon}
                 comparisons={comparisonsFor(c.key)}
             >
-                {c.perCountry && <CountrySplit values={current[c.perCountry]} />}
+                {c.split && (
+                    <CountrySplit
+                        mode={c.split.mode}
+                        format={c.format === "currency" ? "currency" : "number"}
+                        values={Object.fromEntries(Object.entries(current.countries).map(([code, f]) => [code, c.split!.value(f)]))}
+                    />
+                )}
             </KpiCard>
         ));
 
@@ -138,6 +156,7 @@ export default async function Overzicht({
         <main className="dashboard-page">
             <PeriodCard period={{ start, end }} comparisons={comparisons} />
             <SummaryRow start={start} end={end} current={current} previous={previous} comparisons={comparisons} />
+            {/* <TargetsSection start={start} end={end} mode={targets} figures={current} /> */}
 
             <SectionHeading
                 title="Per kanaal"

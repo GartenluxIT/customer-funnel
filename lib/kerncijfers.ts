@@ -1,7 +1,7 @@
 import { getHubspotFigures } from "@/lib/hubspot-funnel";
 import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
-import { getGoogleAdsSpend } from "@/lib/google-ads";
-import { getMetaPerCountry, landen } from "@/lib/meta";
+import { getGoogleAdsSpendPerCountry } from "@/lib/google-ads";
+import { getMetaPerCountry, landen, type LandCode } from "@/lib/meta";
 import { toISO } from "@/lib/dates";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
@@ -27,19 +27,42 @@ export async function getGoogleLeadTotals(start: Date, end: Date) {
 /** Google Ads traffic in GA4 per country (DE, NL, BE, onbekend), added up over the sites that count in the total. */
 export async function getGoogleAdsLeadsByCountry(start: Date, end: Date) {
     const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
-    const result: Record<string, { leads: number; appointments: number; sessions: number }> = {};
+    const result: Record<string, { leads: number; appointments: number; sessions: number; organicLeads: number }> = {};
     for (const perLand of perSite) {
         for (const [code, land] of Object.entries(perLand)) {
-            const r = (result[code] ??= { leads: 0, appointments: 0, sessions: 0 });
+            const r = (result[code] ??= { leads: 0, appointments: 0, sessions: 0, organicLeads: 0 });
             r.leads += land.adsLeads;
             r.appointments += land.adsAfspraken;
             r.sessions += land.adsSessies;
+            r.organicLeads += land.organischLeads;
         }
     }
     return result;
 }
 
+/** The plain counts of one country. Rates (cost per lead…) are worked out from these, per country. */
+export type CountryFigures = {
+    metaLeads: number;
+    metaSpend: number;
+    metaAppointments: number;
+    googleAdsLeads: number;
+    googleAdsSpend: number;
+    googleAdsAppointments: number;
+    googleAdsAfspraken: number;
+    googleOrganischLeads: number;
+    hubspotLeads: number;
+    hubspotAppointments: number;
+    hubspotQuotes: number;
+    hubspotWon: number;
+};
+
+/** Country codes used in the splits. "overig" only occurs in HubSpot (e.g. Austria). */
+export const COUNTRY_CODES = ["DE", "NL", "BE", "overig", "onbekend"] as const;
+
 export type Kerncijfers = {
+    /** Where the numbers come from per country. Meta: where the ad was shown; Google Ads: the account's
+     *  country; GA4: the visitor's country; HubSpot: the country the lead filled in. */
+    countries: Record<string, CountryFigures>;
     /** HubSpot, leads that came in during the period (every lifecycle stage, also those already further). */
     hubspotLeads: number;
     /** Of those leads: how many reached an appointment, a quote, an accepted quote (lead status now). */
@@ -51,8 +74,6 @@ export type Kerncijfers = {
     metaCostPerAppointment: number;
     googleAdsCostPerAppointment: number;
     metaLeads: number;
-    /** Meta leads per country where the ad was shown (DE, NL, BE, onbekend). */
-    metaLeadsPerCountry: Record<string, number>;
     googleAdsLeads: number;
     googleOrganischLeads: number;
     googleAdsAfspraken: number;
@@ -63,19 +84,49 @@ export type Kerncijfers = {
     googleAdsCpl: number; // Google Ads-kosten per lead volgens GA4
 };
 
-/** Alle kerncijfers voor één periode, uit alle online bronnen. */
+/** Alle kerncijfers voor één periode, uit alle online bronnen, ook per land. */
 export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfers> {
-    const [hubspot, meta, google, googleAdsSpend] = await Promise.all([
+    const [hubspot, meta, ga, adsSpend] = await Promise.all([
         getHubspotFigures(toISO(start), toISO(end)),
         getMetaPerCountry(start, end),
-        getGoogleLeadTotals(start, end),
-        getGoogleAdsSpend(start, end),
+        getGoogleAdsLeadsByCountry(start, end),
+        getGoogleAdsSpendPerCountry(start, end),
     ]);
 
+    const countries = Object.fromEntries(
+        COUNTRY_CODES.map((code): [string, CountryFigures] => {
+            const m = landen.some((l) => l.code === code) ? meta[code as LandCode] : undefined;
+            const g = ga[code];
+            const h = hubspot.perCountry[code];
+            return [
+                code,
+                {
+                    metaLeads: m?.leads ?? 0,
+                    metaSpend: m?.spend ?? 0,
+                    metaAppointments: h?.metaAppointments ?? 0,
+                    googleAdsLeads: g?.leads ?? 0,
+                    googleAdsSpend: adsSpend[code] ?? 0,
+                    googleAdsAppointments: h?.googleAdsAppointments ?? 0,
+                    googleAdsAfspraken: g?.appointments ?? 0,
+                    googleOrganischLeads: g?.organicLeads ?? 0,
+                    hubspotLeads: h?.leads ?? 0,
+                    hubspotAppointments: h?.appointments ?? 0,
+                    hubspotQuotes: h?.quotes ?? 0,
+                    hubspotWon: h?.won ?? 0,
+                },
+            ];
+        })
+    );
+
+    // totals from the sources themselves, so nothing gets lost in a country code we do not list
     const metaLeads = landen.reduce((som, land) => som + meta[land.code].leads, 0);
     const metaSpend = landen.reduce((som, land) => som + meta[land.code].spend, 0);
+    const googleAdsSpend = Object.values(adsSpend).reduce((som, k) => som + k, 0);
+    const gaAll = Object.values(ga);
+    const googleAdsLeads = gaAll.reduce((s, g) => s + g.leads, 0);
 
     return {
+        countries,
         hubspotLeads: hubspot.leads,
         hubspotAppointments: hubspot.appointments,
         hubspotQuotes: hubspot.quotes,
@@ -85,14 +136,13 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
         metaCostPerAppointment: hubspot.metaAppointments ? metaSpend / hubspot.metaAppointments : 0,
         googleAdsCostPerAppointment: hubspot.googleAdsAppointments ? googleAdsSpend / hubspot.googleAdsAppointments : 0,
         metaLeads,
-        metaLeadsPerCountry: Object.fromEntries(landen.map((land) => [land.code, meta[land.code].leads])),
-        googleAdsLeads: google.ads,
-        googleOrganischLeads: google.organisch,
-        googleAdsAfspraken: google.adsAfspraken,
+        googleAdsLeads,
+        googleOrganischLeads: gaAll.reduce((s, g) => s + g.organicLeads, 0),
+        googleAdsAfspraken: gaAll.reduce((s, g) => s + g.appointments, 0),
         metaSpend,
         googleAdsSpend,
         onlineSpend: metaSpend + googleAdsSpend,
         metaCpl: metaLeads ? metaSpend / metaLeads : 0,
-        googleAdsCpl: google.ads ? googleAdsSpend / google.ads : 0,
+        googleAdsCpl: googleAdsLeads ? googleAdsSpend / googleAdsLeads : 0,
     };
 }

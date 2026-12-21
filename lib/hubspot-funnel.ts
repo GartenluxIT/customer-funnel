@@ -257,6 +257,8 @@ export type HubspotFigures = {
     /** Leads with an appointment, per paid channel, for the cost per appointment. */
     metaAppointments: number;
     googleAdsAppointments: number;
+    /** The same figures per country the contact filled in (DE, NL, BE, overig, onbekend). */
+    perCountry: Record<string, Omit<HubspotFigures, "perCountry">>;
 };
 
 /** The journey figures for one period in one go: one search for the leads, the rest is counting. */
@@ -265,14 +267,21 @@ export async function getHubspotFigures(startDate: string, endDate: string): Pro
         getFunnelContacts(startDate, endDate),
         getPropertyOptions("hs_lead_status"),
     ]);
-    const total = buildFunnel(contacts, statusLabels);
-    const byChannel = groupBy(contacts, channelOf);
+    const figures = (list: Contact[]) => {
+        const total = buildFunnel(list, statusLabels);
+        const byChannel = groupBy(list, channelOf);
+        return {
+            leads: total.leads,
+            appointments: total.appointment,
+            quotes: total.quote,
+            won: total.won,
+            metaAppointments: buildFunnel(byChannel.meta ?? [], statusLabels).appointment,
+            googleAdsAppointments: buildFunnel(byChannel.googleAds ?? [], statusLabels).appointment,
+        };
+    };
+    const byCountry = groupBy(contacts, countryOf);
     return {
-        leads: total.leads,
-        appointments: total.appointment,
-        quotes: total.quote,
-        won: total.won,
-        metaAppointments: buildFunnel(byChannel.meta ?? [], statusLabels).appointment,
-        googleAdsAppointments: buildFunnel(byChannel.googleAds ?? [], statusLabels).appointment,
+        ...figures(contacts),
+        perCountry: Object.fromEntries(Object.entries(byCountry).map(([code, list]) => [code, figures(list)])),
     };
 }

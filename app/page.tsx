@@ -30,5 +30,5 @@ async function DayContent() {
     { ...day(sameWeekdayLastYear(yesterday)), label: "vs vorig jaar" },
   ];
 
-  return <Overzicht start={yesterday} end={yesterday} comparisons={comparisons} />;
+  return <Overzicht start={yesterday} end={yesterday} comparisons={comparisons} targets="monthToDate" />;
 }

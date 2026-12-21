@@ -61,3 +61,8 @@ export const HEADING_ICONS = false;
  */
 /** Space above and below a section title. */
 export const SECTION_SPACING = "mt-16 mb-6";
+
+/* Status against a target. Always shown with an icon and a word, never colour alone. */
+export const STATUS_GOOD = "#34D399";
+export const STATUS_WARNING = "#FBBF24";
+export const STATUS_BAD = "#F87171";

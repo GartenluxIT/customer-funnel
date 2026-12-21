@@ -20,7 +20,7 @@ const tabs = [
   // { label: "To Do", href: "/todo" },
 ];
 
-const VASTE_PERIODE = ["/day", "/week", "/month"];
+const VASTE_PERIODE = ["/", "/week", "/month"];
 
 export default function DashboardTabs() {
   const pathname = usePathname();
@@ -49,7 +49,7 @@ export default function DashboardTabs() {
         </ul>
 
         <div className="flex h-full shrink-0 items-center justify-end">
-          {pathname === "/day" && <span className="text-sm text-gray-400">Gisteren</span>}
+          {pathname === "/" && <span className="text-sm text-gray-400">Gisteren</span>}
           {pathname === "/week" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
           {pathname === "/month" && <span className="text-sm text-gray-400">Vorige maand</span>}
           {!VASTE_PERIODE.includes(pathname) && <PeriodPicker searchParams={searchParams} />}
