@@ -13,7 +13,7 @@ export const APPOINTMENT_DATE = "appointment_date_and_time";
 export const APPOINTMENT_TYPE = "termintyp";
 export const SHOWROOM_PLAN = "wann_planen_sie_unseren_showroom_zu_besuchen";
 /** HubSpot's own "first sales engagement" date; empty for contacts nobody has contacted yet. */
-const FIRST_ENGAGEMENT = "hs_sa_first_engagement_date";
+export const FIRST_ENGAGEMENT = "hs_sa_first_engagement_date";
 
 /** Contacts that count as a lead: lifecycle stage Lead or further, or a lead status set. */
 const LEAD_STAGES = ["lead", "marketingqualifiedlead", "salesqualifiedlead", "opportunity", "customer", "evangelist"];
@@ -28,6 +28,7 @@ const CONTACT_PROPERTIES = [
     APPOINTMENT_TYPE,
     SHOWROOM_PLAN,
     FIRST_ENGAGEMENT,
+    "hubspot_owner_id",
 ];
 
 export type Contact = { id: string; properties: Record<string, string | null | undefined> };
@@ -143,7 +144,7 @@ type Step = 0 | 1 | 2 | 3 | 4;
 type Outcome = { step: Step; lost?: boolean; later?: boolean };
 
 /** Lead status label → place in the journey. Matched on the label, so the internal values do not matter. */
-function classify(label: string | undefined): Outcome | null {
+export function classify(label: string | undefined): Outcome | null {
     if (!label) return null;
     const l = label.toLowerCase().replace(/^whatsapp\s+/, "").trim();
     if (l === "quote accepted") return { step: 4 };
@@ -257,8 +258,15 @@ export type HubspotFigures = {
     /** Leads with an appointment, per paid channel, for the cost per appointment. */
     metaAppointments: number;
     googleAdsAppointments: number;
+    /** Leads per original source, to hold against what Meta and GA4 report. */
+    channelLeads: Record<ChannelKey, number>;
+    /** Leads with an empty field: the HubSpot hygiene that the data-quality block shows. */
+    missing: { source: number; status: number; country: number };
     /** The same figures per country the contact filled in (DE, NL, BE, overig, onbekend). */
-    perCountry: Record<string, Omit<HubspotFigures, "perCountry">>;
+    perCountry: Record<
+        string,
+        Omit<HubspotFigures, "perCountry" | "channelLeads" | "missing"> & { metaLeads: number; googleAdsLeads: number; organicLeads: number }
+    >;
 };
 
 /** The journey figures for one period in one go: one search for the leads, the rest is counting. */
@@ -277,11 +285,62 @@ export async function getHubspotFigures(startDate: string, endDate: string): Pro
             won: total.won,
             metaAppointments: buildFunnel(byChannel.meta ?? [], statusLabels).appointment,
             googleAdsAppointments: buildFunnel(byChannel.googleAds ?? [], statusLabels).appointment,
+            metaLeads: byChannel.meta?.length ?? 0,
+            googleAdsLeads: byChannel.googleAds?.length ?? 0,
+            organicLeads: byChannel.organic?.length ?? 0,
         };
     };
     const byCountry = groupBy(contacts, countryOf);
+    const byChannel = groupBy(contacts, channelOf);
     return {
         ...figures(contacts),
+        channelLeads: Object.fromEntries(SOURCE_CHANNELS.map((ch) => [ch.key, byChannel[ch.key]?.length ?? 0])) as Record<ChannelKey, number>,
+        missing: {
+            source: contacts.filter((c) => !c.properties.hs_analytics_source).length,
+            status: contacts.filter((c) => !c.properties.hs_lead_status).length,
+            country: byCountry.onbekend?.length ?? 0,
+        },
         perCountry: Object.fromEntries(Object.entries(byCountry).map(([code, list]) => [code, figures(list)])),
     };
 }
+
+/** When the newest lead came into HubSpot (any period). Null if there is none. */
+export async function getLatestLeadDate(): Promise<Date | null> {
+    const data = await searchContacts({
+        filterGroups: [
+            { filters: [{ propertyName: "lifecyclestage", operator: "IN", values: LEAD_STAGES }] },
+            { filters: [{ propertyName: "hs_lead_status", operator: "HAS_PROPERTY" }] },
+        ],
+        sorts: [{ propertyName: "createdate", direction: "DESCENDING" }],
+        properties: ["createdate"],
+        limit: 1,
+    });
+    const created = data.results?.[0]?.properties?.createdate;
+    return created ? new Date(created) : null;
+}
+
+/** The lead status of a contact as lower-case label, WhatsApp variants folded in ("whatsapp in contact" → "in contact"). */
+export function statusOf(c: Contact, statusLabels: Record<string, string>): string | null {
+    const raw = c.properties.hs_lead_status;
+    if (!raw) return null;
+    return (statusLabels[raw] ?? raw).toLowerCase().replace(/^whatsapp\s+/, "").trim();
+}
+
+/** HubSpot users who can own a contact: id → name. Empty if the token may not read owners. */
+export const getOwners = cache(async (): Promise<Record<string, string>> => {
+    const owners: Record<string, string> = {};
+    let after: string | undefined;
+    do {
+        const res = await fetch(`https://api.hubapi.com/crm/v3/owners?limit=100${after ? `&after=${after}` : ""}`, {
+            headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}` },
+            next: { revalidate: 86400 },
+        });
+        if (!res.ok) return owners;
+        const data = await res.json();
+        for (const o of data.results ?? []) {
+            owners[o.id] = [o.firstName, o.lastName].filter(Boolean).join(" ") || o.email || `Eigenaar ${o.id}`;
+        }
+        after = data.paging?.next?.after;
+    } while (after);
+    return owners;
+});

@@ -54,12 +54,19 @@ export type CountryFigures = {
     hubspotAppointments: number;
     hubspotQuotes: number;
     hubspotWon: number;
+    /** HubSpot leads per original source, for the data-quality check per country. */
+    hubspotMetaLeads: number;
+    hubspotGoogleAdsLeads: number;
+    hubspotOrganicLeads: number;
 };
 
 /** Country codes used in the splits. "overig" only occurs in HubSpot (e.g. Austria). */
 export const COUNTRY_CODES = ["DE", "NL", "BE", "overig", "onbekend"] as const;
 
 export type Kerncijfers = {
+    /** HubSpot leads per original source and leads with empty fields, for the data-quality block. */
+    hubspotChannelLeads: { meta: number; googleAds: number; organic: number; other: number };
+    hubspotMissing: { source: number; status: number; country: number };
     /** Where the numbers come from per country. Meta: where the ad was shown; Google Ads: the account's
      *  country; GA4: the visitor's country; HubSpot: the country the lead filled in. */
     countries: Record<string, CountryFigures>;
@@ -113,6 +120,9 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
                     hubspotAppointments: h?.appointments ?? 0,
                     hubspotQuotes: h?.quotes ?? 0,
                     hubspotWon: h?.won ?? 0,
+                    hubspotMetaLeads: h?.metaLeads ?? 0,
+                    hubspotGoogleAdsLeads: h?.googleAdsLeads ?? 0,
+                    hubspotOrganicLeads: h?.organicLeads ?? 0,
                 },
             ];
         })
@@ -126,6 +136,8 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
     const googleAdsLeads = gaAll.reduce((s, g) => s + g.leads, 0);
 
     return {
+        hubspotChannelLeads: hubspot.channelLeads,
+        hubspotMissing: hubspot.missing,
         countries,
         hubspotLeads: hubspot.leads,
         hubspotAppointments: hubspot.appointments,

@@ -1,0 +1,47 @@
+import { addDays, todayUTC } from "@/lib/dates";
+import { getMetaPerCountry, landen } from "@/lib/meta";
+import { getGoogleAdsSpendPerCountry } from "@/lib/google-ads";
+import { getGoogleAdsLeadsByCountry } from "@/lib/kerncijfers";
+import { getLatestLeadDate } from "@/lib/hubspot-funnel";
+import { getKostenData, laatsteMaand } from "@/lib/marketingkosten";
+
+/**
+ * How up to date every source is. Each check is cheap (one day, one query) and
+ * never breaks the page: a failing source comes back with `error`.
+ */
+export type Freshness =
+    | { kind: "day"; latest: Date | null; error?: string } // last day with data, of the last three
+    | { kind: "moment"; latest: Date | null; error?: string } // newest lead in HubSpot
+    | { kind: "month"; month: { jaar: number; maand: number } | null; updated: string | null; error?: string };
+
+/** The newest of yesterday, the day before and the day before that for which `hasData` is true. */
+async function latestDay(hasData: (day: Date) => Promise<boolean>): Promise<Freshness> {
+    const yesterday = addDays(todayUTC(), -1);
+    try {
+        for (let i = 0; i < 3; i++) {
+            const day = addDays(yesterday, -i);
+            if (await hasData(day)) return { kind: "day", latest: day };
+        }
+        return { kind: "day", latest: null };
+    } catch (err) {
+        return { kind: "day", latest: null, error: (err as Error).message };
+    }
+}
+
+export async function getFreshness() {
+    const [meta, googleAds, ga4, hubspot, costs] = await Promise.all([
+        latestDay(async (d) => {
+            const m = await getMetaPerCountry(d, d);
+            return landen.some((l) => m[l.code].spend > 0);
+        }),
+        latestDay(async (d) => Object.values(await getGoogleAdsSpendPerCountry(d, d)).some((k) => k > 0)),
+        latestDay(async (d) => Object.values(await getGoogleAdsLeadsByCountry(d, d)).some((g) => g.sessions > 0)),
+        getLatestLeadDate()
+            .then((latest): Freshness => ({ kind: "moment", latest }))
+            .catch((err: Error): Freshness => ({ kind: "moment", latest: null, error: err.message })),
+        getKostenData()
+            .then((data): Freshness => ({ kind: "month", month: laatsteMaand(data), updated: data.bijgewerkt }))
+            .catch((err: Error): Freshness => ({ kind: "month", month: null, updated: null, error: err.message })),
+    ]);
+    return { meta, googleAds, ga4, hubspot, costs };
+}

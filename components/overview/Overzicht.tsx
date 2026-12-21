@@ -156,6 +156,7 @@ export default async function Overzicht({
         <main className="dashboard-page">
             <PeriodCard period={{ start, end }} comparisons={comparisons} />
             <SummaryRow start={start} end={end} current={current} previous={previous} comparisons={comparisons} />
+            {/* TargetsSection pas tonen als je Doelen.csv hebt ingevuld op google.drive */}
             {/* <TargetsSection start={start} end={end} mode={targets} figures={current} /> */}
 
             <SectionHeading
