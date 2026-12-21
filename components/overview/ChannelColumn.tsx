@@ -22,7 +22,7 @@ export default function ChannelColumn({
     const colours = colour === undefined ? [] : typeof colour === "string" ? [colour] : colour;
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <div className="flex items-center gap-2 pb-1">
+            <div className="flex items-center gap-2 pb-2">
                 {icon ? (
                     <span className="flex h-4 w-6 shrink-0 items-center">{icon}</span>
                 ) : (

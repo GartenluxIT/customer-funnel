@@ -54,3 +54,10 @@ export const ICON_QUIET_DISC = "#2E3B55";
 export const ICON_QUIET_SYMBOL = "#CBD5E1";
 /** Icons next to section titles. Off: the gold bar and the title are enough. */
 export const HEADING_ICONS = false;
+
+/*
+ * Vertical rhythm. A section title sits clearly closer to its own content than to the block above it,
+ * so the eye groups them: lots of room above a title, moderate room below it.
+ */
+/** Space above and below a section title. */
+export const SECTION_SPACING = "mt-16 mb-6";

@@ -24,6 +24,21 @@ export async function getGoogleLeadTotals(start: Date, end: Date) {
     return { ads, organisch, adsAfspraken, organischAfspraken };
 }
 
+/** Google Ads traffic in GA4 per country (DE, NL, BE, onbekend), added up over the sites that count in the total. */
+export async function getGoogleAdsLeadsByCountry(start: Date, end: Date) {
+    const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
+    const result: Record<string, { leads: number; appointments: number; sessions: number }> = {};
+    for (const perLand of perSite) {
+        for (const [code, land] of Object.entries(perLand)) {
+            const r = (result[code] ??= { leads: 0, appointments: 0, sessions: 0 });
+            r.leads += land.adsLeads;
+            r.appointments += land.adsAfspraken;
+            r.sessions += land.adsSessies;
+        }
+    }
+    return result;
+}
+
 export type Kerncijfers = {
     /** HubSpot, leads that came in during the period (every lifecycle stage, also those already further). */
     hubspotLeads: number;

@@ -1,199 +1,302 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getGoogleAdsAccounts, type AdsAccount, type AdsMetrics } from "@/lib/google-ads";
-import { resolvePeriods, type PeriodParams } from "@/lib/dates";
-import KpiCard from "@/components/ui/KpiCard";
+import { getGoogleAdsAccounts, type AdsAccount } from "@/lib/google-ads";
+import { getGoogleAdsLeadsByCountry } from "@/lib/kerncijfers";
+import {
+    buildFunnel,
+    channelOf,
+    countryOf,
+    emptyFunnel,
+    getFunnelContacts,
+    getPropertyOptions,
+    groupBy,
+    type Funnel,
+} from "@/lib/hubspot-funnel";
+import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
+import KpiCard from "@/components/ui/KpiCard";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
-import CampagneTabel from "@/components/google-ads/CampagneTabel";
-import Verdeling from "@/components/ui/Verdeling";
+import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
-import GoogleIcon from "@/components/icons/GoogleIcon";
-import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
-import MetricIcon, { ANALYTICS_KLEUREN, GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
 import PageLoading from "@/components/ui/PageLoading";
-import { formatEuro } from "@/lib/format";
+import Verdeling from "@/components/ui/Verdeling";
+import ChannelColumn from "@/components/overview/ChannelColumn";
+import FunnelRow from "@/components/hubspot/FunnelRow";
+import CampagneTabel from "@/components/google-ads/CampagneTabel";
+import MetricIcon, { GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
 
-const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
-    (s) => GA_SITES[s].propertyId && GA_SITES[s].inTotaal
-);
+const icon = (kind: MetricSoort) => <MetricIcon soort={kind} colors={GOOGLE_KLEUREN} />;
 
-const CARDS = [
-    { label: "Kosten", key: "spend", format: "currency", higherIsBetter: false, icon: "kosten" },
-    { label: "Conversies", key: "conversions", format: "number", icon: "conversies" },
-    { label: "Kosten per conversie", key: "costPerConversion", format: "currency", higherIsBetter: false, icon: "kostenPerConversie" },
-    { label: "Conversieratio", key: "conversionRate", format: "percent", icon: "conversieratio" },
-    { label: "Klikken", key: "clicks", format: "number", icon: "klikken" },
-    { label: "Impressies", key: "impressions", format: "number", icon: "impressies" },
-    { label: "CTR", key: "ctr", format: "percent", icon: "ctr" },
-    { label: "CPC", key: "cpc", format: "currency", higherIsBetter: false, icon: "cpc" },
-] as const satisfies readonly {
+/** One column: what Google Ads, GA4 and HubSpot say about one account (= one country). */
+type Figures = {
+    spend: number;
+    impressions: number;
+    clicks: number;
+    conversions: number;
+    gaLeads: number;
+    gaAppointments: number;
+    gaSessions: number;
+    journey: Funnel;
+};
+
+type CardDef = {
     label: string;
-    key: keyof AdsMetrics;
-    format: "currency" | "number" | "percent";
+    format: "number" | "percent" | "currency";
     higherIsBetter?: boolean;
     icon: MetricSoort;
-}[];
+    value: (f: Figures) => number;
+};
+
+const ratio = (a: number, b: number) => (b ? a / b : 0);
+
+/** The KPIs along the customer journey. Each group is a row, each account (country) a column. */
+const GROUPS: { name: string; question: string; cards: CardDef[] }[] = [
+    {
+        name: "Zien & klikken",
+        question: "bereiken we de juiste zoekers, en klikken ze",
+        cards: [
+            { label: "Kosten", format: "currency", higherIsBetter: false, icon: "kosten", value: (f) => f.spend },
+            { label: "Vertoningen", format: "number", icon: "impressies", value: (f) => f.impressions },
+            { label: "Klikken", format: "number", icon: "klikken", value: (f) => f.clicks },
+            { label: "Klikratio (CTR)", format: "percent", icon: "ctr", value: (f) => ratio(f.clicks, f.impressions) * 100 },
+            { label: "Kosten per klik", format: "currency", higherIsBetter: false, icon: "cpc", value: (f) => ratio(f.spend, f.clicks) },
+        ],
+    },
+    {
+        name: "Lead worden",
+        question: "vult de bezoeker het formulier in (volgens Google Ads en volgens GA4)",
+        cards: [
+            { label: "Conversies (Google Ads)", format: "number", icon: "conversies", value: (f) => f.conversions },
+            { label: "Conversieratio", format: "percent", icon: "conversieratio", value: (f) => ratio(f.conversions, f.clicks) * 100 },
+            { label: "Kosten per conversie", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (f) => ratio(f.spend, f.conversions) },
+            { label: "Leads (GA4)", format: "number", icon: "conversies", value: (f) => f.gaLeads },
+            { label: "Kosten per lead (GA4)", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (f) => ratio(f.spend, f.gaLeads) },
+        ],
+    },
+    {
+        name: "Klant worden",
+        question: "wat wordt er in HubSpot van de leads (bron: betaald zoeken)",
+        cards: [
+            { label: "Leads in HubSpot", format: "number", icon: "klant", value: (f) => f.journey.leads },
+            { label: "Leads met afspraak", format: "percent", icon: "afspraak", value: (f) => ratio(f.journey.appointment, f.journey.leads) * 100 },
+            { label: "Kosten per afspraak", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (f) => ratio(f.spend, f.journey.appointment) },
+            { label: "Offerte verstuurd", format: "number", icon: "formulier", value: (f) => f.journey.quote },
+        ],
+    },
+];
+
+const SUMMARY: CardDef[] = [
+    GROUPS[0].cards[0], // kosten
+    GROUPS[1].cards[3], // leads (GA4)
+    GROUPS[1].cards[4], // kosten per lead (GA4)
+    GROUPS[2].cards[2], // kosten per afspraak
+];
+
+function addUp(list: Figures[]): Figures {
+    const journey = emptyFunnel();
+    for (const f of list) for (const k of Object.keys(journey) as (keyof Funnel)[]) journey[k] += f.journey[k];
+    const sum = (k: Exclude<keyof Figures, "journey">) => list.reduce((s, f) => s + f[k], 0);
+    return {
+        spend: sum("spend"),
+        impressions: sum("impressions"),
+        clicks: sum("clicks"),
+        conversions: sum("conversions"),
+        gaLeads: sum("gaLeads"),
+        gaAppointments: sum("gaAppointments"),
+        gaSessions: sum("gaSessions"),
+        journey,
+    };
+}
+
+/** Google Ads per account, with GA4 and HubSpot for the country of that account. */
+async function loadPeriod(start: Date, end: Date) {
+    const [accounts, ga, contacts, statusLabels] = await Promise.all([
+        getGoogleAdsAccounts(start, end),
+        getGoogleAdsLeadsByCountry(start, end),
+        getFunnelContacts(toISO(start), toISO(end)),
+        getPropertyOptions("hs_lead_status"),
+    ]);
+    const byCountry = groupBy(
+        contacts.filter((c) => channelOf(c) === "googleAds"),
+        countryOf
+    );
+
+    const perAccount = Object.fromEntries(
+        accounts.map((a) => {
+            const land = a.land ?? "onbekend";
+            const g = ga[land] ?? { leads: 0, appointments: 0, sessions: 0 };
+            const figures: Figures = {
+                spend: a.totaal.spend,
+                impressions: a.totaal.impressions,
+                clicks: a.totaal.clicks,
+                conversions: a.totaal.conversions,
+                gaLeads: g.leads,
+                gaAppointments: g.appointments,
+                gaSessions: g.sessions,
+                journey: buildFunnel(byCountry[land] ?? [], statusLabels),
+            };
+            return [a.id, figures];
+        })
+    ) as Record<string, Figures>;
+
+    return { accounts, perAccount, total: addUp(Object.values(perAccount)) };
+}
 
 export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
     return (
-        <Suspense fallback={<PageLoading message="Kosten en campagnes ophalen uit Google Ads…" cards={8} />}>
+        <Suspense fallback={<PageLoading message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" summary cards={8} />}>
             <GoogleAdsContent searchParams={searchParams} />
         </Suspense>
     );
 }
 
-/** Ads-verkeer volgens Analytics, per land opgeteld over de sites. */
-async function analyticsPerLand(start: Date, end: Date) {
-    const perSite = await Promise.all(gaSites.map((s) => getGoogleLeadsPerCountry(start, end, s)));
-    const uit: Record<string, { leads: number; sessies: number; afspraken: number }> = {};
-    for (const perLand of perSite) {
-        for (const [land, c] of Object.entries(perLand)) {
-            const r = (uit[land] ??= { leads: 0, sessies: 0, afspraken: 0 });
-            r.leads += c.adsLeads;
-            r.sessies += c.adsSessies;
-            r.afspraken += c.adsAfspraken;
-        }
-    }
-    return uit;
-}
-
 async function GoogleAdsContent({ searchParams }: { searchParams: Promise<PeriodParams> }) {
     await connection();
     const { start, end, compare } = resolvePeriods(await searchParams);
+    const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
-    const [accounts, vorigeAccounts, ga, gaVorig] = await Promise.all([
-        getGoogleAdsAccounts(start, end),
-        compare ? getGoogleAdsAccounts(compare.start, compare.end) : null,
-        analyticsPerLand(start, end),
-        compare ? analyticsPerLand(compare.start, compare.end) : null,
+    const [now, before] = await Promise.all([
+        loadPeriod(start, end),
+        compare ? loadPeriod(compare.start, compare.end) : null,
     ]);
 
-    const vorig = (a: AdsAccount) => vorigeAccounts?.find((v) => v.id === a.id && !v.fout);
-    const totaal = accounts.reduce((som, a) => som + a.totaal.spend, 0);
+    const card = (def: CardDef, f: Figures, fBefore: Figures | undefined, large = false) => (
+        <KpiCard
+            key={def.label}
+            size={large ? "large" : "default"}
+            label={def.label}
+            value={def.value(f)}
+            format={def.format}
+            higherIsBetter={def.higherIsBetter ?? true}
+            icon={icon(def.icon)}
+            comparisons={fBefore ? comparisons.map((c) => ({ label: c.label, value: def.value(fBefore) })) : undefined}
+        />
+    );
+
+    const t = now.total;
+    const tb = before?.total;
+    const step = (label: string, kind: MetricSoort, pick: (f: Figures) => number) => ({
+        label,
+        value: pick(t),
+        icon: icon(kind),
+        comparisons: tb ? comparisons.map((c) => ({ label: c.label, value: pick(tb) })) : undefined,
+    });
+
+    const accounts = now.accounts;
+    const previousAccount = (a: AdsAccount) => before?.accounts.find((b) => b.id === a.id && !b.fout);
+    const cols = accounts.length >= 3 ? "xl:grid-cols-3" : accounts.length === 2 ? "md:grid-cols-2" : "";
+
+    /** Header of an account column: the flag of its country and its name. */
+    const column = (a: AdsAccount, children: React.ReactNode) => (
+        <ChannelColumn
+            key={a.id}
+            name={a.naam}
+            icon={a.land ? <Flag code={a.land} /> : undefined}
+            colour={a.land ? undefined : GOOGLE_KLEUREN}
+        >
+            {a.fout ? <Notice tone="warning">De cijfers van dit account konden niet worden opgehaald.</Notice> : children}
+        </ChannelColumn>
+    );
 
     return (
         <main className="dashboard-page">
-            <div className="mb-4 card-grid">
-                <PeriodCard period={{ start, end }} compare={compare} />
+            <PeriodCard period={{ start, end }} comparisons={comparisons} />
+
+            {/* 1. the four numbers a CEO asks for */}
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {SUMMARY.map((def) => card(def, t, tb, true))}
             </div>
 
-            <SectionHeading
-                title="Google Ads"
-                subtitle={`${accounts.length} account(s) · rechtstreeks uit Google Ads`}
-                icon={<GoogleIcon />}
-                aside={
-                    <>
-                        <p className="text-xs text-gray-500">Totale kosten</p>
-                        <p className="text-xl font-semibold text-gray-900">{formatEuro(totaal)}</p>
-                    </>
-                }
+            {/* 2. the whole journey in one row */}
+            <SectionHeading title="Van zoekopdracht tot offerte" subtitle="Alle accounts samen. Tussen de stappen: hoeveel procent doorgaat" />
+            <FunnelRow
+                size="default"
+                steps={[
+                    step("Vertoningen", "impressies", (f) => f.impressions),
+                    step("Klikken", "klikken", (f) => f.clicks),
+                    step("Leads (GA4)", "conversies", (f) => f.gaLeads),
+                    step("Leads in HubSpot", "klant", (f) => f.journey.leads),
+                    step("Leads met afspraak", "afspraak", (f) => f.journey.appointment),
+                    step("Offerte verstuurd", "formulier", (f) => f.journey.quote),
+                ]}
             />
+            <div className="mt-3 flex flex-col gap-1">
+                <Notice>
+                    Google Ads, GA4 en HubSpot tellen elk op hun eigen manier. Zit er tussen &quot;Leads (GA4)&quot; en &quot;Leads
+                    in HubSpot&quot; een groot gat, dan komen leads niet goed met hun bron in HubSpot aan.
+                </Notice>
+                <Notice>
+                    Afspraken en offertes gaan over leads uit deze periode met hun status van nu. Recente leads hebben nog weinig tijd
+                    gehad om door te stromen.
+                </Notice>
+            </div>
 
-            {accounts.map((account) => {
-                const v = vorig(account);
-                const gaNu = account.land ? ga[account.land] : undefined;
-                const gaToen = account.land ? gaVorig?.[account.land] : undefined;
-
-                return (
-                    <Section
-                        key={account.id}
-                        title={account.naam}
-                        icon={account.land ? <Flag code={account.land} /> : <GoogleIcon />}
-                        iconClassName={account.land ? "flex h-6 w-7 items-center" : "h-6 w-6"}
-                    >
-                        {account.fout ? (
-                            <p className="rounded-sm border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-gray-900">
-                                De cijfers van dit account konden niet worden opgehaald. De foutmelding staat in de logs.
-                            </p>
-                        ) : (
-                            <>
-                                {/* Google Ads zelf */}
-                                <div className="mb-6 card-grid">
-                                    {CARDS.map((c) => (
-                                        <KpiCard
-                                            key={c.key}
-                                            label={c.label}
-                                            value={account.totaal[c.key]}
-                                            previous={v?.totaal[c.key]}
-                                            format={c.format}
-                                            higherIsBetter={"higherIsBetter" in c ? c.higherIsBetter : true}
-                                            icon={<MetricIcon soort={c.icon} colors={GOOGLE_KLEUREN} />}
-                                        />
-                                    ))}
+            {/* 3. per step of the journey, the accounts side by side */}
+            {GROUPS.map((g) => (
+                <section key={g.name}>
+                    <SectionHeading title={g.name} subtitle={g.question} />
+                    <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
+                        {accounts.map((a) =>
+                            column(
+                                a,
+                                <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
+                                    {g.cards.map((def) => card(def, now.perAccount[a.id], before?.perAccount[a.id]))}
                                 </div>
-
-                                {/* Volgens Google Analytics */}
-                                {gaNu && (
-                                    <>
-                                        <h3 className="mb-2 text-base font-semibold text-gray-900">Volgens Google Analytics</h3>
-                                        <div className="mb-6 card-grid">
-                                            <KpiCard
-                                                label="Leads uit Google Ads"
-                                                value={gaNu.leads}
-                                                previous={gaToen?.leads}
-                                                format="number"
-                                                icon={<MetricIcon soort="conversies" colors={ANALYTICS_KLEUREN} />}
-                                            />
-                                            <KpiCard
-                                                label="Kosten per lead"
-                                                value={gaNu.leads ? account.totaal.spend / gaNu.leads : 0}
-                                                previous={v && gaToen?.leads ? v.totaal.spend / gaToen.leads : undefined}
-                                                format="currency"
-                                                higherIsBetter={false}
-                                                icon={<MetricIcon soort="kostenPerConversie" colors={ANALYTICS_KLEUREN} />}
-                                            />
-                                            <KpiCard
-                                                label="Afspraakaanvragen uit Google Ads"
-                                                value={gaNu.afspraken}
-                                                previous={gaToen?.afspraken}
-                                                format="number"
-                                                icon={<MetricIcon soort="afspraak" colors={ANALYTICS_KLEUREN} />}
-                                            />
-                                            <KpiCard
-                                                label="Sessies uit Google Ads"
-                                                value={gaNu.sessies}
-                                                previous={gaToen?.sessies}
-                                                format="number"
-                                                icon={<MetricIcon soort="sessie" colors={ANALYTICS_KLEUREN} />}
-                                            />
-                                        </div>
-                                    </>
-                                )}
-
-                                {/* Conversies per actie */}
-                                {account.perActie.length > 0 && (
-                                    <>
-                                        <h3 className="mb-2 text-base font-semibold text-gray-900">Conversies per actie</h3>
-                                        <div className="mb-6 card-grid">
-                                            {account.perActie.map((actie) => (
-                                                <KpiCard
-                                                    key={actie.naam}
-                                                    label={actie.naam}
-                                                    value={actie.conversies}
-                                                    previous={v ? (v.perActie.find((x) => x.naam === actie.naam)?.conversies ?? 0) : undefined}
-                                                    format="number"
-                                                    icon={<MetricIcon soort={iconVoorActie(actie.naam)} colors={GOOGLE_KLEUREN} />}
-                                                />
-                                            ))}
-                                        </div>
-                                    </>
-                                )}
-
-                                <h3 className="mb-2 text-base font-semibold text-gray-900">Conversies per apparaat</h3>
-                                <div className="mb-6">
-                                    <Verdeling data={account.perApparaat} />
-                                </div>
-
-                                <h3 className="mb-2 text-base font-semibold text-gray-900">Campagnes</h3>
-                                <CampagneTabel campagnes={account.campagnes} />
-                            </>
+                            )
                         )}
-                    </Section>
-                );
-            })}
+                    </div>
+                </section>
+            ))}
+
+            {/* 4. which conversions, on which device */}
+            <SectionHeading title="Welke conversies, op welk apparaat" subtitle="Om te zien wat je in Google Ads als doel meetelt" />
+            <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
+                {accounts.map((a) => {
+                    const prev = previousAccount(a);
+                    return column(
+                        a,
+                        <>
+                            {a.perActie.map((actie) => (
+                                <KpiCard
+                                    key={actie.naam}
+                                    label={actie.naam}
+                                    value={actie.conversies}
+                                    format="number"
+                                    icon={<MetricIcon soort={iconVoorActie(actie.naam)} colors={GOOGLE_KLEUREN} />}
+                                    comparisons={
+                                        prev
+                                            ? comparisons.map((c) => ({
+                                                label: c.label,
+                                                value: prev.perActie.find((x) => x.naam === actie.naam)?.conversies ?? 0,
+                                            }))
+                                            : undefined
+                                    }
+                                />
+                            ))}
+                            <div className="mt-2">
+                                <Verdeling data={a.perApparaat} />
+                            </div>
+                        </>
+                    );
+                })}
+            </div>
+
+            {/* 5. campaigns: where to act */}
+            <div className="mt-12">
+                {accounts
+                    .filter((a) => !a.fout)
+                    .map((a) => (
+                        <Section
+                            key={a.id}
+                            title={`Campagnes · ${a.naam}`}
+                            icon={a.land ? <Flag code={a.land} /> : undefined}
+                            iconClassName="flex h-6 w-7 items-center"
+                        >
+                            <CampagneTabel campagnes={a.campagnes} />
+                        </Section>
+                    ))}
+            </div>
         </main>
     );
 }
-

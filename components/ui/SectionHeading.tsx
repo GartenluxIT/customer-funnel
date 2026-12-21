@@ -1,4 +1,4 @@
-import { HEADING, HEADING_ICONS, TEXT_META, TEXT_TITLE } from "@/lib/styles";
+import { HEADING, HEADING_ICONS, SECTION_SPACING, TEXT_META, TEXT_TITLE } from "@/lib/styles";
 
 /** Section title: plain text with a thin line underneath. Only cards get a box. */
 export default function SectionHeading({
@@ -18,13 +18,13 @@ export default function SectionHeading({
     unavailable?: string;
 }) {
     return (
-        <div className={`mb-4 mt-12 first:mt-0 ${HEADING} ${unavailable ? "border-dashed" : ""}`}>
+        <div className={`${SECTION_SPACING} ${HEADING} ${unavailable ? "border-dashed" : ""}`}>
             <span className="h-5 w-1 shrink-0 rounded-full" style={{ backgroundColor: unavailable ? "#6B7280" : accent }} />
             {HEADING_ICONS && icon && <span className={`h-7 w-7 shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}>{icon}</span>}
 
             <div className="min-w-0 flex-1">
                 <h2 className={`${TEXT_TITLE} ${unavailable ? "!text-gray-500" : ""}`}>{title}</h2>
-                {subtitle && <p className={TEXT_META}>{subtitle}</p>}
+                {subtitle && <p className={`mt-0.5 ${TEXT_META}`}>{subtitle}</p>}
             </div>
 
             {unavailable ? (

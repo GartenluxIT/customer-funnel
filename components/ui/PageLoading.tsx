@@ -1,5 +1,5 @@
 import LoadingBar from "@/components/ui/LoadingBar";
-import { CARD, CARD_HIGHLIGHT, HEADING, TEXT_META } from "@/lib/styles";
+import { CARD, CARD_HIGHLIGHT, HEADING, SECTION_SPACING, TEXT_META } from "@/lib/styles";
 
 /** Grey pulsing placeholder for a line of text or a number. */
 function Block({ className = "" }: { className?: string }) {
@@ -30,7 +30,7 @@ function CardSkeleton({ large = false }: { large?: boolean }) {
 /** Same shape as a SectionHeading: gold bar, title and subtitle, thin line underneath. */
 function HeadingSkeleton() {
     return (
-        <div className={`mb-4 mt-12 ${HEADING}`}>
+        <div className={`${SECTION_SPACING} ${HEADING}`}>
             <span className="h-5 w-1 shrink-0 rounded-full bg-[#E8B84A]/40" />
             <div className="flex flex-1 flex-col gap-1.5">
                 <Block className="h-5 w-44" />
