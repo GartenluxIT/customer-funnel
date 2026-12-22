@@ -21,6 +21,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
+import TopAdsSection, { parseAdSort } from "@/components/meta/TopAdsSection";
 
 const META = "#1877F2";
 const icon = (kind: MetricSoort) => <MetricIcon soort={kind} color={META} />;
@@ -123,7 +124,7 @@ async function loadPeriod(start: Date, end: Date) {
   return { perCountry, total };
 }
 
-export default function MetaPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
+export default function MetaPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
   return (
     <Suspense fallback={<PageLoading message="Gegevens ophalen uit Meta en HubSpot…" summary cards={8} />}>
       <MetaContent searchParams={searchParams} />
@@ -131,9 +132,10 @@ export default function MetaPage({ searchParams }: { searchParams: Promise<Perio
   );
 }
 
-async function MetaContent({ searchParams }: { searchParams: Promise<PeriodParams> }) {
+async function MetaContent({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
   await connection();
-  const { start, end, compare } = resolvePeriods(await searchParams);
+  const params = await searchParams;
+  const { start, end, compare } = resolvePeriods(params);
   const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
   const [now, before] = await Promise.all([
@@ -225,6 +227,8 @@ async function MetaContent({ searchParams }: { searchParams: Promise<PeriodParam
           </div>
         </section>
       ))}
+
+      <TopAdsSection start={start} end={end} sort={parseAdSort(params.ads)} params={params} />
 
       <Notice className="mt-6">
         Land bij Meta is waar de advertentie werd getoond; land in HubSpot is wat de lead invulde. Die kunnen een enkele

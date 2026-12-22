@@ -7,7 +7,7 @@ import TabLink from "@/components/navigation/TabLink";
 import PdfButton from "@/components/navigation/PdfButton"; // nieuw
 
 const tabs = [
-  { label: "Dag", href: "/day" },
+  { label: "Dag", href: "/" },
   { label: "Week", href: "/week" },
   { label: "Maand", href: "/month" },
   { label: "Flex", href: "/flex" },
@@ -22,7 +22,7 @@ const tabs = [
   { label: "Datakwaliteit", href: "/data-quality" },
 ];
 
-const VASTE_PERIODE = ["/day", "/week", "/month"];
+const VASTE_PERIODE = ["/", "/week", "/month"];
 
 export default function DashboardTabs() {
   const pathname = usePathname();
@@ -53,7 +53,7 @@ export default function DashboardTabs() {
 
         {/* rechts: de periode en de PDF-knop */}
         <div className="flex h-full shrink-0 items-center justify-end gap-4">
-          {pathname === "/day" && <span className="text-sm text-gray-400">Gisteren</span>}
+          {pathname === "/" && <span className="text-sm text-gray-400">Gisteren</span>}
           {pathname === "/week" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
           {pathname === "/month" && <span className="text-sm text-gray-400">Vorige maand</span>}
           {!VASTE_PERIODE.includes(pathname) && <PeriodPicker searchParams={searchParams} />}
