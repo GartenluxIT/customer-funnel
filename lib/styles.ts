@@ -26,8 +26,8 @@ export const CARD_HIGHLIGHT = "rounded-md border border-white/15 bg-white/[0.07]
 
 /** Comparison badges: soft background, light text that stays readable on the dark navy. */
 export const BADGE = "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums";
-export const BADGE_GOOD = "bg-[#34D399]/15 text-[#34D399]";
-export const BADGE_BAD = "bg-[#F87171]/15 text-[#F87171]";
+export const BADGE_GOOD = "bg-[var(--status-good)]/15 text-[var(--status-good)]";
+export const BADGE_BAD = "bg-[var(--status-bad)]/15 text-[var(--status-bad)]";
 export const BADGE_NEUTRAL = "bg-white/10 text-gray-500";
 
 /* Typography: four sizes for the whole dashboard. Numbers always use tabular figures so columns line up. */
@@ -63,6 +63,12 @@ export const HEADING_ICONS = false;
 export const SECTION_SPACING = "mt-16 mb-6";
 
 /* Status against a target. Always shown with an icon and a word, never colour alone. */
-export const STATUS_GOOD = "#34D399";
-export const STATUS_WARNING = "#FBBF24";
-export const STATUS_BAD = "#F87171";
+/* The colours themselves are CSS variables (components/navigation/pdf-theme.css), so the PDF can use darker ones. */
+export const STATUS_GOOD = "var(--status-good)";
+export const STATUS_WARNING = "var(--status-warning)";
+export const STATUS_BAD = "var(--status-bad)";
+
+/** Buttons in the tab bar (date picker, PDF): thin border that turns gold on hover. */
+export const HEADER_BUTTON = "rounded-md border border-white/15 transition-colors hover:border-[#E8B84A]";
+/** The same button while its panel is open. */
+export const HEADER_BUTTON_ACTIVE = "!border-[#E8B84A]";

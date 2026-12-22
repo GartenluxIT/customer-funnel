@@ -21,7 +21,7 @@ export default function PeriodCard({
     comparisons?: ComparisonPeriod[];
 }) {
     return (
-        <div className="col-span-full flex w-full basis-full flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+        <div data-pdf-period className="col-span-full flex w-full basis-full flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
             <p className="whitespace-nowrap">
                 <span className="font-semibold text-gray-900">
                     {toNL(period.start)} – {toNL(period.end)}

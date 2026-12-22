@@ -19,6 +19,7 @@ import {
 
 import { useTransition } from "react";
 import LoadingBar from "@/components/ui/LoadingBar";
+import { HEADER_BUTTON, HEADER_BUTTON_ACTIVE } from "@/lib/styles";
 
 /* ---------- types & helpers ---------- */
 
@@ -203,7 +204,7 @@ export default function DateRangePicker(props: Props) {
             <button
                 type="button"
                 onClick={() => (open ? setOpen(false) : openPicker())}
-                className="flex items-center gap-3 rounded-md px-3 py-1 text-right hover:bg-white/5"
+                className={`flex items-center gap-3 px-3 py-1 text-right ${HEADER_BUTTON} ${open ? HEADER_BUTTON_ACTIVE : ""}`}
             >
                 <span className="flex flex-col">
                     <span className="text-sm font-semibold text-gray-900">
