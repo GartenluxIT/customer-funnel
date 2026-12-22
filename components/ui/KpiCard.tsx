@@ -62,7 +62,7 @@ function ChangeBadge({ value, previous, higherIsBetter }: { value: number; previ
 }
 
 /** "vs vorige maand" → "vorige maand": the badge already says it is a comparison. */
-const shortLabel = (label: string) => label.replace(/^vs\.?\s+/i, "");
+const shortLabel = (label: string) => label.replace(/^vs\.?\s+/i, "").replace(/^vergelijkingsperiode$/, "vorige periode");
 
 export default function KpiCard({
     label,
@@ -107,38 +107,41 @@ export default function KpiCard({
 
     const fmt = formatters[format] ?? formatters.number;
 
-    return (
-        <div className={`flex flex-col gap-2 ${large ? `px-6 py-5 ${CARD_HIGHLIGHT}` : `px-5 py-4 ${CARD}`} ${HOVER}`}>
-            {header(false)}
-            <span className={large ? TEXT_VALUE_LARGE : TEXT_VALUE}>{fmt(value)}</span>
-            {note && <span className="text-xs text-amber-500">{note}</span>}
-
-            {comparisons ? (
-                <span className={`flex flex-col gap-1 ${TEXT_META}`}>
-                    {comparisons.map((v) => (
-                        <span key={v.label} className="flex items-center gap-2">
-                            {v.unavailable || v.value === undefined ? (
-                                <span className={`${BADGE} ${BADGE_NEUTRAL}`}>n.b.</span>
-                            ) : (
-                                <ChangeBadge value={value} previous={v.value} higherIsBetter={higherIsBetter} />
-                            )}
-                            <span className="truncate">
-                                {shortLabel(v.label)}
-                                {v.value !== undefined && !v.unavailable && <span className="tabular-nums"> · {fmt(v.value)}</span>}
-                            </span>
-                        </span>
-                    ))}
-                </span>
-            ) : previousUnavailable ? (
-                <span className="text-xs text-amber-500">Vergelijking niet beschikbaar: {previousUnavailable}</span>
-            ) : (
-                previous !== undefined && (
-                    <span className="flex items-center gap-2 text-xs">
-                        <ChangeBadge value={value} previous={previous} higherIsBetter={higherIsBetter} />
-                        <span className="tabular-nums text-gray-500">{fmt(previous)}</span>
+    /** Comparisons sit to the right of the number, so the width of the card is used and the card stays low. */
+    const comparisonBlock = comparisons ? (
+        <div className={`ml-auto flex min-w-0 flex-col items-end gap-1 text-right ${TEXT_META}`}>
+            {comparisons.map((v) => (
+                <span key={v.label} className="flex max-w-full items-center justify-end gap-2">
+                    <span className="truncate">
+                        {shortLabel(v.label)}
+                        {v.value !== undefined && !v.unavailable && <span className="tabular-nums"> {fmt(v.value)}</span>}
                     </span>
-                )
-            )}
+                    {v.unavailable || v.value === undefined ? (
+                        <span className={`${BADGE} ${BADGE_NEUTRAL}`}>n.b.</span>
+                    ) : (
+                        <ChangeBadge value={value} previous={v.value} higherIsBetter={higherIsBetter} />
+                    )}
+                </span>
+            ))}
+        </div>
+    ) : previousUnavailable ? (
+        <span className="text-right text-xs text-amber-500">Vergelijking niet beschikbaar: {previousUnavailable}</span>
+    ) : previous !== undefined ? (
+        <span className={`flex items-center justify-end gap-2 ${TEXT_META}`}>
+            <span className="tabular-nums">vorige periode {fmt(previous)}</span>
+            <ChangeBadge value={value} previous={previous} higherIsBetter={higherIsBetter} />
+        </span>
+    ) : null;
+
+    return (
+        <div className={`flex flex-col gap-1.5 ${large ? `px-5 py-4 ${CARD_HIGHLIGHT}` : `px-4 py-3.5 ${CARD}`} ${HOVER}`}>
+            {header(false)}
+            {/* number left, comparisons right; on a narrow card the comparisons wrap below the number */}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className={`shrink-0 ${large ? TEXT_VALUE_LARGE : TEXT_VALUE}`}>{fmt(value)}</span>
+                {comparisonBlock}
+            </div>
+            {note && <span className="text-xs text-amber-500">{note}</span>}
             {children && <div className="mt-auto pt-2">{children}</div>}
         </div>
     );

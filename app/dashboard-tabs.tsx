@@ -31,7 +31,7 @@ export default function DashboardTabs() {
   const activeTab = tabs.find((t) => t.href === pathname); // nieuw
 
   return (
-    <nav aria-label="Dashboard" className="border-b border-white/10">
+    <nav aria-label="Dashboard" className="border-b border-white/10 bg-bar">
       <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between gap-4 px-4 lg:px-8">
         <ul className="flex h-full min-w-0 flex-1 items-stretch gap-2 overflow-x-auto">
           {tabs.map((tab) => {
@@ -53,7 +53,7 @@ export default function DashboardTabs() {
 
         {/* rechts: de periode en de PDF-knop */}
         <div className="flex h-full shrink-0 items-center justify-end gap-4">
-          {pathname === "/" && <span className="text-sm text-gray-400">Gisteren</span>}
+          {pathname === "/day" && <span className="text-sm text-gray-400">Gisteren</span>}
           {pathname === "/week" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
           {pathname === "/month" && <span className="text-sm text-gray-400">Vorige maand</span>}
           {!VASTE_PERIODE.includes(pathname) && <PeriodPicker searchParams={searchParams} />}
