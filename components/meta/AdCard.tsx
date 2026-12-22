@@ -24,7 +24,7 @@ export default function AdCard({ ad, rank }: { ad: AdWithCreative; rank: number 
                     // through our own route, so the PDF button may copy the image
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                        src={`/api/meta-image?url=${encodeURIComponent(ad.image)}`}
+                        src={`/api/ad-image?url=${encodeURIComponent(ad.image)}`}
                         alt={ad.title ?? ad.name}
                         loading="lazy"
                         className="h-full w-full object-cover"

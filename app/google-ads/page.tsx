@@ -25,6 +25,7 @@ import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
 import CampagneTabel from "@/components/google-ads/CampagneTabel";
 import MetricIcon, { GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
+import GoogleAdsSection, { parseGoogleAdSort } from "@/components/google-ads/GoogleAdsSection";
 
 const icon = (kind: MetricSoort) => <MetricIcon soort={kind} colors={GOOGLE_KLEUREN} />;
 
@@ -143,7 +144,7 @@ async function loadPeriod(start: Date, end: Date) {
     return { accounts, perAccount, total: addUp(Object.values(perAccount)) };
 }
 
-export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
+export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
     return (
         <Suspense fallback={<PageLoading message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" summary cards={8} />}>
             <GoogleAdsContent searchParams={searchParams} />
@@ -151,9 +152,10 @@ export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<
     );
 }
 
-async function GoogleAdsContent({ searchParams }: { searchParams: Promise<PeriodParams> }) {
+async function GoogleAdsContent({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
     await connection();
-    const { start, end, compare } = resolvePeriods(await searchParams);
+    const params = await searchParams;
+    const { start, end, compare } = resolvePeriods(params);
     const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
     const [now, before] = await Promise.all([
@@ -282,7 +284,10 @@ async function GoogleAdsContent({ searchParams }: { searchParams: Promise<Period
                 })}
             </div>
 
-            {/* 5. campaigns: where to act */}
+            {/* 5. the ads themselves, with a preview */}
+            <GoogleAdsSection start={start} end={end} sort={parseGoogleAdSort(params.ads)} params={params} />
+
+            {/* 6. campaigns: where to act */}
             <div className="mt-12">
                 {accounts
                     .filter((a) => !a.fout)

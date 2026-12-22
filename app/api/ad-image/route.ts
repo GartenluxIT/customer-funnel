@@ -1,9 +1,16 @@
 /**
- * Passes an ad image from Meta's CDN through our own domain.
+ * Passes an ad image from Meta's or Google's servers through our own domain.
  * Why: the PDF button copies images into the PDF, and the browser only allows that for images from our own domain.
- * Only Meta's image hosts are allowed, so this cannot be used to fetch anything else.
+ * Only the image hosts of Meta, Google Ads and YouTube are allowed, so this cannot be used to fetch anything else.
  */
-const ALLOWED = [/\.fbcdn\.net$/, /\.facebook\.com$/, /^fbcdn\.net$/];
+const ALLOWED = [
+    /(^|\.)fbcdn\.net$/,
+    /(^|\.)facebook\.com$/,
+    /(^|\.)googlesyndication\.com$/,
+    /(^|\.)googleusercontent\.com$/,
+    /(^|\.)ytimg\.com$/,
+    /^img\.youtube\.com$/,
+];
 
 export async function GET(request: Request) {
     const target = new URL(request.url).searchParams.get("url");

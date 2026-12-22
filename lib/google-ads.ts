@@ -16,10 +16,10 @@ const ACCOUNTS = (process.env.GOOGLE_ADS_ACCOUNTS ?? process.env.GOOGLE_ADS_CUST
         return { id: id.replaceAll("-", ""), land: land?.toUpperCase() || null };
     });
 
-const CUSTOMER_IDS = ACCOUNTS.map((a) => a.id);
-const landVan = (id: string) => ACCOUNTS.find((a) => a.id === id)?.land ?? null;
+export const CUSTOMER_IDS = ACCOUNTS.map((a) => a.id);
+export const landVan = (id: string) => ACCOUNTS.find((a) => a.id === id)?.land ?? null;
 
-async function adsQuery(customerId: string, query: string) {
+export async function adsQuery(customerId: string, query: string) {
     const { token } = await auth.getAccessToken();
     const res = await fetch(
         `https://googleads.googleapis.com/${API_VERSION}/customers/${customerId}/googleAds:search`,
@@ -41,7 +41,7 @@ async function adsQuery(customerId: string, query: string) {
     return (data.results ?? []) as any[];
 }
 
-const periode = (start: Date, end: Date) => `segments.date BETWEEN '${toISO(start)}' AND '${toISO(end)}'`;
+export const periode = (start: Date, end: Date) => `segments.date BETWEEN '${toISO(start)}' AND '${toISO(end)}'`;
 
 /* ---------- cijfers ---------- */
 
@@ -70,7 +70,7 @@ function metrics(spend: number, clicks: number, impressions: number, conversions
     };
 }
 
-function uitRij(m: any) {
+export function uitRij(m: any) {
     return {
         spend: Number(m?.costMicros ?? 0) / 1_000_000,
         clicks: Number(m?.clicks ?? 0),
