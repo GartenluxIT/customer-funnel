@@ -33,6 +33,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
 import MetricIcon, { GOOGLE_KLEUREN, type MetricSoort } from "@/components/icons/MetricIcon";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 const HUBSPOT = "#FF7A59";
 const icon = (kind: MetricSoort) => <MetricIcon soort={kind} color={HUBSPOT} />;
@@ -90,7 +91,7 @@ const CHANNEL_COLOURS: Record<ChannelKey, string | readonly string[]> = {
 
 export default function HubspotPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading message="Leads, afspraken en offertes ophalen uit HubSpot…" summary cards={8} />}>
+    <Suspense fallback={<PageLoading {...LOADING.hubspot} message="Leads, afspraken en offertes ophalen uit HubSpot…" />}>
       <HubspotContent searchParams={searchParams} />
     </Suspense>
   );

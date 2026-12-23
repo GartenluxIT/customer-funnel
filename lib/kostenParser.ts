@@ -21,6 +21,8 @@ const KANALEN: [string, string, string, boolean, boolean][] = [
     ["meta", "Meta", "Online advertenties", false, true],
     ["facebook", "Meta", "Online advertenties", false, true],
     ["google", "Google Ads", "Online advertenties", false, true],
+    ["microsoft", "Microsoft Ads", "Online advertenties", false, true],
+    ["bing", "Microsoft Ads", "Online advertenties", false, true],
     ["pinterest", "Pinterest", "Online advertenties", false, false],
     ["zeitungen", "Deutsche Zeitungen", "Print", true, false],
     ["online zeitung", "Online Zeitung", "Online nieuwssites", false, false],

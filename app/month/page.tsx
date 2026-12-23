@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
 import { todayUTC, type ComparisonPeriod } from "@/lib/dates";
 import PageLoading from "@/components/ui/PageLoading";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 const shortMonth = new Intl.DateTimeFormat("nl-NL", { month: "short", year: "2-digit", timeZone: "UTC" });
 
@@ -19,7 +20,7 @@ function label(start: Date) {
 
 export default function MonthPage() {
   return (
-    <Suspense fallback={<PageLoading summary />}>
+    <Suspense fallback={<PageLoading  {...LOADING.overview} message="Gegevens van afgelopen maand ophalen…" />}>
       <MonthContent />
     </Suspense>
   );

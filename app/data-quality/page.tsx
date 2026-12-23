@@ -9,6 +9,7 @@ import Flag from "@/components/ui/Flag";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import DataQualitySection, { Gap } from "@/components/quality/DataQualitySection";
 import { CARD, TEXT_META } from "@/lib/styles";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 const COUNTRIES = [
     { code: "DE", naam: "Duitsland" },
@@ -46,7 +47,7 @@ const DEFINITIONS: { source: string; counts: string; country: string; differs: s
 
 export default function DataQualityPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
     return (
-        <Suspense fallback={<PageLoading message="Bronnen naast elkaar leggen…" cards={9} />}>
+        <Suspense fallback={<PageLoading {...LOADING.dataQuality} message="Bronnen naast elkaar leggen…" />}>
             <DataQualityContent searchParams={searchParams} />
         </Suspense>
     );

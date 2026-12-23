@@ -19,6 +19,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import SiteTabs from "@/components/navigation/SiteTabs";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 const HUBSPOT = "#FF7A59";
 const icon = (kind: MetricSoort) => <MetricIcon soort={kind} color={HUBSPOT} />;
@@ -100,7 +101,7 @@ function columnsFor(contacts: Contact[], grouping: Grouping, owners: Record<stri
 
 export default function SalesPage({ searchParams }: { searchParams: Promise<PeriodParams & { group?: string }> }) {
     return (
-        <Suspense fallback={<PageLoading message="Opvolging van de leads ophalen uit HubSpot…" summary cards={6} />}>
+        <Suspense fallback={<PageLoading {...LOADING.sales} message="Opvolging van de leads ophalen uit HubSpot…" />}>
             <SalesContent searchParams={searchParams} />
         </Suspense>
     );

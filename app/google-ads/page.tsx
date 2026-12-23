@@ -26,6 +26,7 @@ import FunnelRow from "@/components/hubspot/FunnelRow";
 import CampagneTabel from "@/components/google-ads/CampagneTabel";
 import MetricIcon, { GOOGLE_KLEUREN, iconVoorActie, type MetricSoort } from "@/components/icons/MetricIcon";
 import GoogleAdsSection, { parseGoogleAdSort } from "@/components/google-ads/GoogleAdsSection";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 const icon = (kind: MetricSoort) => <MetricIcon soort={kind} colors={GOOGLE_KLEUREN} />;
 
@@ -146,7 +147,7 @@ async function loadPeriod(start: Date, end: Date) {
 
 export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
     return (
-        <Suspense fallback={<PageLoading message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" summary cards={8} columns={2} />}>
+        <Suspense fallback={<PageLoading {...LOADING.googleAds} message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" />}>
             <GoogleAdsContent searchParams={searchParams} />
         </Suspense>
     );

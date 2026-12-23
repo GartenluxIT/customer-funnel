@@ -1,6 +1,7 @@
 import { getHubspotFigures } from "@/lib/hubspot-funnel";
 import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
 import { getGoogleAdsSpendPerCountry } from "@/lib/google-ads";
+import { getMicrosoftDaily } from "@/lib/microsoft-ads";
 import { getMetaPerCountry, landen, type LandCode } from "@/lib/meta";
 import { toISO } from "@/lib/dates";
 
@@ -50,6 +51,8 @@ export type CountryFigures = {
     googleAdsAppointments: number;
     googleAdsAfspraken: number;
     googleOrganischLeads: number;
+    microsoftSpend: number;
+    microsoftConversions: number;
     hubspotLeads: number;
     hubspotAppointments: number;
     hubspotQuotes: number;
@@ -86,6 +89,13 @@ export type Kerncijfers = {
     googleAdsAfspraken: number;
     metaSpend: number;
     googleAdsSpend: number;
+    /** Microsoft Advertising (Bing): spend and conversions (UET), per the Microsoft report. */
+    microsoftSpend: number;
+    microsoftConversions: number;
+    microsoftCpa: number;
+    /** Set when a Microsoft account could not be read; the totals then miss that account. */
+    microsoftError?: string;
+    /** Meta + Google Ads + Microsoft. */
     onlineSpend: number;
     metaCpl: number; // kosten per Meta-lead
     googleAdsCpl: number; // Google Ads-kosten per lead volgens GA4
@@ -93,11 +103,12 @@ export type Kerncijfers = {
 
 /** Alle kerncijfers voor één periode, uit alle online bronnen, ook per land. */
 export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfers> {
-    const [hubspot, meta, ga, adsSpend] = await Promise.all([
+    const [hubspot, meta, ga, adsSpend, microsoft] = await Promise.all([
         getHubspotFigures(toISO(start), toISO(end)),
         getMetaPerCountry(start, end),
         getGoogleAdsLeadsByCountry(start, end),
         getGoogleAdsSpendPerCountry(start, end),
+        getMicrosoftDaily(toISO(start), toISO(end)),
     ]);
 
     const countries = Object.fromEntries(
@@ -116,6 +127,8 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
                     googleAdsAppointments: h?.googleAdsAppointments ?? 0,
                     googleAdsAfspraken: g?.appointments ?? 0,
                     googleOrganischLeads: g?.organicLeads ?? 0,
+                    microsoftSpend: microsoft.perCountry[code]?.spend ?? 0,
+                    microsoftConversions: microsoft.perCountry[code]?.conversions ?? 0,
                     hubspotLeads: h?.leads ?? 0,
                     hubspotAppointments: h?.appointments ?? 0,
                     hubspotQuotes: h?.quotes ?? 0,
@@ -153,7 +166,11 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
         googleAdsAfspraken: gaAll.reduce((s, g) => s + g.appointments, 0),
         metaSpend,
         googleAdsSpend,
-        onlineSpend: metaSpend + googleAdsSpend,
+        microsoftSpend: microsoft.total.spend,
+        microsoftConversions: microsoft.total.conversions,
+        microsoftCpa: microsoft.total.conversions ? microsoft.total.spend / microsoft.total.conversions : 0,
+        microsoftError: microsoft.errors.length ? microsoft.errors.join(" · ") : undefined,
+        onlineSpend: metaSpend + googleAdsSpend + microsoft.total.spend,
         metaCpl: metaLeads ? metaSpend / metaLeads : 0,
         googleAdsCpl: googleAdsLeads ? googleAdsSpend / googleAdsLeads : 0,
     };

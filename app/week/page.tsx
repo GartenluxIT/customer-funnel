@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
 import { addDays, todayUTC, type ComparisonPeriod } from "@/lib/dates";
 import PageLoading from "@/components/ui/PageLoading";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 /** Same day n months earlier; clamps to the last day of a shorter month (31 mrt → 28 feb). */
 function shiftMonths(date: Date, months: number) {
@@ -17,7 +18,7 @@ const week = (end: Date) => ({ start: addDays(end, -6), end });
 
 export default function WeekPage() {
   return (
-    <Suspense fallback={<PageLoading summary />}>
+    <Suspense fallback={<PageLoading  {...LOADING.overview} message="Gegevens van afgelopen week ophalen…" />}>
       <WeekContent />
     </Suspense>
   );

@@ -17,7 +17,7 @@ const tabs = [
   { label: "Analytics", href: "/analytics" },
   { label: "Google Ads", href: "/google-ads" },
   { label: "Meta", href: "/meta" },
-  // { label: "Microsoft", href: "/microsoft" },
+  { label: "Microsoft", href: "/microsoft" },
   // { label: "ChatGPT", href: "/chatgpt" },
   { label: "Datakwaliteit", href: "/data-quality" },
 ];

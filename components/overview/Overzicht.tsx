@@ -20,6 +20,7 @@ import Flag from "@/components/ui/Flag";
 // colour per channel; the symbol says what the card measures
 const HUBSPOT = "#FF7A59";
 const META = "#1877F2";
+const MICROSOFT = "#0078D4";
 
 const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolColour?: string) =>
     typeof colour === "string" ? (
@@ -36,7 +37,7 @@ const COUNTRIES = [
     { code: "BE", naam: "België" },
 ];
 
-type NumberKey = { [K in keyof Kerncijfers]: Kerncijfers[K] extends number ? K : never }[keyof Kerncijfers];
+type NumberKey = { [K in keyof Kerncijfers]-?: Kerncijfers[K] extends number ? K : never }[keyof Kerncijfers];
 
 /** "share": a count or amount split over the countries. "value": a rate worked out per country. */
 type Split = { mode: "share" | "value"; value: (c: CountryFigures) => number | undefined };
@@ -85,6 +86,16 @@ const CHANNELS: Channel[] = [
             { label: "Kosten per lead", key: "googleAdsCpl", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", GOOGLE_KLEUREN), split: rate((c) => c.googleAdsSpend, (c) => c.googleAdsLeads) },
             { label: "Kosten per afspraak (HubSpot)", key: "googleAdsCostPerAppointment", format: "currency", higherIsBetter: false, icon: icon("afspraak", GOOGLE_KLEUREN), split: rate((c) => c.googleAdsSpend, (c) => c.googleAdsAppointments) },
             { label: "Afspraakaanvragen (GA4)", key: "googleAdsAfspraken", format: "number", icon: icon("afspraak", GOOGLE_KLEUREN), split: share((c) => c.googleAdsAfspraken) },
+        ],
+    },
+    {
+        name: "Microsoft",
+        description: "Bing, conversies volgens Microsoft",
+        colour: MICROSOFT,
+        cards: [
+            { label: "Conversies", key: "microsoftConversions", format: "number", icon: icon("conversies", MICROSOFT), split: share((c) => c.microsoftConversions) },
+            { label: "Uitgaven", key: "microsoftSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", MICROSOFT), split: share((c) => c.microsoftSpend) },
+            { label: "Kosten per conversie", key: "microsoftCpa", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", MICROSOFT), split: rate((c) => c.microsoftSpend, (c) => c.microsoftConversions) },
         ],
     },
     {
@@ -170,7 +181,7 @@ export default async function Overzicht({
         });
 
     const channelGrid = (country?: string) => (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             {CHANNELS.map((ch) => (
                 <ChannelColumn key={ch.name} name={ch.name} description={ch.description} colour={ch.colour}>
                     {renderCards(ch.cards, country)}
@@ -189,7 +200,7 @@ export default async function Overzicht({
         <main className="dashboard-page">
             <PeriodCard period={{ start, end }} comparisons={comparisons} />
             <SummaryRow start={start} end={end} current={current} previous={previous} comparisons={comparisons} />
-            {/* <TargetsSection start={start} end={end} mode={targets} figures={current} /> */}
+            <TargetsSection start={start} end={end} mode={targets} figures={current} />
 
             <CountrySwitch
                 title="Per kanaal"
@@ -205,7 +216,12 @@ export default async function Overzicht({
                     HubSpot-cijfers gaan over de leads die in deze periode binnenkwamen, met hun lead status van nu. Recente leads
                     hebben nog weinig tijd gehad om een afspraak of offerte te krijgen.
                 </Notice>
-                <Notice>Microsoft Advertising en ChatGPT Ads komen hier als eigen kolom zodra de koppelingen klaar zijn.</Notice>
+                {current.microsoftError && (
+                    <Notice tone="warning">
+                        Microsoft niet (volledig) opgehaald; de online kosten missen dat deel. {current.microsoftError}
+                    </Notice>
+                )}
+                <Notice>ChatGPT Ads komt hier als eigen kolom zodra de koppeling klaar is.</Notice>
             </div>
 
             <OfflineHeading start={start} end={end} />

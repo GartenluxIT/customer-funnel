@@ -1,14 +1,18 @@
 import { cache } from "react";
-import { DAY, addDays, type Period } from "@/lib/dates";
+import { DAY, addDays, toISO, type Period } from "@/lib/dates";
 import { getGoogleAdsSpend } from "@/lib/google-ads";
 import { getMetaPerCountry, landen } from "@/lib/meta";
 import { getGoogleLeadTotals } from "@/lib/kerncijfers";
+import { getMicrosoftDaily, type MicrosoftFigures } from "@/lib/microsoft-ads";
 
 /** The figures the summary row needs, for one slice of the period. */
 export type TrendFigures = {
     metaLeads: number;
     googleAdsLeads: number;
+    /** Microsoft Advertising conversions (UET), counted as leads from ads. */
+    microsoftConversions: number;
     hubspotAppointments: number;
+    /** Meta + Google Ads + Microsoft. */
     onlineSpend: number;
 };
 
@@ -36,8 +40,19 @@ export function splitPeriod(start: Date, end: Date): Period[] {
     return slices;
 }
 
+/** Microsoft for one slice, from the daily report of the whole period (no extra report per slice). */
+function microsoftFor(perDay: Record<string, MicrosoftFigures>, start: Date, end: Date) {
+    let spend = 0;
+    let conversions = 0;
+    for (let d = start; d <= end; d = addDays(d, 1)) {
+        spend += perDay[toISO(d)]?.spend ?? 0;
+        conversions += perDay[toISO(d)]?.conversions ?? 0;
+    }
+    return { spend, conversions };
+}
+
 /** Only the sources the sparklines need. HubSpot is left out: its card has no sparkline. */
-async function figuresFor(start: Date, end: Date): Promise<TrendFigures> {
+async function figuresFor(start: Date, end: Date, microsoftPerDay: Record<string, MicrosoftFigures>): Promise<TrendFigures> {
     const [meta, google, googleAdsSpend] = await Promise.all([
         getMetaPerCountry(start, end),
         getGoogleLeadTotals(start, end),
@@ -45,11 +60,13 @@ async function figuresFor(start: Date, end: Date): Promise<TrendFigures> {
     ]);
     const metaLeads = landen.reduce((sum, land) => sum + meta[land.code].leads, 0);
     const metaSpend = landen.reduce((sum, land) => sum + meta[land.code].spend, 0);
+    const microsoft = microsoftFor(microsoftPerDay, start, end);
     return {
         metaLeads,
         googleAdsLeads: google.ads,
+        microsoftConversions: microsoft.conversions,
         hubspotAppointments: 0, // that card has no sparkline, see SummaryRow
-        onlineSpend: metaSpend + googleAdsSpend,
+        onlineSpend: metaSpend + googleAdsSpend + microsoft.spend,
     };
 }
 
@@ -59,11 +76,12 @@ async function figuresFor(start: Date, end: Date): Promise<TrendFigures> {
  */
 export const getTrend = cache(async (startISO: string, endISO: string): Promise<TrendPoint[]> => {
     const slices = splitPeriod(new Date(`${startISO}T00:00:00Z`), new Date(`${endISO}T00:00:00Z`));
+    const { perDay: microsoftPerDay } = await getMicrosoftDaily(startISO, endISO);
     const points: TrendPoint[] = [];
 
     for (let i = 0; i < slices.length; i += PARALLEL) {
         const batch = slices.slice(i, i + PARALLEL);
-        const figures = await Promise.all(batch.map((s) => figuresFor(s.start, s.end)));
+        const figures = await Promise.all(batch.map((s) => figuresFor(s.start, s.end, microsoftPerDay)));
         batch.forEach((s, j) =>
             points.push({ ...s, days: Math.round((s.end.getTime() - s.start.getTime()) / DAY) + 1, figures: figures[j] })
         );

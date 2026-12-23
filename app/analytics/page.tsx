@@ -19,6 +19,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import SiteComparisonTable from "@/components/analytics/SiteComparisonTable";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 type CardDef = {
     label: string;
@@ -92,7 +93,7 @@ export default function AnalyticsPage({
     searchParams: Promise<PeriodParams & { site?: string | string[] }>;
 }) {
     return (
-        <Suspense fallback={<PageLoading message="Gegevens ophalen uit Google Analytics…" summary />}>
+        <Suspense fallback={<PageLoading {...LOADING.analytics} message="Gegevens ophalen uit Google Analytics…" />}>
             <AnalyticsContent searchParams={searchParams} />
         </Suspense>
     );

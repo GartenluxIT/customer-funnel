@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
 import PageLoading from "@/components/ui/PageLoading";
 import { addDays, todayUTC, type ComparisonPeriod } from "@/lib/dates";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 /**
  * Same weekday a year earlier: 52 weeks back (364 days).
@@ -15,7 +16,7 @@ const day = (d: Date) => ({ start: d, end: d });
 
 export default function DayPage() {
   return (
-    <Suspense fallback={<PageLoading message="Gegevens van gisteren ophalen…" summary />}>
+    <Suspense fallback={<PageLoading {...LOADING.overview} message="Gegevens van gisteren ophalen…" />}>
       <DayContent />
     </Suspense>
   );

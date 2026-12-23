@@ -57,7 +57,7 @@ export type AdsMetrics = {
 };
 
 /** Afgeleide cijfers zelf berekenen uit de totalen, zodat ze ook bij optellen kloppen. */
-function metrics(spend: number, clicks: number, impressions: number, conversions: number): AdsMetrics {
+export function metrics(spend: number, clicks: number, impressions: number, conversions: number): AdsMetrics {
     return {
         spend,
         clicks,

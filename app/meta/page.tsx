@@ -22,6 +22,7 @@ import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
 import TopAdsSection, { parseAdSort } from "@/components/meta/TopAdsSection";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 const META = "#1877F2";
 const icon = (kind: MetricSoort) => <MetricIcon soort={kind} color={META} />;
@@ -126,7 +127,7 @@ async function loadPeriod(start: Date, end: Date) {
 
 export default function MetaPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
   return (
-    <Suspense fallback={<PageLoading message="Gegevens ophalen uit Meta en HubSpot…" summary cards={8} />}>
+    <Suspense fallback={<PageLoading {...LOADING.meta} message="Gegevens ophalen uit Meta en HubSpot…" />}>
       <MetaContent searchParams={searchParams} />
     </Suspense>
   );

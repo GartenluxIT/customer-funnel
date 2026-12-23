@@ -1,6 +1,23 @@
 import LoadingBar from "@/components/ui/LoadingBar";
 import { CARD, CARD_HIGHLIGHT, HEADING, SECTION_SPACING, TEXT_META } from "@/lib/styles";
 
+/**
+ * A block of the page while it loads: a section title with columns of cards underneath.
+ * `columns` = the number of cards in each column, e.g. [4, 5, 3, 1, 4] for the five channel columns.
+ */
+export type LoadingSection = { columns: number[] };
+
+/** What a page looks like, so its loading state has the same shape. The layouts per page are in loadingLayouts.ts. */
+export type LoadingLayout = {
+    /** A row of choice buttons at the top (website, per land / per verkoper). */
+    choice?: boolean;
+    /** The row of four large summary cards. */
+    summary?: boolean;
+    /** A funnel row with this many steps (cards with arrows in between). */
+    funnel?: { steps: number; large?: boolean };
+    sections?: LoadingSection[];
+};
+
 /** Grey pulsing placeholder for a line of text or a number. */
 function Block({ className = "" }: { className?: string }) {
     return <div className={`animate-pulse rounded bg-white/10 ${className}`} />;
@@ -15,10 +32,10 @@ function CardSkeleton({ large = false }: { large?: boolean }) {
                 <Block className="h-3.5 w-1/3" />
             </div>
             <div className="flex items-center justify-between gap-4">
-                <Block className={large ? "h-9 w-28" : "h-8 w-24"} />
+                <Block className={large ? "h-9 w-28" : "h-8 w-20"} />
                 <div className="flex items-center gap-2">
-                    <Block className="h-3 w-24" />
-                    <Block className="h-4 w-12 rounded-full" />
+                    <Block className="h-3 w-16" />
+                    <Block className="h-4 w-10 rounded-full" />
                 </div>
             </div>
         </div>
@@ -38,40 +55,90 @@ function HeadingSkeleton() {
     );
 }
 
-/** Same shape as a ChannelColumn header: small colour bar and a name. */
-function ColumnHeaderSkeleton() {
+/** The same responsive columns as the real pages use for 1 to 5 columns. */
+const GRID: Record<number, string> = {
+    1: "",
+    2: "md:grid-cols-2",
+    3: "md:grid-cols-2 xl:grid-cols-3",
+    4: "md:grid-cols-2 xl:grid-cols-4",
+    5: "md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5",
+};
+
+function SectionSkeleton({ columns }: LoadingSection) {
     return (
-        <div className="flex items-center gap-2 pb-2">
-            <Block className="h-3 w-6 rounded-full" />
-            <Block className="h-3.5 w-24" />
-        </div>
+        <>
+            <HeadingSkeleton />
+            <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${GRID[Math.min(columns.length, 5)] ?? GRID[4]}`}>
+                {columns.map((count, c) => (
+                    <div key={c} className="flex flex-col gap-3">
+                        {/* column header: small colour bar or flag, and a name */}
+                        <div className="flex items-center gap-2 pb-2">
+                            <Block className="h-3 w-6 rounded-full" />
+                            <Block className="h-3.5 w-24" />
+                        </div>
+                        {Array.from({ length: count }, (_, i) => (
+                            <CardSkeleton key={i} />
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </>
+    );
+}
+
+function FunnelSkeleton({ steps, large }: { steps: number; large?: boolean }) {
+    const columns = Array.from({ length: steps }, () => "minmax(0,1fr)").join(" auto ");
+    return (
+        <>
+            <HeadingSkeleton />
+            <div
+                className="grid grid-cols-1 items-stretch gap-2 xl:gap-3 xl:[grid-template-columns:var(--funnel-cols)]"
+                style={{ "--funnel-cols": columns } as React.CSSProperties}
+            >
+                {Array.from({ length: steps }, (_, i) => (
+                    <div key={i} className="contents">
+                        {i > 0 && (
+                            <div className="flex items-center justify-center">
+                                <Block className="h-3 w-8" />
+                            </div>
+                        )}
+                        <CardSkeleton large={large} />
+                    </div>
+                ))}
+            </div>
+        </>
     );
 }
 
 /**
- * Placeholder page while data is fetched. Same layout as the real pages (period line, optional summary row,
- * section title, columns of cards), so nothing jumps when the data arrives.
+ * Placeholder page while data is fetched, in the same layout as the real page,
+ * so nothing jumps when the data arrives. Pass a layout from loadingLayouts.ts.
  */
 export default function PageLoading({
-    message = "Gegevens ophalen uit HubSpot, Meta en Google…",
-    cards = 8,
+    message = "Gegevens ophalen…",
+    choice = false,
     summary = false,
+    funnel,
+    sections,
+    cards = 8,
     columns = 4,
-}: {
+}: LoadingLayout & {
     message?: string;
-    /** Total number of placeholder cards, spread over the columns. */
+    /** Older way of calling: `cards` spread over `columns`, one section. Used only when `sections` is not given. */
     cards?: number;
-    /** Show the row of four large cards at the top, as on most pages. */
-    summary?: boolean;
-    /** Number of columns (countries, channels…) on a wide screen. */
-    columns?: 2 | 3 | 4;
+    columns?: number;
 }) {
-    const perColumn = Math.max(1, Math.ceil(cards / columns));
-    const grid = columns === 4 ? "xl:grid-cols-4" : columns === 3 ? "xl:grid-cols-3" : "";
-
+    const blocks = sections ?? [{ columns: Array.from({ length: columns }, () => Math.max(1, Math.ceil(cards / columns))) }];
     return (
         <main className="dashboard-page" aria-busy="true">
             <LoadingBar />
+
+            {choice && (
+                <div className="mb-4 flex items-center gap-3">
+                    <Block className="h-3.5 w-16" />
+                    <Block className="h-10 w-80 rounded-md" />
+                </div>
+            )}
 
             {/* where the period line will be: the message with a small gold spinner */}
             <p className={`flex items-center gap-2 text-sm ${TEXT_META}`}>
@@ -87,17 +154,11 @@ export default function PageLoading({
                 </div>
             )}
 
-            <HeadingSkeleton />
-            <div className={`grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 ${grid}`}>
-                {Array.from({ length: columns }, (_, c) => (
-                    <div key={c} className="flex flex-col gap-3">
-                        <ColumnHeaderSkeleton />
-                        {Array.from({ length: perColumn }, (_, i) => (
-                            <CardSkeleton key={i} />
-                        ))}
-                    </div>
-                ))}
-            </div>
+            {funnel && <FunnelSkeleton steps={funnel.steps} large={funnel.large} />}
+
+            {blocks.map((s, i) => (
+                <SectionSkeleton key={i} columns={s.columns} />
+            ))}
         </main>
     );
 }

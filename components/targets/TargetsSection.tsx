@@ -17,13 +17,29 @@ const googleAds = (k: Kerncijfers): Actuals => ({
     leads: k.googleAdsLeads,
     appointments: k.googleAdsAppointments,
 });
+/** Microsoft: conversions count as leads; HubSpot does not split its appointments from Google's yet. */
+const microsoft = (k: Kerncijfers): Actuals => ({ spend: k.microsoftSpend, leads: k.microsoftConversions, appointments: 0 });
 const total = (k: Kerncijfers): Actuals => {
-    const a = meta(k);
-    const b = googleAds(k);
-    return { spend: a.spend + b.spend, leads: a.leads + b.leads, appointments: a.appointments + b.appointments };
+    const parts = [meta(k), googleAds(k), microsoft(k)];
+    return {
+        spend: parts.reduce((s, p) => s + p.spend, 0),
+        leads: parts.reduce((s, p) => s + p.leads, 0),
+        appointments: parts.reduce((s, p) => s + p.appointments, 0),
+    };
 };
 
-function Cards({ actual, targets, pace }: { actual: Actuals; targets: Targets; pace?: number }) {
+/** The target cards of one column. Without HubSpot appointments (Microsoft) only spend and leads. */
+function Cards({
+    actual,
+    targets,
+    pace,
+    appointments = true,
+}: {
+    actual: Actuals;
+    targets: Targets;
+    pace?: number;
+    appointments?: boolean;
+}) {
     // pace: multiplier from "so far" to "expected month end" (days in month ÷ days elapsed)
     const p = (v: number) => (pace ? v * pace : undefined);
     const cpa = actual.appointments ? actual.spend / actual.appointments : 0;
@@ -31,15 +47,19 @@ function Cards({ actual, targets, pace }: { actual: Actuals; targets: Targets; p
         <>
             <TargetCard label="Uitgaven" value={actual.spend} projected={p(actual.spend)} target={targets.budget} kind="budget" format="currency" />
             <TargetCard label="Leads" value={actual.leads} projected={p(actual.leads)} target={targets.leads} kind="atLeast" format="number" />
-            <TargetCard
-                label="Leads met afspraak (HubSpot)"
-                value={actual.appointments}
-                projected={p(actual.appointments)}
-                target={targets.appointments}
-                kind="atLeast"
-                format="number"
-            />
-            <TargetCard label="Kosten per afspraak" value={cpa} target={targets.maxCostPerAppointment} kind="atMost" format="currency" />
+            {appointments && (
+                <>
+                    <TargetCard
+                        label="Leads met afspraak (HubSpot)"
+                        value={actual.appointments}
+                        projected={p(actual.appointments)}
+                        target={targets.appointments}
+                        kind="atLeast"
+                        format="number"
+                    />
+                    <TargetCard label="Kosten per afspraak" value={cpa} target={targets.maxCostPerAppointment} kind="atMost" format="currency" />
+                </>
+            )}
         </>
     );
 }
@@ -67,7 +87,9 @@ async function Content({
 
     const m = targetsFor(rows, from, targetEnd, "meta");
     const g = targetsFor(rows, from, targetEnd, "googleAds");
-    const t = totalTargets(m.targets, g.targets);
+    const ms = targetsFor(rows, from, targetEnd, "microsoft");
+    const t = totalTargets(m.targets, g.targets, ms.targets);
+    // Microsoft without any target rows is not "missing": it may simply have no targets yet
     const missing = [...new Set([...m.missingMonths, ...g.missingMonths])];
 
     const elapsed = Math.round((end.getTime() - from.getTime()) / DAY) + 1;
@@ -82,8 +104,8 @@ async function Content({
                     Google Sheet met de kosten.
                 </Notice>
             )}
-            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
-                <ChannelColumn name="Totaal online" description="Meta + Google Ads" colour="#E8B84A">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+                <ChannelColumn name="Totaal online" description="Meta + Google Ads + Microsoft" colour="#E8B84A">
                     <Cards actual={total(k)} targets={t} pace={pace} />
                 </ChannelColumn>
                 <ChannelColumn name="Meta" colour="#1877F2">
@@ -91,6 +113,9 @@ async function Content({
                 </ChannelColumn>
                 <ChannelColumn name="Google Ads" description="leads volgens GA4" colour={GOOGLE_KLEUREN}>
                     <Cards actual={googleAds(k)} targets={g.targets} pace={pace} />
+                </ChannelColumn>
+                <ChannelColumn name="Microsoft" description="conversies als leads" colour="#0078D4">
+                    <Cards actual={microsoft(k)} targets={ms.targets} pace={pace} appointments={false} />
                 </ChannelColumn>
             </div>
             {pace && (

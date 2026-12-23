@@ -3,12 +3,13 @@ import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
 import { PeriodParams, resolvePeriods } from "@/lib/dates";
 import PageLoading from "@/components/ui/PageLoading";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 
 
 export default function FlexPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading summary />}>
+    <Suspense fallback={<PageLoading  {...LOADING.overview} message="Gegevens van flex periode ophalen…" />}>
       <FlexContent searchParams={searchParams} />
     </Suspense>
   );

@@ -4,6 +4,7 @@ import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KostenOverzicht from "@/components/costs/KostenOverzicht";
 import PageLoading from "@/components/ui/PageLoading";
+import { LOADING } from "@/components/ui/loadingLayouts";
 
 
 export default function OfflinePage({
@@ -12,7 +13,7 @@ export default function OfflinePage({
   searchParams: Promise<PeriodParams>;
 }) {
   return (
-    <Suspense fallback={<PageLoading message="Offline content laden..." />}>
+    <Suspense fallback={<PageLoading {...LOADING.offline} message="Kostenoverzicht ophalen…" />}>
       <OfflineContent searchParams={searchParams} />
     </Suspense>
   );

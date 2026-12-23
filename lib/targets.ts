@@ -8,6 +8,7 @@ import { DAY, addDays } from "@/lib/dates";
  *   Maand    | Kanaal     | Budget | Leads | Afspraken | Max kosten per afspraak
  *   2027-01  | Meta       | 30000  | 250   | 60        | 600
  *   2027-01  | Google Ads | 20000  | 70    | 20        | 900
+ *   2027-01  | Microsoft  | 1000   | 8     |           |
  *
  * Column order does not matter, headers are matched by name. Empty cells mean "no target".
  * A period that is not a whole month gets the share of its days (10 days of a 31-day month = 10/31).
@@ -16,7 +17,7 @@ const SHEET_ID = process.env.KOSTEN_SHEET_ID;
 const TAB = process.env.DOELEN_SHEET_TAB ?? "Doelen";
 const auth = serviceAccount(["https://www.googleapis.com/auth/spreadsheets.readonly"]);
 
-export type TargetChannel = "meta" | "googleAds";
+export type TargetChannel = "meta" | "googleAds" | "microsoft";
 
 export type Targets = {
     budget?: number;
@@ -54,6 +55,7 @@ function parseChannel(value: unknown): TargetChannel | null {
     const text = String(value ?? "").toLowerCase();
     if (text.includes("meta") || text.includes("facebook")) return "meta";
     if (text.includes("google")) return "googleAds";
+    if (text.includes("microsoft") || text.includes("bing")) return "microsoft";
     return null;
 }
 
@@ -141,14 +143,15 @@ export function targetsFor(rows: Row[], start: Date, end: Date, channel: TargetC
     return { targets: sums, missingMonths };
 }
 
-/** Both channels added up; the max cost per appointment of the total follows from budget ÷ appointments. */
-export function totalTargets(a: Targets, b: Targets): Targets {
-    const add = (x?: number, y?: number) => (x === undefined && y === undefined ? undefined : (x ?? 0) + (y ?? 0));
-    const budget = add(a.budget, b.budget);
-    const appointments = add(a.appointments, b.appointments);
+/** All channels added up; the max cost per appointment of the total follows from budget ÷ appointments. */
+export function totalTargets(...list: Targets[]): Targets {
+    const add = (key: "budget" | "leads" | "appointments") =>
+        list.some((t) => t[key] !== undefined) ? list.reduce((sum, t) => sum + (t[key] ?? 0), 0) : undefined;
+    const budget = add("budget");
+    const appointments = add("appointments");
     return {
         budget,
-        leads: add(a.leads, b.leads),
+        leads: add("leads"),
         appointments,
         maxCostPerAppointment: budget && appointments ? budget / appointments : undefined,
     };
