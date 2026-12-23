@@ -7,8 +7,8 @@ import type { LoadingLayout } from "@/components/ui/PageLoading";
  */
 export const LOADING = {
     /** Dag, Week, Maand, Flex (components/overview/Overzicht.tsx):
-     *  summary · Doelen & budget (Totaal, Meta, Google Ads, Microsoft) · Per kanaal (Meta, Google Ads, Microsoft, organisch, HubSpot) */
-    overview: { summary: true, sections: [{ columns: [4, 4, 4, 2] }, { columns: [4, 5, 3, 1, 4] }] },
+     *  summary · Doelen & budget (closed on load) · Per kanaal (Meta, Google Ads, Microsoft, organisch, HubSpot) */
+    overview: { summary: true, sections: [{ collapsed: true }, { columns: [4, 5, 3, 1, 4] }] },
 
     /** HubSpot: funnel of 5 large cards · Per bron (4 sources, 5 cards) · Afspraken & opvolging (3 columns) */
     hubspot: { funnel: { steps: 5, large: true }, sections: [{ columns: [5, 5, 3, 3] }, { columns: [3, 2, 3] }] },

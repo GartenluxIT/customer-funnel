@@ -21,10 +21,11 @@ export default function CountrySplit({
     mode = "share",
     format = "number",
 }: {
-    values: Record<string, number | undefined>;
+    values?: Record<string, number | undefined>;
     mode?: "share" | "value";
     format?: "number" | "currency";
 }) {
+    if (!values) return null;
     const rows = ORDER.filter((code) => (values[code] ?? 0) > 0).map((code) => ({ code, value: values[code]! }));
     if (rows.length === 0) return null;
 

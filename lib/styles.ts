@@ -4,7 +4,7 @@
  */
 
 /** Cards with figures, the period block and section headings. */
-export const CARD = "rounded-md border border-card-border bg-card shadow-sm shadow-black/10";
+export const CARD = "rounded-md border border-white/10 bg-white/[0.04] shadow-md shadow-black/20";
 
 /** A card, heading or section for which there is no data. */
 export const CARD_UNAVAILABLE = "rounded-md border border-dashed border-gray-500/50 bg-surface/40";
@@ -13,7 +13,7 @@ export const CARD_UNAVAILABLE = "rounded-md border border-dashed border-gray-500
 export const PANEL = "rounded-md border border-white/10 bg-black/10 shadow-md shadow-black/20";
 
 /** Hover effect for clickable or highlighted blocks. */
-export const HOVER = "transition-colors hover:border-white/25";
+export const HOVER = "transition-colors hover:border-white/20";
 
 /** Section titles: plain text with a thin line underneath, no box. */
 export const HEADING = "flex items-center gap-3 border-b border-white/10 pb-3";
@@ -22,12 +22,12 @@ export const HEADING = "flex items-center gap-3 border-b border-white/10 pb-3";
 export const NOTE = "flex items-start gap-2 text-xs text-gray-500";
 
 /** The headline cards at the top of a page: same card, a touch brighter so the eye lands there first. */
-export const CARD_HIGHLIGHT = "rounded-md border border-card-border bg-card-highlight shadow-sm shadow-black/10";
+export const CARD_HIGHLIGHT = "rounded-md border border-white/15 bg-white/[0.07] shadow-md shadow-black/20";
 
 /** Comparison badges: soft background, light text that stays readable on the dark navy. */
 export const BADGE = "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums";
-export const BADGE_GOOD = "bg-[var(--status-good)]/15 text-[var(--status-good)]";
-export const BADGE_BAD = "bg-[var(--status-bad)]/15 text-[var(--status-bad)]";
+export const BADGE_GOOD = "bg-[#34D399]/15 text-[#34D399]";
+export const BADGE_BAD = "bg-[#F87171]/15 text-[#F87171]";
 export const BADGE_NEUTRAL = "bg-white/10 text-gray-500";
 
 /* Typography: four sizes for the whole dashboard. Numbers always use tabular figures so columns line up. */
@@ -50,8 +50,8 @@ export const TEXT_META = "text-xs text-gray-500";
  */
 export const ICON_STYLE: "quiet" | "colour" = "quiet";
 /** Quiet icons: a dark disc with a light symbol, the same on every card. */
-export const ICON_QUIET_DISC = "#43577A";
-export const ICON_QUIET_SYMBOL = "#DCE4EE";
+export const ICON_QUIET_DISC = "#2E3B55";
+export const ICON_QUIET_SYMBOL = "#CBD5E1";
 /** Icons next to section titles. Off: the gold bar and the title are enough. */
 export const HEADING_ICONS = false;
 
@@ -63,10 +63,9 @@ export const HEADING_ICONS = false;
 export const SECTION_SPACING = "mt-[var(--section-gap)] mb-6";
 
 /* Status against a target. Always shown with an icon and a word, never colour alone. */
-/* The colours themselves are CSS variables (components/navigation/pdf-theme.css), so the PDF can use darker ones. */
-export const STATUS_GOOD = "var(--status-good)";
-export const STATUS_WARNING = "var(--status-warning)";
-export const STATUS_BAD = "var(--status-bad)";
+export const STATUS_GOOD = "#34D399";
+export const STATUS_WARNING = "#FBBF24";
+export const STATUS_BAD = "#F87171";
 
 /** Buttons in the tab bar (date picker, PDF): thin border that turns gold on hover. */
 export const HEADER_BUTTON = "rounded-md border border-white/15 transition-colors hover:border-[#E8B84A]";

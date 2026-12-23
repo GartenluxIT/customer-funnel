@@ -1,11 +1,13 @@
 import LoadingBar from "@/components/ui/LoadingBar";
+import { Chevron } from "@/components/ui/CollapsedSection"
 import { CARD, CARD_HIGHLIGHT, HEADING, SECTION_SPACING, TEXT_META } from "@/lib/styles";
 
 /**
  * A block of the page while it loads: a section title with columns of cards underneath.
  * `columns` = the number of cards in each column, e.g. [4, 5, 3, 1, 4] for the five channel columns.
+ * `collapsed` = a block that is closed when the page loads (CollapsedSection): only its title, with the arrow.
  */
-export type LoadingSection = { columns: number[] };
+export type LoadingSection = { columns: number[] } | { collapsed: true };
 
 /** What a page looks like, so its loading state has the same shape. The layouts per page are in loadingLayouts.ts. */
 export type LoadingLayout = {
@@ -42,8 +44,8 @@ function CardSkeleton({ large = false }: { large?: boolean }) {
     );
 }
 
-/** Same shape as a SectionHeading: gold bar, title and subtitle, thin line underneath. */
-function HeadingSkeleton() {
+/** Same shape as a SectionHeading: gold bar, title and subtitle, thin line underneath. With `chevron`: a closed block. */
+function HeadingSkeleton({ chevron = false }: { chevron?: boolean }) {
     return (
         <div className={`${SECTION_SPACING} ${HEADING}`}>
             <span className="h-5 w-1 shrink-0 rounded-full bg-[#E8B84A]/40" />
@@ -51,6 +53,7 @@ function HeadingSkeleton() {
                 <Block className="h-5 w-44" />
                 <Block className="h-3 w-64" />
             </div>
+            {chevron && <Chevron />}
         </div>
     );
 }
@@ -64,7 +67,9 @@ const GRID: Record<number, string> = {
     5: "md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5",
 };
 
-function SectionSkeleton({ columns }: LoadingSection) {
+function SectionSkeleton(section: LoadingSection) {
+    if ("collapsed" in section) return <HeadingSkeleton chevron />;
+    const { columns } = section;
     return (
         <>
             <HeadingSkeleton />
@@ -157,7 +162,7 @@ export default function PageLoading({
             {funnel && <FunnelSkeleton steps={funnel.steps} large={funnel.large} />}
 
             {blocks.map((s, i) => (
-                <SectionSkeleton key={i} columns={s.columns} />
+                <SectionSkeleton key={i} {...s} />
             ))}
         </main>
     );

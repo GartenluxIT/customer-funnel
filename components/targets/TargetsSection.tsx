@@ -4,6 +4,7 @@ import { getKerncijfers, type Kerncijfers } from "@/lib/kerncijfers";
 import { getTargetRows, targetsFor, totalTargets, type Targets } from "@/lib/targets";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
+import CollapsedSection, { Chevron } from "@/components/ui/CollapsedSection";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import TargetCard from "@/components/targets/TargetCard";
 import { GOOGLE_KLEUREN } from "@/components/icons/MetricIcon";
@@ -154,10 +155,19 @@ export default function TargetsSection({
 
     return (
         <section>
-            <SectionHeading title={mode === "monthToDate" ? "Doelen & budget deze maand" : "Doelen & budget"} subtitle={subtitle} />
-            <Suspense fallback={<Notice>Doelen en budget ophalen…</Notice>}>
-                <Content start={start} end={end} mode={mode} figures={figures} />
-            </Suspense>
+            <CollapsedSection
+                heading={
+                    <SectionHeading
+                        title={mode === "monthToDate" ? "Doelen & budget deze maand" : "Doelen & budget"}
+                        subtitle={subtitle}
+                        aside={<Chevron />}
+                    />
+                }
+            >
+                <Suspense fallback={<Notice>Doelen en budget ophalen…</Notice>}>
+                    <Content start={start} end={end} mode={mode} figures={figures} />
+                </Suspense>
+            </CollapsedSection>
         </section>
     );
 }

@@ -8,7 +8,6 @@ import { DAY, addDays } from "@/lib/dates";
  *   Maand    | Kanaal     | Budget | Leads | Afspraken | Max kosten per afspraak
  *   2027-01  | Meta       | 30000  | 250   | 60        | 600
  *   2027-01  | Google Ads | 20000  | 70    | 20        | 900
- *   2027-01  | Microsoft  | 1000   | 8     |           |
  *
  * Column order does not matter, headers are matched by name. Empty cells mean "no target".
  * A period that is not a whole month gets the share of its days (10 days of a 31-day month = 10/31).
@@ -54,8 +53,8 @@ function parseMonth(value: unknown): { year: number; month: number } | null {
 function parseChannel(value: unknown): TargetChannel | null {
     const text = String(value ?? "").toLowerCase();
     if (text.includes("meta") || text.includes("facebook")) return "meta";
-    if (text.includes("google")) return "googleAds";
     if (text.includes("microsoft") || text.includes("bing")) return "microsoft";
+    if (text.includes("google")) return "googleAds";
     return null;
 }
 
