@@ -60,7 +60,7 @@ export const HEADING_ICONS = false;
  * so the eye groups them: lots of room above a title, moderate room below it.
  */
 /** Space above and below a section title. */
-export const SECTION_SPACING = "mt-16 mb-6";
+export const SECTION_SPACING = "mt-[var(--section-gap)] mb-6";
 
 /* Status against a target. Always shown with an icon and a word, never colour alone. */
 /* The colours themselves are CSS variables (components/navigation/pdf-theme.css), so the PDF can use darker ones. */

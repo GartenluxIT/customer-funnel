@@ -1,6 +1,6 @@
 # Gartenlüx marketingdashboard
 
-Dit dashboard laat de klantreis zien: van advertentie naar lead, afspraak en offerte. Het haalt cijfers uit HubSpot, Meta Ads, Google Analytics 4, Google Ads en een Google Sheet met offline kosten.
+Dit dashboard laat de klantreis zien: van advertentie naar lead, afspraak en offerte. Het haalt cijfers uit HubSpot, Meta Ads, Google Analytics 4, Google Ads, Microsoft Advertising en een Google Sheet met offline kosten en doelen.
 
 Gebouwd met **Next.js 16** (App Router, Turbopack, `cacheComponents`), React 19, TypeScript en Tailwind CSS 4. Gehost op Vercel.
 
@@ -26,6 +26,10 @@ Zet de variabelen hieronder in `.env.local`. Doe dat ook in Vercel, bij **Settin
 | `GA_CLIENT_EMAIL` / `GA_PRIVATE_KEY` | Google service account voor GA4, Google Ads en Sheets. Zet de key **zonder** aanhalingstekens |
 | `GOOGLE_ADS_ACCOUNTS` | `klant-id:LAND`, bijv. `1522708641:DE,2367653393:NL` |
 | `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | Optioneel, bij gebruik van een MCC |
+| `MSADS_CLIENT_ID` / `MSADS_TENANT_ID` / `MSADS_CLIENT_SECRET` | Microsoft-app voor Microsoft Advertising (secret is optioneel) |
+| `MSADS_REFRESH_TOKEN` | Microsoft refresh token. Verloopt na ca. 90 dagen zonder gebruik |
+| `MSADS_DEVELOPER_TOKEN` / `MSADS_CUSTOMER_ID` | Developer token en klant-ID (`cid=` in de URL) |
+| `MSADS_ACCOUNTS` | `account-ID:LAND`, met het getal achter `aid=` in de URL, bijv. `123456789:DE` |
 | `KOSTEN_SHEET_ID` | Google Sheet met offline kosten en omzet |
 | `KOSTEN_SHEET_TAB` / `DOELEN_SHEET_TAB` | Tabbladen, standaard `Blad1` en `Doelen` |
 
@@ -62,6 +66,7 @@ Draai vóór elke push `npx tsc --noEmit`. Een typefout laat de build op Vercel 
 | Sales | `/sales` | Opvolgsnelheid, afspraak → offerte, afvalredenen, per land of per verkoper |
 | Analytics | `/analytics` | Websitecijfers uit GA4, per site en per land |
 | Google Ads | `/google-ads` | De funnel, per account, conversies, advertenties, campagnes |
+| Microsoft | `/microsoft` | De funnel, per account, advertenties, campagnes |
 | Meta | `/meta` | De funnel, per land, de best en slechtst presterende advertenties |
 | Datakwaliteit | `/data-quality` | Platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is |
 
@@ -85,6 +90,43 @@ lib/                 data ophalen en rekenen (één bestand per bron) + dates, f
 
 Code is Engels, alle tekst op het scherm is Nederlands.
 
+## Offline kosten en doelen bijhouden
+
+Beide staan in de Google Sheet van `KOSTEN_SHEET_ID`, elk op een eigen tabblad. Het dashboard leest de Sheet bij elke keer laden. Na een wijziging ververs je de pagina; een deploy is niet nodig. Losse bestanden in de Drive-map (Excel of CSV) leest het dashboard niet.
+
+### Offline kosten: tabblad `Blad1`
+
+Werk dit **één keer per maand** bij, zodra de facturen binnen zijn.
+
+1. Zoek het blok van het jaar, bijvoorbeeld de regel `Bron 2027`.
+2. Vul per kanaal het bedrag in de kolom van de maand in. Typ alleen een getal, zonder €.
+3. Vul de regel `Omzet 2027` in.
+
+Regels:
+- **Nieuw jaar:** kopieer het blok van het vorige jaar onder het laatste blok. Zet in de eerste regel `Bron 2027`, met daarnaast de 12 maandnamen. Maak de bedragen leeg.
+- **Nieuw kanaal:** voeg een regel toe in het blok. Het dashboard herkent het kanaal aan een woord in de naam, zoals "Zeitungen", "Radio" of "Mastreclame". Een onbekende naam komt onder **Overig (nieuw kanaal)** en wordt gemeld op de pagina Offline. Wil je het in een vaste categorie, voeg het woord dan toe in `lib/kostenParser.ts`.
+- **Meta, Google en Microsoft** mag je laten staan. Het dashboard haalt die kosten per dag uit de API's en telt deze regels niet dubbel.
+- **Regels die beginnen met** `Summe`, `Totale`, `Totaal` of `%` worden overgeslagen. Kolommen zoals "1e halfjaar" ook.
+- **Gebruik geen kostenregels per week of per dag.** Offline kosten bestaan alleen per hele maand. Een periode die geen hele maand is, toont daarom alleen online kosten.
+
+### Doelen: tabblad `Doelen`
+
+Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwartaal** de maanden in.
+
+| Maand | Kanaal | Budget | Leads | Afspraken | Max kosten per afspraak |
+|---|---|---|---|---|---|
+| 2027-01 | Meta | 30500 | 209 | 15 | 2000 |
+| 2027-01 | Google Ads | 30500 | 92 | 9 | 3100 |
+| 2027-01 | Microsoft | 700 | 5 | | |
+
+- **Per maand en per kanaal één regel.** Kanaal is `Meta`, `Google Ads` of `Microsoft`.
+- **Doel aanpassen:** overschrijf het getal in de cel.
+- **Maand toevoegen:** voeg drie regels toe met de nieuwe maand.
+- **Geen doel:** laat de cel leeg. Het kaartje toont dan "Geen doel ingevuld".
+- **Getallen zonder € en zonder punt voor duizendtallen.** Maakt Sheets van `2027-01` een datum, dan is dat geen probleem.
+- **Het dashboard rekent naar rato:** Flex over 10 dagen van een maand van 31 dagen gebruikt 10/31 van het maanddoel.
+- **De naam van het tabblad moet precies `Doelen` zijn**, zonder spatie erachter. Anders toont het dashboard *Tabblad "Doelen" niet gevonden*.
+
 ## Hoe er geteld wordt
 
 - **Lead (HubSpot):** contact aangemaakt in de periode, met lifecycle stage Lead of verder, of met een lead status. De funnel volgt de lead status: In contact → Appointment → Quote sent → Quote accepted.
@@ -93,8 +135,7 @@ Code is Engels, alle tekst op het scherm is Nederlands.
   - Google Ads: het land van het account
   - GA4: het land van de bezoeker
   - HubSpot: het land dat de lead invulde
-- **Offline kosten:** alleen per hele maand.
-- **Doelen:** tabblad `Doelen`, met de kolommen Maand, Kanaal, Budget, Leads, Afspraken en Max kosten per afspraak. Ze worden omgerekend naar het aantal dagen van de periode.
+- **Offline kosten en doelen:** zie [Offline kosten en doelen bijhouden](#offline-kosten-en-doelen-bijhouden).
 
 ## Bekende valkuilen
 
@@ -107,6 +148,5 @@ Code is Engels, alle tekst op het scherm is Nederlands.
 
 ## Nog niet gebouwd
 
-- Microsoft Advertising (wacht op goedkeuring van de beheerder)
 - ChatGPT Ads
 - Thinkwise: offertes, orders en omzet

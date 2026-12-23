@@ -29,6 +29,8 @@
   /* summary cards, a touch lighter */
   --card-border: #41546f;
 
+  --section-gap: 4rem;
+
   /* better / worse / attention; also used by the PDF theme (components/navigation/pdf-theme.css) */
   --status-good: #4ade80;
   --status-warning: #fbbf24;

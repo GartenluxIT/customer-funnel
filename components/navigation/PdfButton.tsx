@@ -10,8 +10,11 @@ const PAGE_H = 210;
 const MARGIN = 10;
 const HEADER_H = 12;
 const FOOTER_H = 8;
-/** Width in px the page is captured at, so every PDF looks like the desktop layout, whatever the screen. */
-const CAPTURE_WIDTH = 1600;
+/**
+ * Width in px the page is captured at, the same for every screen. 1280 px on 277 mm of paper makes
+ * 14 px text about 8.5 pt and 12 px text about 7.5 pt: readable on paper, with four cards in a row.
+ */
+const CAPTURE_WIDTH = 1280;
 
 /**
  * Downloads the current page as a PDF: the dashboard's layout, printed on white (light theme, see pdf-theme.css).
@@ -40,8 +43,12 @@ export default function PdfButton({ title }: { title: string }) {
             main.style.width = `${CAPTURE_WIDTH}px`;
             document.documentElement.classList.add("pdf-light");
             await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // let the browser repaint
+            // the period line is left out: the same text is in the header of every PDF page
+            const isPeriodLine = (el: Element) =>
+                el.hasAttribute("data-pdf-period") || (el.children.length === 1 && el.firstElementChild?.hasAttribute("data-pdf-period"));
             const blocks = Array.from(main.children).filter(
-                (el): el is HTMLElement => el instanceof HTMLElement && el.offsetHeight > 0 && !el.hasAttribute("data-pdf-skip")
+                (el): el is HTMLElement =>
+                    el instanceof HTMLElement && el.offsetHeight > 0 && !el.hasAttribute("data-pdf-skip") && !isPeriodLine(el)
             );
             const canvases: HTMLCanvasElement[] = [];
             try {
@@ -63,7 +70,7 @@ export default function PdfButton({ title }: { title: string }) {
 
             const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
             const contentW = PAGE_W - 2 * MARGIN;
-            const top = MARGIN + HEADER_H;
+            const top = MARGIN + HEADER_H + 3; // a little air between the gold line and the first block
             const bottom = PAGE_H - MARGIN - FOOTER_H;
             let y = top;
 
@@ -71,10 +78,10 @@ export default function PdfButton({ title }: { title: string }) {
                 if (!first) pdf.addPage();
                 pdf.setTextColor("#111827");
                 pdf.setFont("helvetica", "bold");
-                pdf.setFontSize(12);
+                pdf.setFontSize(13);
                 pdf.text(`Gartenlüx marketingdashboard · ${title}`, MARGIN, MARGIN + 5);
                 pdf.setFont("helvetica", "normal");
-                pdf.setFontSize(8);
+                pdf.setFontSize(9);
                 pdf.setTextColor("#6B7280");
                 pdf.text(period.replace(/[–—]/g, "-"), MARGIN, MARGIN + 9.5);
                 pdf.text(`Gemaakt op ${made}`, PAGE_W - MARGIN, MARGIN + 5, { align: "right" });
