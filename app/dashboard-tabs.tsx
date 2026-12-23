@@ -53,7 +53,7 @@ export default function DashboardTabs() {
 
         {/* rechts: de periode en de PDF-knop */}
         <div className="flex h-full shrink-0 items-center justify-end gap-4">
-          {pathname === "/day" && <span className="text-sm text-gray-400">Gisteren</span>}
+          {pathname === "/" && <span className="text-sm text-gray-400">Gisteren</span>}
           {pathname === "/week" && <span className="text-sm text-gray-400">Laatste 7 dagen t/m gisteren</span>}
           {pathname === "/month" && <span className="text-sm text-gray-400">Vorige maand</span>}
           {!VASTE_PERIODE.includes(pathname) && <PeriodPicker searchParams={searchParams} />}

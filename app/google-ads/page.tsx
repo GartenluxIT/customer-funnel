@@ -146,7 +146,7 @@ async function loadPeriod(start: Date, end: Date) {
 
 export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
     return (
-        <Suspense fallback={<PageLoading message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" summary cards={8} />}>
+        <Suspense fallback={<PageLoading message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" summary cards={8} columns={2} />}>
             <GoogleAdsContent searchParams={searchParams} />
         </Suspense>
     );
