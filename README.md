@@ -61,7 +61,7 @@ De tabbalk heeft twee regels en blijft bovenaan staan als je scrolt:
 
 | Onderdeel | Pagina | Route | Inhoud |
 |---|---|---|---|
-| Overzicht | – | `/` | Alle kanalen en kosten voor elke periode. Zonder periode in de URL: gisteren |
+| Overzicht | – | `/` | De klantreis (klik op een stap voor de details), lead → showroomafspraak per kanaal, land en instroomweek, snelheid van opvolgen, alle kanalen en kosten. Zonder periode in de URL: gisteren |
 | Kanalen | Meta | `/meta` | De funnel, per land, de best en slechtst presterende advertenties |
 | | Google Ads | `/google-ads` | De funnel, per account, conversies, advertenties, campagnes |
 | | Microsoft | `/microsoft` | De funnel, per account, advertenties, campagnes |
@@ -70,7 +70,7 @@ De tabbalk heeft twee regels en blijft bovenaan staan als je scrolt:
 | | Sales | `/sales` | Opvolgsnelheid, afspraak → offerte, afvalredenen, per land of per verkoper |
 | Kosten | – | `/offline` | Offline kosten uit de Sheet, per kanaal en per categorie |
 
-- **Statusknop:** gaat naar Datakwaliteit (`/data-quality`: platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is). De stip en het aantal meldingen gaan over hoe actueel Meta, Google Ads, Microsoft, GA4, HubSpot en het kostenoverzicht zijn. Als je met de muis over de knop gaat, zie je welke bron achterloopt. Wanneer een bron "achter" loopt, staat op één plek: `lib/status.ts`. Zowel de knop als de kaartjes op Datakwaliteit gebruiken die grenzen. De status wordt opgehaald via `/api/status` en 10 minuten bewaard.
+- **Statusknop:** gaat naar Datakwaliteit (`/data-quality`: platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is, en waar de HubSpot-leads vandaan komen). De stip en het aantal meldingen gaan over hoe actueel Meta, Google Ads, Microsoft, GA4, HubSpot en het kostenoverzicht zijn. Als je met de muis over de knop gaat, zie je welke bron achterloopt. Wanneer een bron "achter" loopt, staat op één plek: `lib/status.ts`. Zowel de knop als de kaartjes op Datakwaliteit gebruiken die grenzen. De status wordt opgehaald via `/api/status` en 10 minuten bewaard.
 - **PDF-knop:** de PDF komt op wit papier, in het lichte thema uit `components/navigation/pdf-theme.css`.
 
 De onderdelen en pagina's staan in `SECTIONS` in `app/dashboard-tabs.tsx`. Een pagina toevoegen, zoals ChatGPT Ads: voeg een regel toe aan het juiste onderdeel en maak de map in `app/`.
@@ -147,7 +147,11 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 
 ## Hoe er geteld wordt
 
-- **Lead (HubSpot):** contact aangemaakt in de periode, met lifecycle stage Lead of verder, of met een lead status. De funnel volgt de lead status: In contact → Appointment → Quote sent → Quote accepted.
+- **Lead (HubSpot):** contact aangemaakt in de periode, met lifecycle stage Lead of verder, of met een lead status. **Imports tellen nooit mee:** bij Gartenlüx zijn dat bestaande klanten uit Thinkwise, geen nieuwe aanvragen (`isImported` in `lib/hubspot-funnel.ts`). Datakwaliteit toont ze als aparte regel. De funnel volgt de lead status: In contact → Appointment → Quote sent → Quote accepted.
+- **Lead → showroomafspraak:** het aandeel van de leads uit de periode met lead status Appointment of verder. Per kanaal (de oorspronkelijke bron in HubSpot; Google Ads en Microsoft samen als "betaald zoeken") en per land. Code: `lib/appointments.ts`.
+- **De klantreis:** websitebezoeken (GA4, de sites die in het totaal meetellen) → leads → in contact → afspraak → offerte verstuurd → offerte geaccepteerd (HubSpot, lead status van nu). Showroombezoek en order zijn grijs tot de koppeling met Thinkwise er is. Elke stap linkt naar de pagina die hem verklaart, met dezelfde periode. Code: `lib/journey.ts`, `components/overview/JourneyFunnel.tsx`.
+- **Snelheid van opvolgen:** tijd van het binnenkomen van de lead tot de eerste opvolging: het eerste moment dat de lead status van New naar iets anders ging (uit de statusgeschiedenis van HubSpot), of een eerder vastgelegd gesprek of e-mail (`hs_sa_first_engagement_date`). In vijf groepen, met per groep het afspraakpercentage. Altijd gemeten over 12 weken leads die tot 14 dagen voor het einde van de periode binnenkwamen. De geschiedenis wordt per lead één keer opgehaald en in het geheugen van de server bewaard (`lib/lead-status-history.ts`).
+- **Per instroomweek:** dezelfde berekening per week waarin de leads binnenkwamen (maandag t/m zondag, Nederlandse tijd), voor de laatste 12 weken tot het einde van de periode. Weken van minder dan 14 dagen geleden zijn gearceerd en tellen niet mee in het gemiddelde.
 - **Land:**
   - Meta: het land waar de advertentie werd getoond
   - Google Ads: het land van het account
@@ -167,4 +171,4 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 ## Nog niet gebouwd
 
 - ChatGPT Ads
-- Thinkwise: offertes, orders en omzet
+- Thinkwise: showroombezoeken, offertes, orders en omzet (vult de grijze stappen Showroombezoek en Order in de klantreis)

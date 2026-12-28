@@ -8,6 +8,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import Flag from "@/components/ui/Flag";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import DataQualitySection, { Gap } from "@/components/quality/DataQualitySection";
+import LeadSourcesSection from "@/components/quality/LeadSourcesSection";
 import { CARD, TEXT_META } from "@/lib/styles";
 import { LOADING } from "@/components/ui/loadingLayouts";
 
@@ -93,7 +94,10 @@ async function DataQualityContent({ searchParams }: { searchParams: Promise<Peri
                 </div>
             </section>
 
-            {/* 3. how each source counts */}
+            {/* 3. where the HubSpot leads come from, in detail */}
+            <LeadSourcesSection start={start} end={end} />
+
+            {/* 4. how each source counts */}
             <section>
                 <SectionHeading title="Zo tellen de bronnen" subtitle="Waarom Meta, Google Ads, Microsoft, GA4 en HubSpot nooit precies hetzelfde aantal leads geven" />
                 <div className={`overflow-x-auto ${CARD}`}>

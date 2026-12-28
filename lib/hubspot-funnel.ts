@@ -29,6 +29,14 @@ const CONTACT_PROPERTIES = [
     SHOWROOM_PLAN,
     FIRST_ENGAGEMENT,
     "hubspot_owner_id",
+    // how the contact was created: "IMPORT" means an existing customer from Thinkwise, not a lead (see isImported)
+    "hs_object_source",
+    // for "Waar komen de leads vandaan?" on Datakwaliteit: the details of the source
+    "hs_analytics_source_data_1",
+    "hs_analytics_source_data_2",
+    "hs_object_source_label",
+    "hs_object_source_detail_1",
+    "first_conversion_event_name",
 ];
 
 export type Contact = { id: string; properties: Record<string, string | null | undefined> };
@@ -89,8 +97,21 @@ function rangeMs(startDate: string, endDate: string) {
     return { from: start, to: end };
 }
 
-/** All leads created in the period, also those that moved on to a later lifecycle stage. */
+/**
+ * Contacts put into HubSpot with a file import. At Gartenlüx these are existing customers from Thinkwise,
+ * not new inquiries, so they never count as a lead. Datakwaliteit still shows them, as a row of their own.
+ */
+export function isImported(c: Contact) {
+    return c.properties.hs_object_source === "IMPORT";
+}
+
+/** All leads created in the period, also those that moved on to a later lifecycle stage. Imports do not count (see isImported). */
 export const getFunnelContacts = cache(async (startDate: string, endDate: string): Promise<Contact[]> => {
+    return (await getFunnelContactsWithImports(startDate, endDate)).filter((c) => !isImported(c));
+});
+
+/** The same contacts including the imports: only for Datakwaliteit, to show what is left out. */
+export const getFunnelContactsWithImports = cache(async (startDate: string, endDate: string): Promise<Contact[]> => {
     const { from, to } = rangeMs(startDate, endDate);
     return searchRange(
         "leads",
@@ -105,11 +126,15 @@ export const getFunnelContacts = cache(async (startDate: string, endDate: string
     );
 });
 
-/** Contacts with an appointment date inside the period, whenever they became a lead. */
+/** Contacts with an appointment date inside the period, whenever they became a lead. Imports do not count. */
 export const getAppointments = cache(async (startDate: string, endDate: string): Promise<Contact[]> => {
     const { from, to } = rangeMs(startDate, endDate);
-    return searchRange("afspraken", APPOINTMENT_DATE, from, to, [[]], [APPOINTMENT_DATE, APPOINTMENT_TYPE]);
+    const contacts = await searchRange("afspraken", APPOINTMENT_DATE, from, to, [[]], [APPOINTMENT_DATE, APPOINTMENT_TYPE, "hs_object_source"]);
+    return contacts.filter((c) => !isImported(c));
 });
+
+/** Search filter with the same meaning as isImported, for counts that HubSpot makes itself (no contacts fetched). */
+const NOT_IMPORTED: Filter = { propertyName: "hs_object_source", operator: "NEQ", value: "IMPORT" };
 
 /** value → label of a dropdown property (lead status, Termintyp…). Empty if the property does not exist. */
 export const getPropertyOptions = cache(async (name: string): Promise<Record<string, string>> => {
@@ -126,10 +151,13 @@ export const getPropertyOptions = cache(async (name: string): Promise<Record<str
 export async function getStagesReached(startDate: string, endDate: string, stages: { value: string; label: string }[]) {
     const totals = await Promise.all(
         stages.map(async (stage) => {
-            const filters = createdateFilters(startDate, endDate).map((f) => ({
-                ...f,
-                propertyName: `hs_v2_date_entered_${stage.value}`,
-            }));
+            const filters = [
+                ...createdateFilters(startDate, endDate).map((f) => ({
+                    ...f,
+                    propertyName: `hs_v2_date_entered_${stage.value}`,
+                })),
+                NOT_IMPORTED, // an import of existing customers would otherwise count as customers "reached" on the import day
+            ];
             const data = await searchContacts({ filterGroups: [{ filters }], limit: 1 });
             return { ...stage, total: (data.total as number) ?? 0 };
         })
@@ -308,8 +336,8 @@ export async function getHubspotFigures(startDate: string, endDate: string): Pro
 export async function getLatestLeadDate(): Promise<Date | null> {
     const data = await searchContacts({
         filterGroups: [
-            { filters: [{ propertyName: "lifecyclestage", operator: "IN", values: LEAD_STAGES }] },
-            { filters: [{ propertyName: "hs_lead_status", operator: "HAS_PROPERTY" }] },
+            { filters: [{ propertyName: "lifecyclestage", operator: "IN", values: LEAD_STAGES }, NOT_IMPORTED] },
+            { filters: [{ propertyName: "hs_lead_status", operator: "HAS_PROPERTY" }, NOT_IMPORTED] },
         ],
         sorts: [{ propertyName: "createdate", direction: "DESCENDING" }],
         properties: ["createdate"],

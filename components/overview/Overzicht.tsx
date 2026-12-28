@@ -15,6 +15,8 @@ import ChannelColumn from "@/components/overview/ChannelColumn";
 import TargetsSection from "@/components/targets/TargetsSection";
 import CountrySwitch from "@/components/overview/CountrySwitch";
 import CountrySplit from "@/components/overview/CountrySplit";
+import AppointmentSection from "@/components/overview/AppointmentSection";
+import JourneyFunnel from "@/components/overview/JourneyFunnel";
 import Flag from "@/components/ui/Flag";
 
 // colour per channel; the symbol says what the card measures
@@ -201,6 +203,8 @@ export default async function Overzicht({
         <main className="dashboard-page">
             <PeriodCard period={{ start, end }} comparisons={comparisons} />
             <SummaryRow start={start} end={end} current={current} previous={previous} comparisons={comparisons} />
+            <JourneyFunnel start={start} end={end} comparisons={comparisons} />
+            <AppointmentSection start={start} end={end} comparisons={comparisons} />
             <TargetsSection start={start} end={end} mode={targets} figures={current} />
 
             <CountrySwitch
