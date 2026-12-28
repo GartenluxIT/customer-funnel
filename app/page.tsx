@@ -2,34 +2,36 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
 import PageLoading from "@/components/ui/PageLoading";
-import { addDays, todayUTC, type ComparisonPeriod } from "@/lib/dates";
+import { overviewComparisons, periodDays, resolvePeriods, todayUTC, type PeriodParams } from "@/lib/dates";
 import { LOADING } from "@/components/ui/loadingLayouts";
 
 /**
- * Same weekday a year earlier: 52 weeks back (364 days).
- * A Tuesday is compared with a Tuesday; the same date could fall on a Sunday, when there are far fewer leads.
- * Prefer the same date? Use: new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate()))
+ * Overzicht: one page for every period, chosen with the date button in the tab bar (formerly Dag, Week, Maand, Flex).
+ * Without a period in the URL it shows yesterday, like the former Dag page.
+ * Gisteren, Laatste 7 dagen and Vorige maand keep their two comparisons (see standardComparisons in lib/dates.ts).
  */
-const sameWeekdayLastYear = (d: Date) => addDays(d, -364);
-
-const day = (d: Date) => ({ start: d, end: d });
-
-export default function DayPage() {
+export default function OverviewPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.overview} message="Gegevens van gisteren ophalen…" />}>
-      <DayContent />
+    <Suspense fallback={<PageLoading {...LOADING.overview} message="Overzicht ophalen…" />}>
+      <OverviewContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function DayContent() {
+async function OverviewContent({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   await connection();
-  const yesterday = addDays(todayUTC(), -1);
+  const now = new Date();
+  const period = resolvePeriods(await searchParams, now, "yesterday");
+  const comparisons = overviewComparisons(period, todayUTC(now));
 
-  const comparisons: ComparisonPeriod[] = [
-    { ...day(addDays(yesterday, -1)), label: "vs eergisteren" },
-    { ...day(sameWeekdayLastYear(yesterday)), label: "vs vorig jaar" },
-  ];
-
-  return <Overzicht start={yesterday} end={yesterday} comparisons={comparisons} targets="monthToDate" />;
+  return (
+    <Overzicht
+      start={period.start}
+      end={period.end}
+      comparisons={comparisons}
+      // one day says little against a monthly target: judge the month so far (as the former Dag page did)
+      targets={periodDays(period.start, period.end) === 1 ? "monthToDate" : "period"}
+      showCostExplanation
+    />
+  );
 }

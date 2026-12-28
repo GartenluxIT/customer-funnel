@@ -9,7 +9,10 @@ function durationText(p: Period) {
     return `${n} ${n === 1 ? "dag" : "dagen"}`;
 }
 
-/** The period of the page as a compact line of text, no box. */
+/**
+ * The period of the page as a line of text. Hidden on screen: the date button in the tab bar already shows it.
+ * It stays in the page for the PDF, which puts this text in its header (PdfButton reads [data-pdf-period]).
+ */
 export default function PeriodCard({
     period,
     compare,
@@ -21,7 +24,7 @@ export default function PeriodCard({
     comparisons?: ComparisonPeriod[];
 }) {
     return (
-        <div data-pdf-period className="col-span-full flex w-full basis-full flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+        <div data-pdf-period hidden className="col-span-full flex w-full basis-full flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
             <p className="whitespace-nowrap">
                 <span className="font-semibold text-gray-900">
                     {toNL(period.start)} – {toNL(period.end)}

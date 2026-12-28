@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Kerncijfers } from "@/lib/kerncijfers";
 import { getFreshness, type Freshness } from "@/lib/freshness";
-import { DAY, addDays, todayUTC, toNL } from "@/lib/dates";
+import { toNL } from "@/lib/dates";
 import { formatNumber, formatShare } from "@/lib/format";
 import { maandLabel } from "@/lib/marketingkosten";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -9,6 +9,7 @@ import Notice from "@/components/ui/Notice";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import QualityCard from "@/components/quality/QualityCard";
 import type { StatusLevel } from "@/components/ui/StatusLabel";
+import { judgeCosts, judgeDay, judgeHubspot } from "@/lib/status";
 
 // ---------- 1. do the leads arrive in HubSpot? ----------
 
@@ -55,19 +56,18 @@ export function Missing({ label, count, total, fix }: { label: string; count: nu
 }
 
 // ---------- 3. is everything up to date? ----------
+// The limits (when a source is "behind") live in lib/status.ts, shared with the status button in the tab bar.
 
 function dayCard(label: string, f: Freshness, note?: string) {
     if (f.kind !== "day") return null;
     if (f.error) return <QualityCard label={label} value="Niet bereikbaar" level="bad" status="Fout bij ophalen" detail={f.error.slice(0, 140)} />;
-    const yesterday = addDays(todayUTC(), -1);
-    const behind = f.latest ? Math.round((yesterday.getTime() - f.latest.getTime()) / DAY) : null;
-    const level: StatusLevel = behind === 0 ? "good" : behind === 1 ? "warning" : "bad";
+    const j = judgeDay(f);
     return (
         <QualityCard
             label={label}
             value={f.latest ? `t/m ${toNL(f.latest)}` : "Geen data, 3 dagen"}
-            level={level}
-            status={behind === 0 ? "Bijgewerkt t/m gisteren" : behind === 1 ? "Eén dag achter" : "Loopt achter"}
+            level={j.level}
+            status={j.status}
             detail={note}
         />
     );
@@ -79,8 +79,7 @@ export async function FreshnessCards() {
     const h = f.hubspot;
     let hubspotCard: React.ReactNode = null;
     if (h.kind === "moment") {
-        const hours = h.latest ? (Date.now() - h.latest.getTime()) / 3_600_000 : Infinity;
-        const level: StatusLevel = hours <= 24 ? "good" : hours <= 72 ? "warning" : "bad";
+        const j = judgeHubspot(h);
         const time = h.latest?.toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", dateStyle: "short", timeStyle: "short" });
         hubspotCard = h.error ? (
             <QualityCard label="HubSpot" value="Niet bereikbaar" level="bad" status="Fout bij ophalen" detail={h.error.slice(0, 140)} />
@@ -88,9 +87,9 @@ export async function FreshnessCards() {
             <QualityCard
                 label="HubSpot · nieuwste lead"
                 value={time ?? "Geen leads"}
-                level={level}
-                status={hours <= 24 ? "Leads komen binnen" : hours <= 72 ? "Rustig (weekend?)" : "Al dagen geen lead"}
-                detail={level === "bad" ? "Controleer de formulieren en de koppelingen met Meta en de website." : undefined}
+                level={j.level}
+                status={j.status}
+                detail={j.level === "bad" ? "Controleer de formulieren en de koppelingen met Meta en de website." : undefined}
             />
         );
     }
@@ -98,19 +97,15 @@ export async function FreshnessCards() {
     const c = f.costs;
     let costsCard: React.ReactNode = null;
     if (c.kind === "month") {
-        const now = todayUTC();
-        const lastFull = { jaar: now.getUTCFullYear(), maand: now.getUTCMonth() }; // previous month (maand 0 = dec. vorig jaar)
-        if (lastFull.maand === 0) Object.assign(lastFull, { jaar: lastFull.jaar - 1, maand: 12 });
-        const behind = c.month ? (lastFull.jaar - c.month.jaar) * 12 + (lastFull.maand - c.month.maand) : 99;
-        const level: StatusLevel = behind <= 0 ? "good" : behind === 1 ? "warning" : "bad";
+        const j = judgeCosts(c);
         costsCard = c.error ? (
             <QualityCard label="Kostenoverzicht (Sheet)" value="Niet bereikbaar" level="bad" status="Fout bij ophalen" detail={c.error.slice(0, 140)} />
         ) : (
             <QualityCard
                 label="Kostenoverzicht (Sheet)"
                 value={c.month ? `t/m ${maandLabel(c.month)}` : "Leeg"}
-                level={level}
-                status={behind <= 0 ? "Vorige maand ingevuld" : `${behind} ${behind === 1 ? "maand" : "maanden"} achter`}
+                level={j.level}
+                status={j.status}
                 detail={c.updated ? `Stand volgens de titel: ${toNL(new Date(`${c.updated}T00:00:00Z`))}` : undefined}
             />
         );
@@ -120,6 +115,7 @@ export async function FreshnessCards() {
         <>
             {dayCard("Meta", f.meta)}
             {dayCard("Google Ads", f.googleAds)}
+            {dayCard("Microsoft Advertising", f.microsoft)}
             {dayCard("Google Analytics", f.ga4, "GA4 verwerkt tot 48 uur na; cijfers van gisteren kunnen nog iets stijgen.")}
             {hubspotCard}
             {costsCard}
@@ -142,7 +138,13 @@ export default function DataQualitySection({ current }: { current: Kerncijfers }
             <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
                 <ChannelColumn name="Komen de leads aan?" description="platform → HubSpot, deze periode">
                     <Gap label="Meta → HubSpot (betaalde social)" platform={current.metaLeads} platformName="Meta" hubspot={ch.meta} />
-                    <Gap label="Google Ads (GA4) → HubSpot (betaald zoeken)" platform={current.googleAdsLeads} platformName="Google Ads" hubspot={ch.googleAds} />
+                    {/* HubSpot does not tell Google from Bing: both are "betaald zoeken", so both channels are compared together */}
+                    <Gap
+                        label="Google Ads + Microsoft (GA4) → HubSpot (betaald zoeken)"
+                        platform={current.googleAdsLeads + current.microsoftLeads}
+                        platformName="Google Ads en Microsoft"
+                        hubspot={ch.googleAds}
+                    />
                     <Gap label="Google organisch (GA4) → HubSpot" platform={current.googleOrganischLeads} platformName="Google organisch" hubspot={ch.organic} />
                 </ChannelColumn>
 

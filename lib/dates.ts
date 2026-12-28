@@ -101,6 +101,63 @@ export function defaultPeriod(now = new Date()): Period {
     return { start, end };
 }
 
+/* ---------- short notation and stepping (date button) ---------- */
+
+const MONTHS_SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+
+/**
+ * Short Dutch notation for buttons: "27 dec 2026", "1 – 28 dec 2026", "28 nov – 4 dec 2026",
+ * "29 dec 2025 – 4 jan 2026". `withYear = false` leaves the year out when the period does not cross a year.
+ */
+export function formatRange(start: Date, end: Date, withYear = true) {
+    const day = (d: Date) => `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;
+    const year = withYear ? ` ${end.getUTCFullYear()}` : "";
+    if (start.getTime() === end.getTime()) return `${day(end)}${year}`;
+    if (start.getUTCFullYear() !== end.getUTCFullYear()) {
+        return `${day(start)} ${start.getUTCFullYear()} – ${day(end)} ${end.getUTCFullYear()}`;
+    }
+    if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()} – ${day(end)}${year}`;
+    return `${day(start)} – ${day(end)}${year}`;
+}
+
+/** Number of days in a period, both ends included. */
+export function periodDays(start: Date, end: Date) {
+    return Math.round((end.getTime() - start.getTime()) / DAY) + 1;
+}
+
+/**
+ * The period before (-1) or after (1) this one, for the arrows next to the date button.
+ * Whole months, and a month or year so far (starts on the 1st and runs to yesterday or today), step by whole months:
+ * from "Deze maand" one step back is the whole previous month, from "Vorige maand" one step forward is this month so far.
+ * Any other period steps by its own length. Never runs past today or before EARLIEST_DATE.
+ * Returns null when there is nothing to step to (the arrow is then disabled).
+ */
+export function shiftPeriod(start: Date, end: Date, direction: -1 | 1, today = todayUTC()): Period | null {
+    if (direction === 1 && end >= addDays(today, -1)) return null;
+
+    const lastDayOfEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+    const wholeMonths = start.getUTCDate() === 1 && end.getUTCDate() === lastDayOfEnd;
+    const soFar = start.getUTCDate() === 1 && end >= addDays(today, -1);
+
+    let s: Date;
+    let e: Date;
+    if (wholeMonths || soFar) {
+        const months =
+            (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1;
+        s = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + direction * months, 1));
+        e = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + months, 0));
+    } else {
+        const n = periodDays(start, end);
+        s = addDays(start, direction * n);
+        e = addDays(end, direction * n);
+    }
+
+    if (e > today) e = today;
+    if (s > today || e < EARLIEST_DATE) return null;
+    if (s < EARLIEST_DATE) s = EARLIEST_DATE;
+    return { start: s, end: e };
+}
+
 /* ---------- vergelijkingsperiode ---------- */
 
 export type CompareMode = "previous" | "year" | "custom" | "off";
@@ -111,9 +168,25 @@ export const COMPARE_LABELS: Record<Exclude<CompareMode, "off">, string> = {
     custom: "Aangepaste periode",
 };
 
-export function previousPeriod(start: Date, end: Date): Period {
+export function previousPeriod(start: Date, end: Date, today = todayUTC()): Period {
     const lastDayOfEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
     const wholeMonths = start.getUTCDate() === 1 && end.getUTCDate() === lastDayOfEnd;
+
+    // the month so far ("Deze maand"): the same days of the previous month, 1–28 dec → 1–28 nov.
+    // Only for a period that runs to today, so a custom 1–7 dec still compares with the 7 days before it.
+    const monthSoFar =
+        start.getUTCDate() === 1 &&
+        start.getUTCFullYear() === end.getUTCFullYear() &&
+        start.getUTCMonth() === end.getUTCMonth() &&
+        end.getUTCDate() > 1 &&
+        end.getTime() === today.getTime();
+    if (monthSoFar && !wholeMonths) {
+        const lastDayOfPrevious = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 0)).getUTCDate();
+        return {
+            start: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, 1)),
+            end: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, Math.min(end.getUTCDate(), lastDayOfPrevious))),
+        };
+    }
 
     if (wholeMonths) {
         // same number of calendar months directly before: nov → okt, q3 → q2
@@ -135,8 +208,8 @@ function minusYear(d: Date) {
 }
 
 /** Berekent de vergelijkingsperiode voor "previous" en "year". */
-export function comparePeriod(start: Date, end: Date, mode: CompareMode): Period | null {
-    if (mode === "previous") return previousPeriod(start, end);
+export function comparePeriod(start: Date, end: Date, mode: CompareMode, today = todayUTC()): Period | null {
+    if (mode === "previous") return previousPeriod(start, end, today);
     if (mode === "year") return { start: minusYear(start), end: minusYear(end) };
     return null;
 }
@@ -152,9 +225,14 @@ export type PeriodParams = {
     compareEnd?: string | string[];
 };
 
-export function resolvePeriods(params: PeriodParams, now = new Date()) {
+/**
+ * `fallbackPreset`: the period when the URL names none (no preset, no dates). The Overzicht page uses "yesterday";
+ * without it the default is the previous month.
+ */
+export function resolvePeriods(params: PeriodParams, now = new Date(), fallbackPreset?: PresetKey) {
     const presetParam = first(params.preset);
-    const preset = isPreset(presetParam) ? presetParam : null;
+    const noPeriodInUrl = !presetParam && !first(params.startDate) && !first(params.endDate);
+    const preset = isPreset(presetParam) ? presetParam : noPeriodInUrl && fallbackPreset ? fallbackPreset : null;
 
     let start: Date;
     let end: Date;
@@ -175,7 +253,7 @@ export function resolvePeriods(params: PeriodParams, now = new Date()) {
 
     let compare: Period | null = null;
     if (compareMode === "custom") {
-        const fb = previousPeriod(start, end);
+        const fb = previousPeriod(start, end, todayUTC(now));
         let cs = parseDate(params.compareStart, fb.start);
         let ce = parseDate(params.compareEnd, fb.end);
         if (cs < EARLIEST_DATE) cs = EARLIEST_DATE;
@@ -183,7 +261,7 @@ export function resolvePeriods(params: PeriodParams, now = new Date()) {
         if (cs > ce) [cs, ce] = [ce, cs];
         compare = { start: cs, end: ce };
     } else {
-        compare = comparePeriod(start, end, compareMode);
+        compare = comparePeriod(start, end, compareMode, todayUTC(now));
     }
 
     // "Compleet" heeft geen zinvolle vorige periode
@@ -192,6 +270,80 @@ export function resolvePeriods(params: PeriodParams, now = new Date()) {
     }
 
     return { start, end, preset, compareMode, compare };
+}
+
+/* ---------- comparisons on the Overzicht page ---------- */
+
+const shortMonthYear = new Intl.DateTimeFormat("nl-NL", { month: "short", year: "2-digit", timeZone: "UTC" });
+
+/** Same day n months earlier; clamps to the last day of a shorter month (31 mrt → 28 feb). */
+function sameDayMonthsBack(date: Date, months: number) {
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth() + months;
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay)));
+}
+
+/**
+ * The two comparisons the former Dag, Week and Maand pages had, for the same three periods on Overzicht:
+ * - Gisteren: the day before, and the same weekday a year earlier (364 days, so a Tuesday is compared with a Tuesday)
+ * - Laatste 7 dagen: the same 7 days a month earlier, and a year earlier
+ * - Vorige maand: the month before, and the same month a year earlier ("vs okt 26", "vs nov 25")
+ * Other periods return null: they get the comparison chosen with the comparison button.
+ */
+export function standardComparisons(preset: PresetKey | null, today = todayUTC()): ComparisonPeriod[] | null {
+    const yesterday = addDays(today, -1);
+    if (preset === "yesterday") {
+        const day = (d: Date) => ({ start: d, end: d });
+        return [
+            { ...day(addDays(yesterday, -1)), label: "vs eergisteren" },
+            { ...day(addDays(yesterday, -364)), label: "vs vorig jaar" },
+        ];
+    }
+    if (preset === "last7") {
+        const week = (end: Date) => ({ start: addDays(end, -6), end });
+        return [
+            { ...week(sameDayMonthsBack(yesterday, -1)), label: "vs vorige maand" },
+            { ...week(sameDayMonthsBack(yesterday, -12)), label: "vs vorig jaar" },
+        ];
+    }
+    if (preset === "lastMonth") {
+        const month = (year: number, index: number) => ({
+            start: new Date(Date.UTC(year, index, 1)),
+            end: new Date(Date.UTC(year, index + 1, 0)),
+        });
+        const label = (start: Date) => `vs ${shortMonthYear.format(start).replace(".", "")}`;
+        const y = today.getUTCFullYear();
+        const m = today.getUTCMonth();
+        const before = month(y, m - 2);
+        const lastYear = month(y - 1, m - 1);
+        return [
+            { ...before, label: label(before.start) },
+            { ...lastYear, label: label(lastYear.start) },
+        ];
+    }
+    return null;
+}
+
+/** How a single comparison reads on the cards. */
+const CARD_COMPARE_LABELS: Record<Exclude<CompareMode, "off">, string> = {
+    previous: "vs vorige periode",
+    year: "vs vorig jaar",
+    custom: "vs vergelijkingsperiode",
+};
+
+/**
+ * The comparisons for the Overzicht page: the two standard ones for Gisteren, Laatste 7 dagen and Vorige maand
+ * (as long as the comparison button is on its default), otherwise the one chosen with the comparison button.
+ */
+export function overviewComparisons(
+    period: { preset: PresetKey | null; compareMode: CompareMode; compare: Period | null },
+    today = todayUTC(),
+): ComparisonPeriod[] {
+    const standard = period.compareMode === "previous" ? standardComparisons(period.preset, today) : null;
+    if (standard) return standard;
+    if (!period.compare || period.compareMode === "off") return [];
+    return [{ ...period.compare, label: CARD_COMPARE_LABELS[period.compareMode] }];
 }
 
 /** Schuift de startdatum op naar `min`. Geeft null als de hele periode vóór `min` ligt. */

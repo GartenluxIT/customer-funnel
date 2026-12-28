@@ -55,30 +55,48 @@ Draai vóór elke push `npx tsc --noEmit`. Een typefout laat de build op Vercel 
 
 ## Pagina's
 
-| Tab | Route | Inhoud |
-|---|---|---|
-| Dag | `/` | Gisteren, vergeleken met eergisteren en dezelfde weekdag vorig jaar. Doelen over de maand tot nu toe |
-| Week | `/week` | De laatste 7 dagen t/m gisteren, vergeleken met een maand en een jaar eerder |
-| Maand | `/month` | Vorige maand, vergeleken met de maand ervoor en dezelfde maand vorig jaar |
-| Flex | `/flex` | Vrije periode via de datumkiezer |
-| Offline | `/offline` | Kosten uit de Sheet, per kanaal en per categorie |
-| HubSpot | `/hubspot` | De funnel van lead tot offerte, per bron, afspraken, per land |
-| Sales | `/sales` | Opvolgsnelheid, afspraak → offerte, afvalredenen, per land of per verkoper |
-| Analytics | `/analytics` | Websitecijfers uit GA4, per site en per land |
-| Google Ads | `/google-ads` | De funnel, per account, conversies, advertenties, campagnes |
-| Microsoft | `/microsoft` | De funnel, per account, advertenties, campagnes |
-| Meta | `/meta` | De funnel, per land, de best en slechtst presterende advertenties |
-| Datakwaliteit | `/data-quality` | Platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is |
+De tabbalk heeft twee regels en blijft bovenaan staan als je scrolt:
+- **Regel 1, waar ben ik:** vijf onderdelen in de volgorde van de klantreis. Rechts de statusknop en de PDF-knop.
+- **Regel 2, wat bekijk ik:** links de pagina's van het onderdeel (als het er meer dan één heeft), rechts de periode en de vergelijking.
 
-Dag, Week, Maand en Flex gebruiken allemaal `components/overview/Overzicht.tsx`. Elke pagina heeft een PDF-knop: de PDF komt op wit papier, in het lichte thema uit `components/navigation/pdf-theme.css`.
+| Onderdeel | Pagina | Route | Inhoud |
+|---|---|---|---|
+| Overzicht | – | `/` | Alle kanalen en kosten voor elke periode. Zonder periode in de URL: gisteren |
+| Kanalen | Meta | `/meta` | De funnel, per land, de best en slechtst presterende advertenties |
+| | Google Ads | `/google-ads` | De funnel, per account, conversies, advertenties, campagnes |
+| | Microsoft | `/microsoft` | De funnel, per account, advertenties, campagnes |
+| Website | – | `/analytics` | Websitecijfers uit GA4, per site en per land |
+| Leads & sales | HubSpot | `/hubspot` | De funnel van lead tot offerte, per bron, afspraken, per land |
+| | Sales | `/sales` | Opvolgsnelheid, afspraak → offerte, afvalredenen, per land of per verkoper |
+| Kosten | – | `/offline` | Offline kosten uit de Sheet, per kanaal en per categorie |
+
+- **Statusknop:** gaat naar Datakwaliteit (`/data-quality`: platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is). De stip en het aantal meldingen gaan over hoe actueel Meta, Google Ads, Microsoft, GA4, HubSpot en het kostenoverzicht zijn. Als je met de muis over de knop gaat, zie je welke bron achterloopt. Wanneer een bron "achter" loopt, staat op één plek: `lib/status.ts`. Zowel de knop als de kaartjes op Datakwaliteit gebruiken die grenzen. De status wordt opgehaald via `/api/status` en 10 minuten bewaard.
+- **PDF-knop:** de PDF komt op wit papier, in het lichte thema uit `components/navigation/pdf-theme.css`.
+
+De onderdelen en pagina's staan in `SECTIONS` in `app/dashboard-tabs.tsx`. Een pagina toevoegen, zoals ChatGPT Ads: voeg een regel toe aan het juiste onderdeel en maak de map in `app/`.
+
+### Periode en vergelijking
+
+- **Datumknop:** kies een vaste periode (Gisteren, Laatste 7 dagen, Deze maand, Vorige maand …) of een eigen periode in de kalender. De periode staat in de URL, dus een gedeelde link toont hetzelfde. De periode blijft staan als je van pagina wisselt.
+- **Pijltjes ‹ ›:** een periode terug of vooruit. Hele maanden en "deze maand" stappen per maand, andere periodes met hun eigen lengte.
+- **Vergelijkingsknop:** vorige periode, zelfde periode vorig jaar, een eigen periode of geen. "Deze maand" wordt vergeleken met dezelfde dagen van vorige maand.
+- **Standaardvergelijkingen op Overzicht:** drie periodes krijgen daar twee vergelijkingen:
+  - Gisteren: eergisteren en dezelfde weekdag vorig jaar
+  - Laatste 7 dagen: een maand en een jaar eerder
+  - Vorige maand: de maand ervoor en dezelfde maand vorig jaar
+
+  Dit staat in `standardComparisons` in `lib/dates.ts`.
+- **Doelen bij één dag:** het dashboard beoordeelt dan de maand tot nu.
+- **Oude adressen:** `/week`, `/month` en `/flex` sturen door naar Overzicht met dezelfde periode, via `redirects()` in `next.config.ts`.
 
 ## Mappen
 
 ```
 app/                 pagina's, tabbalk (dashboard-tabs.tsx), api/ad-image (afbeeldingen-proxy)
 components/ui/       bouwstenen: KpiCard, SectionHeading, Notice, PeriodCard …
-components/overview/ overzichtspagina, kanaalkolommen, landenkeuze
-components/…         per onderwerp: costs, targets, quality, hubspot, meta, google-ads, analytics, navigation, icons
+components/overview/ Overzicht: kanaalkolommen, landenkeuze
+components/navigation/ tabbalk-onderdelen: datumknop, PDF-knop, TabLink
+components/…         per onderwerp: costs, targets, quality, hubspot, meta, google-ads, analytics, icons
 lib/                 data ophalen en rekenen (één bestand per bron) + dates, format, styles
 ```
 
@@ -124,7 +142,7 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 - **Maand toevoegen:** voeg drie regels toe met de nieuwe maand.
 - **Geen doel:** laat de cel leeg. Het kaartje toont dan "Geen doel ingevuld".
 - **Getallen zonder € en zonder punt voor duizendtallen.** Maakt Sheets van `2027-01` een datum, dan is dat geen probleem.
-- **Het dashboard rekent naar rato:** Flex over 10 dagen van een maand van 31 dagen gebruikt 10/31 van het maanddoel.
+- **Het dashboard rekent naar rato:** een periode van 10 dagen in een maand van 31 dagen gebruikt 10/31 van het maanddoel.
 - **De naam van het tabblad moet precies `Doelen` zijn**, zonder spatie erachter. Anders toont het dashboard *Tabblad "Doelen" niet gevonden*.
 
 ## Hoe er geteld wordt
@@ -141,7 +159,7 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 
 - **Vreemde of oude fouten:** stop de server, verwijder `.next` en start opnieuw.
 - **`next.config.ts` aangepast:** start de server opnieuw. Zet doorverwijzingen in `redirects()`, niet in een pagina.
-- **404 op een tab:** de `href` in `app/dashboard-tabs.tsx` past niet bij een map in `app/`.
+- **404 op een tab:** een `href` in `SECTIONS` in `app/dashboard-tabs.tsx` past niet bij een map in `app/`.
 - **HubSpot 400:** een zoekopdracht geeft maximaal 10.000 resultaten. De code splitst lange perioden daarom zelf.
 - **Meta "Too many rows":** de code haalt lange perioden in stukken van 90 dagen op. `?ids=` werkt niet meer vanaf v26.
 - **Google Ads:** Explorer-toegang geeft maximaal 2.880 verzoeken per dag.

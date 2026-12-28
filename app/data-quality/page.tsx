@@ -32,8 +32,14 @@ const DEFINITIONS: { source: string; counts: string; country: string; differs: s
         differs: "Een conversie is niet altijd een lead; telt soms fracties (data-driven attributie).",
     },
     {
+        source: "Microsoft Advertising",
+        counts: "Conversies volgens de UET-tag van Microsoft, zoals ingesteld in het account.",
+        country: "Het land van het account",
+        differs: "Een conversie is niet altijd een lead. Daarom telt het dashboard Microsoft-leads ook via GA4 (bing / cpc), net als bij Google Ads.",
+    },
+    {
         source: "Google Analytics (GA4)",
-        counts: "Formulierverzendingen op de website (key events), uitgesplitst naar het kanaal van het bezoek.",
+        counts: "Formulierverzendingen op de website (key events), uitgesplitst naar het kanaal van het bezoek: google / cpc is Google Ads, bing / cpc is Microsoft.",
         country: "Het land van de bezoeker",
         differs: "Mist bezoekers die cookies weigeren; verwerkt tot 48 uur na.",
     },
@@ -41,7 +47,7 @@ const DEFINITIONS: { source: string; counts: string; country: string; differs: s
         source: "HubSpot",
         counts: "Contacten die in de periode zijn aangemaakt en lead zijn (of verder), met de oorspronkelijke bron.",
         country: "Het land dat de lead invulde",
-        differs: "Voegt dubbele aanmeldingen samen tot één contact; bron is de eerste bron van het contact.",
+        differs: "Voegt dubbele aanmeldingen samen tot één contact; bron is de eerste bron van het contact. Google Ads en Microsoft vallen allebei onder \"betaald zoeken\".",
     },
 ];
 
@@ -74,7 +80,12 @@ async function DataQualityContent({ searchParams }: { searchParams: Promise<Peri
                         return (
                             <ChannelColumn key={c.code} name={c.naam} icon={<Flag code={c.code} />}>
                                 <Gap label="Meta → HubSpot" platform={f.metaLeads} platformName="Meta" hubspot={f.hubspotMetaLeads} />
-                                <Gap label="Google Ads (GA4) → HubSpot" platform={f.googleAdsLeads} platformName="Google Ads" hubspot={f.hubspotGoogleAdsLeads} />
+                                <Gap
+                                    label="Google Ads + Microsoft (GA4) → HubSpot"
+                                    platform={f.googleAdsLeads + f.microsoftLeads}
+                                    platformName="Google Ads en Microsoft"
+                                    hubspot={f.hubspotGoogleAdsLeads}
+                                />
                                 <Gap label="Google organisch (GA4) → HubSpot" platform={f.googleOrganischLeads} platformName="Google organisch" hubspot={f.hubspotOrganicLeads} />
                             </ChannelColumn>
                         );
@@ -84,7 +95,7 @@ async function DataQualityContent({ searchParams }: { searchParams: Promise<Peri
 
             {/* 3. how each source counts */}
             <section>
-                <SectionHeading title="Zo tellen de bronnen" subtitle="Waarom Meta, Google Ads, GA4 en HubSpot nooit precies hetzelfde aantal leads geven" />
+                <SectionHeading title="Zo tellen de bronnen" subtitle="Waarom Meta, Google Ads, Microsoft, GA4 en HubSpot nooit precies hetzelfde aantal leads geven" />
                 <div className={`overflow-x-auto ${CARD}`}>
                     <table className="w-full text-left text-sm">
                         <thead>

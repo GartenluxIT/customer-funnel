@@ -7,9 +7,12 @@ import {
     addDays,
     comparePeriod,
     COMPARE_LABELS,
+    formatRange,
     fromISO,
     fromNL,
+    periodDays,
     PRESETS,
+    shiftPeriod,
     todayUTC,
     toISO,
     toNL,
@@ -30,6 +33,9 @@ type Props = {
     compareMode: CompareMode;
     compareStart: string | null;
     compareEnd: string | null;
+    /** Overzicht: the two standard comparisons of Gisteren, Laatste 7 dagen and Vorige maand, used instead of
+     *  "Vorige periode" (ISO dates). Null on other pages and for other periods. */
+    standard?: { label: string; start: string; end: string }[] | null;
 };
 
 type Draft = {
@@ -44,9 +50,21 @@ type Draft = {
 };
 
 const ACCENT = "bg-accent";
+
+/** Comparison as it reads on the button: "vs vorige periode". */
+const COMPARE_SHORT: Record<CompareMode, string> = {
+    previous: "vorige periode",
+    year: "vorig jaar",
+    custom: "aangepaste periode",
+    off: "geen",
+};
 const WEEKDAYS = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 const monthName = new Intl.DateTimeFormat("nl-NL", { month: "long", timeZone: "UTC" });
 
+/** Starts on the 1st and ends on the last day of a month: then nov (30 days) vs okt (31 days) is not a mismatch. */
+const isWholeMonths = (p: { start: Date; end: Date }) =>
+    p.start.getUTCDate() === 1 &&
+    p.end.getUTCDate() === new Date(Date.UTC(p.end.getUTCFullYear(), p.end.getUTCMonth() + 1, 0)).getUTCDate();
 const firstOfMonth = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 const shiftMonths = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
 const sameDay = (a: Date | null, b: Date | null) => !!a && !!b && a.getTime() === b.getTime();
@@ -85,34 +103,77 @@ export default function DateRangePicker(props: Props) {
 
 
     const [open, setOpen] = useState(false);
+    const [compareMenu, setCompareMenu] = useState(false); // the small menu of the comparison button
     const [draft, setDraft] = useState<Draft>(() => draftFromProps(props));
     const [editing, setEditing] = useState<"main" | "compare">("main");
     const [pending, setPending] = useState<Date | null>(null); // eerste klik van een nieuwe range
     const [hover, setHover] = useState<Date | null>(null);
     const [view, setView] = useState(() => shiftMonths(firstOfMonth(fromISO(props.end)), -1));
 
-    // Sluiten bij klik buiten de picker of Escape
+    // Sluiten bij klik buiten de picker of Escape (kalender en vergelijkingsmenu)
     useEffect(() => {
-        if (!open) return;
-        const onDown = (e: MouseEvent) => {
-            if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+        if (!open && !compareMenu) return;
+        const close = () => {
+            setOpen(false);
+            setCompareMenu(false);
         };
-        const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+        const onDown = (e: MouseEvent) => {
+            if (rootRef.current && !rootRef.current.contains(e.target as Node)) close();
+        };
+        const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
         document.addEventListener("mousedown", onDown);
         document.addEventListener("keydown", onKey);
         return () => {
             document.removeEventListener("mousedown", onDown);
             document.removeEventListener("keydown", onKey);
         };
-    }, [open]);
+    }, [open, compareMenu]);
 
-    function openPicker() {
-        const d = draftFromProps(props);
+    /** Opens the calendar. "compare": straight to choosing a custom comparison period. */
+    function openPicker(focus: "main" | "compare" = "main") {
+        let d = draftFromProps(props);
+        if (focus === "compare") {
+            const c = effectiveCompare(d);
+            d = { ...d, compareOn: true, compareMode: "custom", compareStart: c.start, compareEnd: c.end };
+        }
         setDraft(d);
-        setEditing("main");
+        setEditing(focus);
         setPending(null);
-        setView(shiftMonths(firstOfMonth(d.end), -1));
+        setView(shiftMonths(firstOfMonth(focus === "compare" ? d.compareEnd : d.end), -1));
+        setCompareMenu(false);
         setOpen(true);
+    }
+
+    /** Changes the URL right away (arrows and comparison menu), without the calendar. */
+    function navigate(update: (params: URLSearchParams) => void) {
+        const params = new URLSearchParams(window.location.search);
+        update(params);
+        startTransition(() => {
+            router.replace(`${pathname}?${params}`, { scroll: false });
+        });
+    }
+
+    /** One period back or forward. The result is a fixed period; the comparison setting stays as it is. */
+    function step(direction: -1 | 1) {
+        const next = shiftPeriod(shown.start, shown.end, direction);
+        if (!next) return;
+        navigate((params) => {
+            ["date", "preset"].forEach((k) => params.delete(k));
+            params.set("startDate", toISO(next.start));
+            params.set("endDate", toISO(next.end));
+        });
+    }
+
+    function chooseCompare(mode: CompareMode) {
+        if (mode === "custom") {
+            openPicker("compare");
+            return;
+        }
+        setCompareMenu(false);
+        navigate((params) => {
+            ["compare", "compareStart", "compareEnd"].forEach((k) => params.delete(k));
+            if (mode !== "previous") params.set("compare", mode); // "previous" is de standaard
+        });
     }
 
     /* --- wijzigingen --- */
@@ -143,7 +204,6 @@ export default function DateRangePicker(props: Props) {
         }
         const key = value as PresetKey;
         const [start, end] = PRESETS[key].range(todayUTC());
-        // setDraft((d) => ({ ...d, start, end, preset: key, rolling: true }));
         setDraft((d) => ({ ...d, start, end, preset: key, compareOn: key === "complete" ? false : d.compareOn, rolling: true }));
         setView(shiftMonths(firstOfMonth(end), -1));
         setPending(null);
@@ -198,27 +258,125 @@ export default function DateRangePicker(props: Props) {
     const compareRange: [Date, Date] | null =
         editing === "compare" && preview ? preview : compare ? [compare.start, compare.end] : null;
 
+    const presetLabel = shown.rolling && shown.preset !== "custom" ? PRESETS[shown.preset].label : null;
+    const isComplete = props.preset === "complete"; // "Compleet": no steps and no comparison
+    const back = shiftPeriod(shown.start, shown.end, -1);
+    const forward = shiftPeriod(shown.start, shown.end, 1);
+    const crossesYear = (p: { start: Date; end: Date }) => p.start.getUTCFullYear() !== shown.end.getUTCFullYear();
+    // Overzicht's standard pair: "eergisteren en vorig jaar", with the dates in the tooltip
+    const standardText = props.standard?.length ? props.standard.map((c) => c.label.replace(/^vs\s+/, "")).join(" en ") : null;
+    const standardTitle = props.standard
+        ?.map((c) => `${c.label}: ${formatRange(fromISO(c.start), fromISO(c.end))}`)
+        .join("\n");
+
     return (
-        <div ref={rootRef} className="relative">
+        <div ref={rootRef} className="relative flex items-center gap-1.5">
             {isPending && <LoadingBar label="Periode laden" />}
+
+            {!isComplete && (
+                <StepButton
+                    direction={-1}
+                    target={back}
+                    onClick={() => step(-1)}
+                />
+            )}
+
             <button
                 type="button"
+                aria-haspopup="dialog"
+                aria-expanded={open}
                 onClick={() => (open ? setOpen(false) : openPicker())}
-                className={`flex items-center gap-3 px-3 py-1 text-right ${HEADER_BUTTON} ${open ? HEADER_BUTTON_ACTIVE : ""}`}
+                className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm ${HEADER_BUTTON} ${open ? HEADER_BUTTON_ACTIVE : ""}`}
             >
-                <span className="flex flex-col">
-                    <span className="text-sm font-semibold text-gray-900">
-                        {shown.rolling && shown.preset !== "custom" ? `${PRESETS[shown.preset].label}: ` : ""}
-                        {toNL(shown.start)} - {toNL(shown.end)}
-                    </span>
-                    {shownCompare && (
-                        <span className="text-xs text-gray-500">
-                            Vergeleken met: {toNL(shownCompare.start)} - {toNL(shownCompare.end)}
-                        </span>
-                    )}
-                </span>
                 <CalendarIcon />
+                {presetLabel && <span className="font-semibold text-gray-900">{presetLabel}</span>}
+                {presetLabel && <span className="text-gray-500" aria-hidden="true">·</span>}
+                <span className={presetLabel ? "text-gray-500" : "font-semibold text-gray-900"}>
+                    {formatRange(shown.start, shown.end)}
+                </span>
+                <ChevronDown />
             </button>
+
+            {!isComplete && (
+                <StepButton
+                    direction={1}
+                    target={forward}
+                    onClick={() => step(1)}
+                />
+            )}
+
+            {!isComplete && (
+                <div className="relative ml-1.5">
+                    <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={compareMenu}
+                        onClick={() => {
+                            setOpen(false);
+                            setCompareMenu((v) => !v);
+                        }}
+                        className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm text-gray-500 ${HEADER_BUTTON} ${compareMenu ? HEADER_BUTTON_ACTIVE : ""}`}
+                    >
+                        {props.compareMode === "previous" && standardText ? (
+                            <span title={standardTitle}>
+                                vs <span className="text-gray-900">{standardText}</span>
+                            </span>
+                        ) : shownCompare ? (
+                            <>
+                                <span>
+                                    vs <span className="text-gray-900">{COMPARE_SHORT[props.compareMode]}</span>
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{formatRange(shownCompare.start, shownCompare.end, crossesYear(shownCompare))}</span>
+                                {periodDays(shownCompare.start, shownCompare.end) !== periodDays(shown.start, shown.end) &&
+                                    !(isWholeMonths(shown) && isWholeMonths(shownCompare)) && (
+                                        <span className="text-amber-500" title="De vergelijkingsperiode is niet even lang als de periode">
+                                            ({periodDays(shownCompare.start, shownCompare.end)} dagen)
+                                        </span>
+                                    )}
+                            </>
+                        ) : (
+                            <span>Geen vergelijking</span>
+                        )}
+                        <ChevronDown />
+                    </button>
+
+                    {compareMenu && (
+                        <div
+                            role="menu"
+                            aria-label="Vergelijken met"
+                            className="absolute right-0 top-full z-50 mt-2 w-80 rounded-lg border border-gray-200 bg-surface p-1 text-sm shadow-xl"
+                        >
+                            {(["previous", "year"] as const).map((mode) => {
+                                const c = comparePeriod(shown.start, shown.end, mode)!;
+                                // on Overzicht the default for these periods is the standard pair instead of one previous period
+                                const standard = mode === "previous" && standardText;
+                                return (
+                                    <MenuItem
+                                        key={mode}
+                                        checked={props.compareMode === mode}
+                                        onClick={() => chooseCompare(mode)}
+                                        label={standard ? `Standaard: ${standardText}` : COMPARE_LABELS[mode]}
+                                        detail={standard ? undefined : formatRange(c.start, c.end, crossesYear(c))}
+                                    />
+                                );
+                            })}
+                            <MenuItem
+                                checked={props.compareMode === "custom"}
+                                onClick={() => chooseCompare("custom")}
+                                label="Aangepaste periode…"
+                                detail={
+                                    props.compareMode === "custom" && shownCompare
+                                        ? formatRange(shownCompare.start, shownCompare.end, crossesYear(shownCompare))
+                                        : "in de kalender"
+                                }
+                            />
+                            <div className="my-1 border-t border-gray-200" />
+                            <MenuItem checked={props.compareMode === "off"} onClick={() => chooseCompare("off")} label="Geen vergelijking" />
+                        </div>
+                    )}
+                </div>
+            )}
 
             {open && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-[860px] max-w-[95vw] rounded-lg border border-gray-200 bg-surface shadow-xl">
@@ -513,9 +671,60 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     );
 }
 
+/** Arrow next to the date button: one period back or forward. Disabled when there is nothing to step to. */
+function StepButton({
+    direction,
+    target,
+    onClick,
+}: {
+    direction: -1 | 1;
+    target: { start: Date; end: Date } | null;
+    onClick: () => void;
+}) {
+    const label = direction === -1 ? "Vorige periode" : "Volgende periode";
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={!target}
+            aria-label={target ? `${label}: ${formatRange(target.start, target.end)}` : label}
+            title={target ? `${label}: ${formatRange(target.start, target.end)}` : direction === 1 ? "Er is nog geen volgende periode" : "Er is geen eerdere periode"}
+            className={`flex h-8 w-8 items-center justify-center text-gray-500 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/15 ${HEADER_BUTTON}`}
+        >
+            <svg viewBox="0 0 20 20" className={`h-4 w-4 ${direction === 1 ? "rotate-180" : ""}`} aria-hidden="true">
+                <path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        </button>
+    );
+}
+
+function MenuItem({ checked, onClick, label, detail }: { checked: boolean; onClick: () => void; label: string; detail?: string }) {
+    return (
+        <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={checked}
+            onClick={onClick}
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-surface-muted"
+        >
+            <span className={`w-4 text-accent ${checked ? "" : "invisible"}`} aria-hidden="true">✓</span>
+            <span className="flex-1 font-medium text-gray-900">{label}</span>
+            {detail && <span className="text-xs text-gray-500">{detail}</span>}
+        </button>
+    );
+}
+
+function ChevronDown() {
+    return (
+        <svg viewBox="0 0 20 20" className="h-4 w-4 text-gray-500" aria-hidden="true">
+            <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
 function CalendarIcon() {
     return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <rect x="3.5" y="5" width="17" height="15" rx="2" />
             <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
         </svg>

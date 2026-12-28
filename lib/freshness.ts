@@ -1,9 +1,10 @@
-import { addDays, todayUTC } from "@/lib/dates";
+import { addDays, todayUTC, toISO } from "@/lib/dates";
 import { getMetaPerCountry, landen } from "@/lib/meta";
 import { getGoogleAdsSpendPerCountry } from "@/lib/google-ads";
 import { getGoogleAdsLeadsByCountry } from "@/lib/kerncijfers";
 import { getLatestLeadDate } from "@/lib/hubspot-funnel";
 import { getKostenData, laatsteMaand } from "@/lib/marketingkosten";
+import { getMicrosoftDaily } from "@/lib/microsoft-ads";
 
 /**
  * How up to date every source is. Each check is cheap (one day, one query) and
@@ -29,12 +30,18 @@ async function latestDay(hasData: (day: Date) => Promise<boolean>): Promise<Fres
 }
 
 export async function getFreshness() {
-    const [meta, googleAds, ga4, hubspot, costs] = await Promise.all([
+    const [meta, googleAds, microsoft, ga4, hubspot, costs] = await Promise.all([
         latestDay(async (d) => {
             const m = await getMetaPerCountry(d, d);
             return landen.some((l) => m[l.code].spend > 0);
         }),
         latestDay(async (d) => Object.values(await getGoogleAdsSpendPerCountry(d, d)).some((k) => k > 0)),
+        latestDay(async (d) => {
+            const ms = await getMicrosoftDaily(toISO(d), toISO(d));
+            // getMicrosoftDaily never throws; an account that cannot be read must show as "niet bereikbaar", not as "no data"
+            if (ms.errors.length && ms.total.spend === 0) throw new Error(ms.errors.join(" · "));
+            return ms.total.spend > 0;
+        }),
         latestDay(async (d) => Object.values(await getGoogleAdsLeadsByCountry(d, d)).some((g) => g.sessions > 0)),
         getLatestLeadDate()
             .then((latest): Freshness => ({ kind: "moment", latest }))
@@ -43,5 +50,5 @@ export async function getFreshness() {
             .then((data): Freshness => ({ kind: "month", month: laatsteMaand(data), updated: data.bijgewerkt }))
             .catch((err: Error): Freshness => ({ kind: "month", month: null, updated: null, error: err.message })),
     ]);
-    return { meta, googleAds, ga4, hubspot, costs };
+    return { meta, googleAds, microsoft, ga4, hubspot, costs };
 }

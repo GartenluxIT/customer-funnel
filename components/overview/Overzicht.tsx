@@ -29,7 +29,6 @@ const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolC
         <MetricIcon soort={kind} colors={colour} />
     );
 
-/** Only the key figures that are a single number (not the per-country split). */
 /** Countries with a button above the channel columns. */
 const COUNTRIES = [
     { code: "DE", naam: "Duitsland" },
@@ -37,6 +36,7 @@ const COUNTRIES = [
     { code: "BE", naam: "België" },
 ];
 
+/** Only the key figures that are a single number (not the per-country split). */
 type NumberKey = { [K in keyof Kerncijfers]-?: Kerncijfers[K] extends number ? K : never }[keyof Kerncijfers];
 
 /** "share": a count or amount split over the countries. "value": a rate worked out per country. */
@@ -94,6 +94,7 @@ const CHANNELS: Channel[] = [
         colour: MICROSOFT,
         cards: [
             { label: "Conversies", key: "microsoftConversions", format: "number", icon: icon("conversies", MICROSOFT), split: share((c) => c.microsoftConversions) },
+            { label: "Leads (GA4)", key: "microsoftLeads", format: "number", icon: icon("formulier", MICROSOFT), split: share((c) => c.microsoftLeads) },
             { label: "Uitgaven", key: "microsoftSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", MICROSOFT), split: share((c) => c.microsoftSpend) },
             { label: "Kosten per conversie", key: "microsoftCpa", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", MICROSOFT), split: rate((c) => c.microsoftSpend, (c) => c.microsoftConversions) },
         ],
@@ -123,7 +124,7 @@ function isWholeMonths(start: Date, end: Date) {
 }
 
 /**
- * The overview used by the Dag, Maand and Flex pages. Only the periods differ:
+ * The Overzicht page (app/page.tsx) for any period.
  * `comparisons` may hold none, one or several periods to compare against.
  */
 export default async function Overzicht({
@@ -137,7 +138,7 @@ export default async function Overzicht({
     end: Date;
     comparisons?: ComparisonPeriod[];
     showCostExplanation?: boolean;
-    /** "monthToDate" for short periods (Dag, Week): judge this month so far instead of the page's few days. */
+    /** "monthToDate" for a single day: judge this month so far instead of that one day. */
     targets?: "period" | "monthToDate";
 }) {
     await connection();

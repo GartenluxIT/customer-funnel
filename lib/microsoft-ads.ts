@@ -26,10 +26,21 @@ export const MS_ACCOUNTS = (process.env.MSADS_ACCOUNTS ?? "")
 /* ---------- sign-in ---------- */
 
 let token: { value: string; expires: number } | null = null;
+let pending: Promise<string> | null = null;
 
-/** A fresh access token from the refresh token (valid ~1 hour, kept in memory until 5 minutes before). */
+/**
+ * A fresh access token from the refresh token (valid ~1 hour, kept in memory until 5 minutes before).
+ * Requests that need a token at the same moment share one sign-in instead of each signing in separately.
+ */
 async function accessToken(): Promise<string> {
     if (token && token.expires > Date.now() + 5 * 60_000) return token.value;
+    pending ??= signIn().finally(() => {
+        pending = null;
+    });
+    return pending;
+}
+
+async function signIn(): Promise<string> {
     const body = new URLSearchParams({
         client_id: process.env.MSADS_CLIENT_ID!,
         grant_type: "refresh_token",
@@ -54,7 +65,11 @@ async function accessToken(): Promise<string> {
 
 const day = (d: Date) => ({ Day: d.getUTCDate(), Month: d.getUTCMonth() + 1, Year: d.getUTCFullYear() });
 
-async function call(path: string, accountId: string, body: object) {
+/** Microsoft can end an access token before its expiry time (error 109 "AuthenticationTokenExpired"). */
+const isExpiredToken = (status: number, text: string) =>
+    status === 401 && /AuthenticationTokenExpired|"Code":\s*109\b/.test(text);
+
+async function call(path: string, accountId: string, body: object, retried = false): Promise<any> {
     const res = await fetch(`${REPORTING}/${path}`, {
         method: "POST",
         headers: {
@@ -68,6 +83,11 @@ async function call(path: string, accountId: string, body: object) {
         cache: "no-store",
     });
     const text = await res.text();
+    if (!retried && isExpiredToken(res.status, text)) {
+        // forget the token kept in memory, sign in again and try this request once more
+        token = null;
+        return call(path, accountId, body, true);
+    }
     if (!res.ok) throw new Error(`Microsoft Ads fout ${res.status}: ${text.slice(0, 300)}`);
     return JSON.parse(text);
 }

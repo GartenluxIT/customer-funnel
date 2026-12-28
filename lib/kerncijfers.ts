@@ -13,29 +13,35 @@ const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
 export async function getGoogleLeadTotals(start: Date, end: Date) {
     const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
 
-    let ads = 0, organisch = 0, adsAfspraken = 0, organischAfspraken = 0;
+    let ads = 0, organisch = 0, adsAfspraken = 0, organischAfspraken = 0, microsoft = 0, microsoftAfspraken = 0;
     for (const perLand of perSite) {
         for (const land of Object.values(perLand)) {
             ads += land.adsLeads;
             organisch += land.organischLeads;
             adsAfspraken += land.adsAfspraken;
             organischAfspraken += land.organischAfspraken;
+            microsoft += land.microsoftLeads;
+            microsoftAfspraken += land.microsoftAfspraken;
         }
     }
-    return { ads, organisch, adsAfspraken, organischAfspraken };
+    return { ads, organisch, adsAfspraken, organischAfspraken, microsoft, microsoftAfspraken };
 }
 
-/** Google Ads traffic in GA4 per country (DE, NL, BE, onbekend), added up over the sites that count in the total. */
+/** Paid search and organic traffic in GA4 per country (DE, NL, BE, onbekend), added up over the sites that count in the total.
+ *  leads / appointments / sessions: Google Ads (google / cpc); microsoft…: Microsoft Advertising (bing / cpc). */
 export async function getGoogleAdsLeadsByCountry(start: Date, end: Date) {
     const perSite = await Promise.all(gaSites.map((site) => getGoogleLeadsPerCountry(start, end, site)));
-    const result: Record<string, { leads: number; appointments: number; sessions: number; organicLeads: number }> = {};
+    type Row = { leads: number; appointments: number; sessions: number; organicLeads: number; microsoftLeads: number; microsoftAppointments: number };
+    const result: Record<string, Row> = {};
     for (const perLand of perSite) {
         for (const [code, land] of Object.entries(perLand)) {
-            const r = (result[code] ??= { leads: 0, appointments: 0, sessions: 0, organicLeads: 0 });
+            const r = (result[code] ??= { leads: 0, appointments: 0, sessions: 0, organicLeads: 0, microsoftLeads: 0, microsoftAppointments: 0 });
             r.leads += land.adsLeads;
             r.appointments += land.adsAfspraken;
             r.sessions += land.adsSessies;
             r.organicLeads += land.organischLeads;
+            r.microsoftLeads += land.microsoftLeads;
+            r.microsoftAppointments += land.microsoftAfspraken;
         }
     }
     return result;
@@ -53,6 +59,8 @@ export type CountryFigures = {
     googleOrganischLeads: number;
     microsoftSpend: number;
     microsoftConversions: number;
+    /** Microsoft Advertising leads according to GA4 (bing / cpc). */
+    microsoftLeads: number;
     hubspotLeads: number;
     hubspotAppointments: number;
     hubspotQuotes: number;
@@ -93,6 +101,9 @@ export type Kerncijfers = {
     microsoftSpend: number;
     microsoftConversions: number;
     microsoftCpa: number;
+    /** Microsoft Advertising leads according to GA4 (bing / cpc), counted the same way as the Google Ads leads. */
+    microsoftLeads: number;
+    microsoftCpl: number;
     /** Set when a Microsoft account could not be read; the totals then miss that account. */
     microsoftError?: string;
     /** Meta + Google Ads + Microsoft. */
@@ -129,6 +140,7 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
                     googleOrganischLeads: g?.organicLeads ?? 0,
                     microsoftSpend: microsoft.perCountry[code]?.spend ?? 0,
                     microsoftConversions: microsoft.perCountry[code]?.conversions ?? 0,
+                    microsoftLeads: g?.microsoftLeads ?? 0,
                     hubspotLeads: h?.leads ?? 0,
                     hubspotAppointments: h?.appointments ?? 0,
                     hubspotQuotes: h?.quotes ?? 0,
@@ -147,6 +159,7 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
     const googleAdsSpend = Object.values(adsSpend).reduce((som, k) => som + k, 0);
     const gaAll = Object.values(ga);
     const googleAdsLeads = gaAll.reduce((s, g) => s + g.leads, 0);
+    const microsoftLeads = gaAll.reduce((s, g) => s + g.microsoftLeads, 0);
 
     return {
         hubspotChannelLeads: hubspot.channelLeads,
@@ -169,6 +182,8 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
         microsoftSpend: microsoft.total.spend,
         microsoftConversions: microsoft.total.conversions,
         microsoftCpa: microsoft.total.conversions ? microsoft.total.spend / microsoft.total.conversions : 0,
+        microsoftLeads,
+        microsoftCpl: microsoftLeads ? microsoft.total.spend / microsoftLeads : 0,
         microsoftError: microsoft.errors.length ? microsoft.errors.join(" · ") : undefined,
         onlineSpend: metaSpend + googleAdsSpend + microsoft.total.spend,
         metaCpl: metaLeads ? metaSpend / metaLeads : 0,

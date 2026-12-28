@@ -139,6 +139,7 @@ export async function getAnalyticsPerCountry(start: Date, end: Date, site: GaSit
     };
 }
 
+/** Sessions, leads and appointments per channel: Google Ads (google / cpc), Google organic and Microsoft Advertising (bing / cpc). */
 export type GoogleLeads = {
     adsSessies: number;
     adsLeads: number;
@@ -146,12 +147,25 @@ export type GoogleLeads = {
     organischSessies: number;
     organischLeads: number;
     organischAfspraken: number;
+    microsoftSessies: number;
+    microsoftLeads: number;
+    microsoftAfspraken: number;
 };
 
 const EMPTY_LEADS: GoogleLeads = {
     adsSessies: 0, adsLeads: 0, adsAfspraken: 0,
     organischSessies: 0, organischLeads: 0, organischAfspraken: 0,
+    microsoftSessies: 0, microsoftLeads: 0, microsoftAfspraken: 0,
 };
+
+type Kanaal = "ads" | "organisch" | "microsoft";
+
+/** google / cpc → Google Ads, google / organic → organic, bing / cpc → Microsoft Advertising. Everything else: none. */
+function kanaalVan(source: string | null | undefined, medium: string | null | undefined): Kanaal | null {
+    if (source === "google") return medium === "cpc" ? "ads" : medium === "organic" ? "organisch" : null;
+    if (source === "bing") return medium === "cpc" ? "microsoft" : null;
+    return null;
+}
 
 export async function getGoogleLeadsPerCountry(start: Date, end: Date, site: GaSite = "gartenlux_de") {
     const p = clampPeriod(start, end, GA_MIN);
@@ -166,27 +180,27 @@ export async function getGoogleLeadsPerCountry(start: Date, end: Date, site: GaS
 
     const perLand: Record<string, GoogleLeads> = {};
     try {
-        const googleFilter = {
-            filter: { fieldName: "sessionSource", stringFilter: { value: "google" } },
+        const sourceFilter = {
+            filter: { fieldName: "sessionSource", inListFilter: { values: ["google", "bing"] } },
         };
 
         const [sessiesRes, leadsRes] = await Promise.all([
             runReport({
                 property: `properties/${propertyId}`,
                 dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
-                dimensions: [{ name: "countryId" }, { name: "sessionMedium" }],
+                dimensions: [{ name: "countryId" }, { name: "sessionSource" }, { name: "sessionMedium" }],
                 metrics: [{ name: "sessions" }],
-                dimensionFilter: googleFilter,
+                dimensionFilter: sourceFilter,
             }),
             runReport({
                 property: `properties/${propertyId}`,
                 dateRanges: [{ startDate: toISO(p.start), endDate: toISO(p.end) }],
-                dimensions: [{ name: "countryId" }, { name: "sessionMedium" }, { name: "eventName" }],
+                dimensions: [{ name: "countryId" }, { name: "sessionSource" }, { name: "sessionMedium" }, { name: "eventName" }],
                 metrics: [{ name: "eventCount" }],
                 dimensionFilter: {
                     andGroup: {
                         expressions: [
-                            googleFilter,
+                            sourceFilter,
                             { filter: { fieldName: "eventName", inListFilter: { values: alleEvents } } },
                         ],
                     },
@@ -194,36 +208,25 @@ export async function getGoogleLeadsPerCountry(start: Date, end: Date, site: GaS
             }),
         ]);
 
-        const tel = (res: typeof sessiesRes, veld: "Sessies" | "Leads") => {
-            for (const row of res.rows ?? []) {
-                const land = row.dimensionValues?.[0]?.value ?? "(not set)";
-                const medium = row.dimensionValues?.[1]?.value;
-                const waarde = Number(row.metricValues?.[0]?.value ?? 0);
-                const r = (perLand[land] ??= { ...EMPTY_LEADS });
-                if (medium === "cpc") r[`ads${veld}`] += waarde;
-                else if (medium === "organic") r[`organisch${veld}`] += waarde;
-            }
-        };
-
-        tel(sessiesRes, "Sessies");
-        // tel(leadsRes, "Leads");
+        for (const row of sessiesRes.rows ?? []) {
+            const land = row.dimensionValues?.[0]?.value ?? "(not set)";
+            const kanaal = kanaalVan(row.dimensionValues?.[1]?.value, row.dimensionValues?.[2]?.value);
+            if (!kanaal) continue;
+            const r = (perLand[land] ??= { ...EMPTY_LEADS });
+            r[`${kanaal}Sessies`] += Number(row.metricValues?.[0]?.value ?? 0);
+        }
 
         for (const row of leadsRes.rows ?? []) {
             const land = row.dimensionValues?.[0]?.value ?? "(not set)";
-            const medium = row.dimensionValues?.[1]?.value;
-            const event = row.dimensionValues?.[2]?.value ?? "";
+            const kanaal = kanaalVan(row.dimensionValues?.[1]?.value, row.dimensionValues?.[2]?.value);
+            const event = row.dimensionValues?.[3]?.value ?? "";
             const aantal = Number(row.metricValues?.[0]?.value ?? 0);
-
-            const kanaal: "ads" | "organisch" | null =
-                medium === "cpc" ? "ads" : medium === "organic" ? "organisch" : null;
             if (!kanaal) continue;
 
             const r = (perLand[land] ??= { ...EMPTY_LEADS });
             if (leadEvents.includes(event)) r[`${kanaal}Leads`] += aantal;
             if (appointmentEvents.includes(event)) r[`${kanaal}Afspraken`] += aantal;
         }
-
-
     } catch (err) {
         console.error(`GA4 leads mislukt voor ${site}:`, err);
         return leeg;
