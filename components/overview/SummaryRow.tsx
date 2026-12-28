@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import type { Kerncijfers } from "@/lib/kerncijfers";
+import type { Kerncijfers } from "@/lib/metrics/kerncijfers";
 import { toISO, type ComparisonPeriod } from "@/lib/dates";
-import { getTrend, type TrendFigures } from "@/lib/trend";
+import { getTrend, type TrendFigures } from "@/lib/metrics/trend";
 import { formatEuro, formatNumber } from "@/lib/format";
 import KpiCard from "@/components/ui/KpiCard";
 import Sparkline, { SparklineSkeleton } from "@/components/ui/Sparkline";

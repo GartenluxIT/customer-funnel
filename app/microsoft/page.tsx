@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { type AdsAccount, type AdsMetrics } from "@/lib/google-ads";
-import { MS_ACCOUNTS, getMicrosoftAccounts } from "@/lib/microsoft-ads";
+import { type AdsAccount, type AdsMetrics } from "@/lib/google/google-ads";
+import { MS_ACCOUNTS, getMicrosoftAccounts } from "@/lib/microsoft/microsoft-ads";
 import { resolvePeriods, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard from "@/components/ui/KpiCard";

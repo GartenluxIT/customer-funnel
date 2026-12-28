@@ -1,4 +1,4 @@
-import type { Contact } from "@/lib/hubspot-funnel";
+import type { Contact } from "@/lib/hubspot/hubspot-funnel";
 
 /*
  * When was a lead first followed up? HubSpot keeps the history of every lead status change.

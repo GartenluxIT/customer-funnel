@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { getDataStatus, type DataStatus } from "@/lib/status";
+import { getDataStatus, type DataStatus } from "@/lib/metrics/status";
 
 /**
  * The status for the Datakwaliteit button in the tab bar. The tab bar asks for it on every page,

@@ -1,4 +1,4 @@
-import type { AdsCampaign } from "@/lib/google-ads";
+import type { AdsCampaign } from "@/lib/google/google-ads";
 import { formatEuro, formatNumber } from "@/lib/format";
 
 const STATUS: Record<string, string> = { ENABLED: "actief", PAUSED: "gepauzeerd", REMOVED: "verwijderd" };

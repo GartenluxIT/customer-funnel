@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { getMicrosoftAds, type MicrosoftAd } from "@/lib/microsoft-ads";
-import { MIN_CONVERSIONS, MIN_SPEND, rankGoogleAds, type GoogleAd, type GoogleAdSort } from "@/lib/google-ads-creatives";
+import { getMicrosoftAds, type MicrosoftAd } from "@/lib/microsoft/microsoft-ads";
+import { MIN_CONVERSIONS, MIN_SPEND, rankGoogleAds, type GoogleAd, type GoogleAdSort } from "@/lib/google/google-ads-creatives";
 import { formatEuro } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";

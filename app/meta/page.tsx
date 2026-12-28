@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getMetaPerCountry, landen, type LandCode, type MetaMetrics } from "@/lib/meta";
+import { getMetaPerCountry, landen, type LandCode, type MetaMetrics } from "@/lib/meta/meta";
 import {
   buildFunnel,
   channelOf,
@@ -10,7 +10,7 @@ import {
   getPropertyOptions,
   groupBy,
   type Funnel,
-} from "@/lib/hubspot-funnel";
+} from "@/lib/hubspot/hubspot-funnel";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard from "@/components/ui/KpiCard";

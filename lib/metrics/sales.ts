@@ -1,4 +1,4 @@
-import { APPOINTMENT_DATE, FIRST_ENGAGEMENT, classify, statusOf, type Contact } from "@/lib/hubspot-funnel";
+import { APPOINTMENT_DATE, FIRST_ENGAGEMENT, classify, statusOf, type Contact } from "@/lib/hubspot/hubspot-funnel";
 
 /**
  * The sales side of the journey, only from fields HubSpot already has:

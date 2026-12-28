@@ -13,7 +13,7 @@ import {
     vergelijkBeschikbaarheid,
     type KostenData,
     type Maand,
-} from "@/lib/marketingkosten";
+} from "@/lib/sheet/marketingkosten";
 
 // EU-blauw met goud: dezelfde stijl als het euro-icoon in de kopbalk
 const KLEUR = "#003399";

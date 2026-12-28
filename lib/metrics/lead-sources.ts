@@ -8,7 +8,7 @@ import {
     statusOf,
     SOURCE_CHANNELS,
     type Contact,
-} from "@/lib/hubspot-funnel";
+} from "@/lib/hubspot/hubspot-funnel";
 
 /*
  * Where the HubSpot leads come from, in detail: to find out what is inside "Direct & overig".

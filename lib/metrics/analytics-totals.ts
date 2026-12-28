@@ -1,4 +1,4 @@
-import type { getAnalyticsPerCountry } from "@/lib/google-analytics";
+import type { getAnalyticsPerCountry } from "@/lib/google/google-analytics";
 
 type PerCountry = Awaited<ReturnType<typeof getAnalyticsPerCountry>>;
 /** The figures of one country, taken from what getAnalyticsPerCountry returns. */

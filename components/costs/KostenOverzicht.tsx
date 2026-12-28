@@ -14,7 +14,7 @@ import {
     periodeLabel,
     som,
     somPer,
-} from "@/lib/marketingkosten";
+} from "@/lib/sheet/marketingkosten";
 
 const datum = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 

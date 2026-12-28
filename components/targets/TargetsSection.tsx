@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { DAY, toNL } from "@/lib/dates";
-import { getKerncijfers, type Kerncijfers } from "@/lib/kerncijfers";
-import { getTargetRows, targetsFor, totalTargets, type Targets } from "@/lib/targets";
+import { getKerncijfers, type Kerncijfers } from "@/lib/metrics/kerncijfers";
+import { getTargetRows, targetsFor, totalTargets, type Targets } from "@/lib/sheet/targets";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import CollapsedSection, { Chevron } from "@/components/ui/CollapsedSection";

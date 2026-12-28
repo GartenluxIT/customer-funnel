@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getGoogleAdsAccounts, type AdsAccount } from "@/lib/google-ads";
-import { getGoogleAdsLeadsByCountry } from "@/lib/kerncijfers";
+import { getGoogleAdsAccounts, type AdsAccount } from "@/lib/google/google-ads";
+import { getGoogleAdsLeadsByCountry } from "@/lib/metrics/kerncijfers";
 import {
     buildFunnel,
     channelOf,
@@ -11,7 +11,7 @@ import {
     getPropertyOptions,
     groupBy,
     type Funnel,
-} from "@/lib/hubspot-funnel";
+} from "@/lib/hubspot/hubspot-funnel";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard from "@/components/ui/KpiCard";

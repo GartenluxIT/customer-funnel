@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import TabLink from "@/components/navigation/TabLink";
 import { HEADER_BUTTON, HEADER_BUTTON_ACTIVE } from "@/lib/styles";
-import type { DataStatus } from "@/lib/status";
+import type { DataStatus } from "@/lib/metrics/status";
 
 const REFRESH_MS = 15 * 60_000;
 

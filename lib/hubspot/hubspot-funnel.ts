@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { createdateFilters, PROPERTIES_URL, searchContacts, type Filter } from "@/lib/hubspot";
+import { createdateFilters, PROPERTIES_URL, searchContacts, type Filter } from "@/lib/hubspot/hubspot";
 
 /**
  * The customer journey in HubSpot, from lead to accepted quote.

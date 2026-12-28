@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getKerncijfers } from "@/lib/kerncijfers";
+import { getKerncijfers } from "@/lib/metrics/kerncijfers";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import SectionHeading from "@/components/ui/SectionHeading";

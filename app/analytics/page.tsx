@@ -6,9 +6,9 @@ import {
     getGoogleLeadsPerCountry,
     getTrafficSources,
     type GaSite,
-} from "@/lib/google-analytics";
+} from "@/lib/google/google-analytics";
 import { resolvePeriods, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
-import { combine, siteTotal, type SiteMetrics } from "@/lib/analytics-totals";
+import { combine, siteTotal, type SiteMetrics } from "@/lib/metrics/analytics-totals";
 import SiteTabs from "@/components/navigation/SiteTabs";
 import KpiCard from "@/components/ui/KpiCard";
 import Flag from "@/components/ui/Flag";

@@ -1,6 +1,6 @@
 import { toISO } from "@/lib/dates";
-import { buildFunnel, getFunnelContacts, getPropertyOptions } from "@/lib/hubspot-funnel";
-import { GA_SITES, getAnalyticsPerCountry, type GaSite } from "@/lib/google-analytics";
+import { buildFunnel, getFunnelContacts, getPropertyOptions } from "@/lib/hubspot/hubspot-funnel";
+import { GA_SITES, getAnalyticsPerCountry, type GaSite } from "@/lib/google/google-analytics";
 
 /**
  * The customer journey in numbers, for the funnel at the top of Overzicht:

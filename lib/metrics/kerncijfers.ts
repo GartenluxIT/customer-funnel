@@ -1,8 +1,8 @@
-import { getHubspotFigures } from "@/lib/hubspot-funnel";
-import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google-analytics";
-import { getGoogleAdsSpendPerCountry } from "@/lib/google-ads";
-import { getMicrosoftDaily } from "@/lib/microsoft-ads";
-import { getMetaPerCountry, landen, type LandCode } from "@/lib/meta";
+import { getHubspotFigures } from "@/lib/hubspot/hubspot-funnel";
+import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google/google-analytics";
+import { getGoogleAdsSpendPerCountry } from "@/lib/google/google-ads";
+import { getMicrosoftDaily } from "@/lib/microsoft/microsoft-ads";
+import { getMetaPerCountry, landen, type LandCode } from "@/lib/meta/meta";
 import { toISO } from "@/lib/dates";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(

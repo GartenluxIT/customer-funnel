@@ -1,6 +1,6 @@
 import type { Period } from "@/lib/dates";
 import { formatEuro } from "@/lib/format";
-import { beschikbaarheid, getKostenData, kostenIn, offline, som } from "@/lib/marketingkosten";
+import { beschikbaarheid, getKostenData, kostenIn, offline, som } from "@/lib/sheet/marketingkosten";
 
 
 /** Totaal van de offline kosten, voor rechts in een SectionHeading. */

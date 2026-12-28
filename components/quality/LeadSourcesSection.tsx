@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getLeadSources, type LeadSource, type Top } from "@/lib/lead-sources";
+import { getLeadSources, type LeadSource, type Top } from "@/lib/metrics/lead-sources";
 import { formatNumber, formatShare } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";

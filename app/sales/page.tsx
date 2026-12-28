@@ -7,8 +7,8 @@ import {
     getPropertyOptions,
     groupBy,
     type Contact,
-} from "@/lib/hubspot-funnel";
-import { salesStats, type SalesStats } from "@/lib/sales";
+} from "@/lib/hubspot/hubspot-funnel";
+import { salesStats, type SalesStats } from "@/lib/metrics/sales";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard from "@/components/ui/KpiCard";

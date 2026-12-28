@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { MIN_LEADS, MIN_SPEND, getTopAds, type AdSort } from "@/lib/meta-ads";
+import { MIN_LEADS, MIN_SPEND, getTopAds, type AdSort } from "@/lib/meta/meta-ads";
 import { formatEuro } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";

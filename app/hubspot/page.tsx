@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getLifecycleStages } from "@/lib/hubspot";
+import { getLifecycleStages } from "@/lib/hubspot/hubspot";
 import {
   APPOINTMENT_TYPE,
   SHOWROOM_PLAN,
@@ -18,9 +18,9 @@ import {
   type ChannelKey,
   type Contact,
   type Funnel,
-} from "@/lib/hubspot-funnel";
-import { getMetaPerCountry, landen } from "@/lib/meta";
-import { getGoogleAdsSpend } from "@/lib/google-ads";
+} from "@/lib/hubspot/hubspot-funnel";
+import { getMetaPerCountry, landen } from "@/lib/meta/meta";
+import { getGoogleAdsSpend } from "@/lib/google/google-ads";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard, { type Comparison } from "@/components/ui/KpiCard";

@@ -1,15 +1,15 @@
 import { Suspense } from "react";
-import type { Kerncijfers } from "@/lib/kerncijfers";
-import { getFreshness, type Freshness } from "@/lib/freshness";
+import type { Kerncijfers } from "@/lib/metrics/kerncijfers";
+import { getFreshness, type Freshness } from "@/lib/metrics/freshness";
 import { toNL } from "@/lib/dates";
 import { formatNumber, formatShare } from "@/lib/format";
-import { maandLabel } from "@/lib/marketingkosten";
+import { maandLabel } from "@/lib/sheet/marketingkosten";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import QualityCard from "@/components/quality/QualityCard";
 import type { StatusLevel } from "@/components/ui/StatusLabel";
-import { judgeCosts, judgeDay, judgeHubspot } from "@/lib/status";
+import { judgeCosts, judgeDay, judgeHubspot } from "@/lib/metrics/status";
 
 // ---------- 1. do the leads arrive in HubSpot? ----------
 

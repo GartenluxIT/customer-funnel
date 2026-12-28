@@ -1,5 +1,5 @@
 import { addDays, DAY, todayUTC } from "@/lib/dates";
-import { getFreshness, type Freshness } from "@/lib/freshness";
+import { getFreshness, type Freshness } from "@/lib/metrics/freshness";
 
 export type StatusLevel = "good" | "warning" | "bad";
 export type StatusItem = { source: string; level: StatusLevel; text: string };

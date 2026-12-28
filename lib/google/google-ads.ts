@@ -1,4 +1,4 @@
-import { serviceAccount } from "@/lib/google-auth";
+import { serviceAccount } from "@/lib/google/google-auth";
 import { toISO } from "@/lib/dates";
 
 // Controleer de actuele versie in de release notes van de Google Ads API

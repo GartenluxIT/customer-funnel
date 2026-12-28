@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { CUSTOMER_IDS, adsQuery, landVan, periode, uitRij } from "@/lib/google-ads";
+import { CUSTOMER_IDS, adsQuery, landVan, periode, uitRij } from "@/lib/google/google-ads";
 
 /**
  * The best (and worst) performing Google Ads ads of a period, with what is needed for a preview:

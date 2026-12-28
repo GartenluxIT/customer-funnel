@@ -1,4 +1,4 @@
-import type { GoogleAd } from "@/lib/google-ads-creatives";
+import type { GoogleAd } from "@/lib/google/google-ads-creatives";
 import { CARD, HOVER, TEXT_META } from "@/lib/styles";
 import { formatEuro, formatNumber, formatShare } from "@/lib/format";
 import Flag from "@/components/ui/Flag";

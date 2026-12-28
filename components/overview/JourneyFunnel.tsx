@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getJourneyFigures, type JourneyFigures } from "@/lib/journey";
+import { getJourneyFigures, type JourneyFigures } from "@/lib/metrics/journey";
 import type { ComparisonPeriod } from "@/lib/dates";
 import { formatChange, formatNumber, formatShare } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";

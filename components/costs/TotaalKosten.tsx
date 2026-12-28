@@ -1,5 +1,5 @@
 import type { Period } from "@/lib/dates";
-import { beschikbaarheid, getKostenData, kostenIn, nietViaApi, som } from "@/lib/marketingkosten";
+import { beschikbaarheid, getKostenData, kostenIn, nietViaApi, som } from "@/lib/sheet/marketingkosten";
 import { formatEuro } from "@/lib/format";
 
 /** Online kosten (uit de API's) + offline & overige kosten (uit de Sheet), voor rechts in een SectionHeading. */

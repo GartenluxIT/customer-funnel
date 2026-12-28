@@ -9,8 +9,8 @@ import {
     type CohortWeek,
     type Rate,
     type SpeedFigures,
-} from "@/lib/appointments";
-import type { ChannelKey } from "@/lib/hubspot-funnel";
+} from "@/lib/metrics/appointments";
+import type { ChannelKey } from "@/lib/hubspot/hubspot-funnel";
 import type { ComparisonPeriod } from "@/lib/dates";
 import { formatNumber, formatShare } from "@/lib/format";
 import { GOOGLE_KLEUREN } from "@/components/icons/MetricIcon";

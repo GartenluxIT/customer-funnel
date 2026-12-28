@@ -1,6 +1,6 @@
 import { cache } from "react";
-import { serviceAccount } from "@/lib/google-auth";
-import { parseKostenBlad, type KostenRegel, type OmzetRegel } from "@/lib/kostenParser";
+import { serviceAccount } from "@/lib/google/google-auth";
+import { parseKostenBlad, type KostenRegel, type OmzetRegel } from "@/lib/sheet/kostenParser";
 
 export type { KostenRegel, OmzetRegel };
 

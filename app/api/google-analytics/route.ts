@@ -1,4 +1,4 @@
-import { getAnalyticsPerCountry } from "@/lib/google-analytics";
+import { getAnalyticsPerCountry } from "@/lib/google/google-analytics";
 
 export async function GET() {
     const data = await getAnalyticsPerCountry(new Date("2026-11-01"), new Date("2026-11-30"));

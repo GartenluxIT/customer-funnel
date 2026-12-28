@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { unzipSync, strFromU8 } from "fflate";
-import { metrics, type AdsAccount, type Verdeling } from "@/lib/google-ads";
+import { metrics, type AdsAccount, type Verdeling } from "@/lib/google/google-ads";
 
 /**
  * Microsoft Advertising (Bing) via the Reporting API v13 (REST).

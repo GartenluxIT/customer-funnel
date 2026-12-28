@@ -1,4 +1,4 @@
-import { GA_SITES, getTrafficSources, type GaSite } from "@/lib/google-analytics";
+import { GA_SITES, getTrafficSources, type GaSite } from "@/lib/google/google-analytics";
 import { addDays, todayUTC } from "@/lib/dates";
 
 export async function GET() {

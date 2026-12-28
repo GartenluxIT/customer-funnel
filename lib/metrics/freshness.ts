@@ -1,10 +1,10 @@
 import { addDays, todayUTC, toISO } from "@/lib/dates";
-import { getMetaPerCountry, landen } from "@/lib/meta";
-import { getGoogleAdsSpendPerCountry } from "@/lib/google-ads";
-import { getGoogleAdsLeadsByCountry } from "@/lib/kerncijfers";
-import { getLatestLeadDate } from "@/lib/hubspot-funnel";
-import { getKostenData, laatsteMaand } from "@/lib/marketingkosten";
-import { getMicrosoftDaily } from "@/lib/microsoft-ads";
+import { getMetaPerCountry, landen } from "@/lib/meta/meta";
+import { getGoogleAdsSpendPerCountry } from "@/lib/google/google-ads";
+import { getGoogleAdsLeadsByCountry } from "@/lib/metrics/kerncijfers";
+import { getLatestLeadDate } from "@/lib/hubspot/hubspot-funnel";
+import { getKostenData, laatsteMaand } from "@/lib/sheet/marketingkosten";
+import { getMicrosoftDaily } from "@/lib/microsoft/microsoft-ads";
 
 /**
  * How up to date every source is. Each check is cheap (one day, one query) and

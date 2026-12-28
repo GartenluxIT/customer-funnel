@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { serviceAccount } from "@/lib/google-auth";
+import { serviceAccount } from "@/lib/google/google-auth";
 import { DAY, addDays } from "@/lib/dates";
 
 /**

@@ -1,5 +1,5 @@
 import { addDays, todayUTC, toISO } from "@/lib/dates";
-import { getFirstFollowUps } from "@/lib/lead-status-history";
+import { getFirstFollowUps } from "@/lib/hubspot/lead-status-history";
 import {
     channelOf,
     classify,
@@ -11,7 +11,7 @@ import {
     statusOf,
     type ChannelKey,
     type Contact,
-} from "@/lib/hubspot-funnel";
+} from "@/lib/hubspot/hubspot-funnel";
 
 /*
  * Lead → showroom appointment: the share of the leads that came in and planned an appointment.

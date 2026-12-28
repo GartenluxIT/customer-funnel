@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { MIN_CONVERSIONS, MIN_SPEND, getGoogleAds, rankGoogleAds, type GoogleAdSort } from "@/lib/google-ads-creatives";
+import { MIN_CONVERSIONS, MIN_SPEND, getGoogleAds, rankGoogleAds, type GoogleAdSort } from "@/lib/google/google-ads-creatives";
 import { formatEuro } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";

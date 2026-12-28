@@ -1,4 +1,4 @@
-import type { Verdeling as Data } from "@/lib/google-ads";
+import type { Verdeling as Data } from "@/lib/google/google-ads";
 import { formatNumber, formatShare } from "@/lib/format";
 
 // Categorische kleuren in vaste volgorde, gecontroleerd op kleurenblindheid tegen het donkere oppervlak (#243A5C).

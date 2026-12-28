@@ -1,9 +1,9 @@
 import { cache } from "react";
 import { DAY, addDays, toISO, type Period } from "@/lib/dates";
-import { getGoogleAdsSpend } from "@/lib/google-ads";
-import { getMetaPerCountry, landen } from "@/lib/meta";
-import { getGoogleLeadTotals } from "@/lib/kerncijfers";
-import { getMicrosoftDaily, type MicrosoftFigures } from "@/lib/microsoft-ads";
+import { getGoogleAdsSpend } from "@/lib/google/google-ads";
+import { getMetaPerCountry, landen } from "@/lib/meta/meta";
+import { getGoogleLeadTotals } from "@/lib/metrics/kerncijfers";
+import { getMicrosoftDaily, type MicrosoftFigures } from "@/lib/microsoft/microsoft-ads";
 
 /** The figures the summary row needs, for one slice of the period. */
 export type TrendFigures = {

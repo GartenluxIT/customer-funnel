@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { getKerncijfers, type CountryFigures, type Kerncijfers } from "@/lib/kerncijfers";
+import { getKerncijfers, type CountryFigures, type Kerncijfers } from "@/lib/metrics/kerncijfers";
 import type { ComparisonPeriod } from "@/lib/dates";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PeriodCard from "@/components/ui/PeriodCard";

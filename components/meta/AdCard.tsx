@@ -1,4 +1,4 @@
-import type { AdWithCreative } from "@/lib/meta-ads";
+import type { AdWithCreative } from "@/lib/meta/meta-ads";
 import { CARD, HOVER, TEXT_META } from "@/lib/styles";
 import { formatEuro, formatNumber, formatShare } from "@/lib/format";
 import Flag from "@/components/ui/Flag";
