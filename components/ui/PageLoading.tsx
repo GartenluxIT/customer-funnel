@@ -65,6 +65,7 @@ const GRID: Record<number, string> = {
     3: "md:grid-cols-2 xl:grid-cols-3",
     4: "md:grid-cols-2 xl:grid-cols-4",
     5: "md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5",
+    6: "md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6",
 };
 
 function SectionSkeleton(section: LoadingSection) {

@@ -20,8 +20,10 @@ const googleAds = (k: Kerncijfers): Actuals => ({
 });
 /** Microsoft: conversions count as leads; HubSpot does not split its appointments from Google's yet. */
 const microsoft = (k: Kerncijfers): Actuals => ({ spend: k.microsoftSpend, leads: k.microsoftConversions, appointments: 0 });
+/** ChatGPT Ads: conversions count as leads; HubSpot does not recognise ChatGPT leads yet. */
+const chatgpt = (k: Kerncijfers): Actuals => ({ spend: k.chatgptSpend, leads: k.chatgptConversions, appointments: 0 });
 const total = (k: Kerncijfers): Actuals => {
-    const parts = [meta(k), googleAds(k), microsoft(k)];
+    const parts = [meta(k), googleAds(k), microsoft(k), chatgpt(k)];
     return {
         spend: parts.reduce((s, p) => s + p.spend, 0),
         leads: parts.reduce((s, p) => s + p.leads, 0),
@@ -89,8 +91,9 @@ async function Content({
     const m = targetsFor(rows, from, targetEnd, "meta");
     const g = targetsFor(rows, from, targetEnd, "googleAds");
     const ms = targetsFor(rows, from, targetEnd, "microsoft");
-    const t = totalTargets(m.targets, g.targets, ms.targets);
-    // Microsoft without any target rows is not "missing": it may simply have no targets yet
+    const gpt = targetsFor(rows, from, targetEnd, "chatgpt");
+    const t = totalTargets(m.targets, g.targets, ms.targets, gpt.targets);
+    // Microsoft and ChatGPT without any target rows are not "missing": they may simply have no targets yet
     const missing = [...new Set([...m.missingMonths, ...g.missingMonths])];
 
     const elapsed = Math.round((end.getTime() - from.getTime()) / DAY) + 1;
@@ -105,8 +108,8 @@ async function Content({
                     Google Sheet met de kosten.
                 </Notice>
             )}
-            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
-                <ChannelColumn name="Totaal online" description="Meta + Google Ads + Microsoft" colour="#E8B84A">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+                <ChannelColumn name="Totaal online" description="alle advertentiekanalen" colour="#E8B84A">
                     <Cards actual={total(k)} targets={t} pace={pace} />
                 </ChannelColumn>
                 <ChannelColumn name="Meta" colour="#1877F2">
@@ -117,6 +120,9 @@ async function Content({
                 </ChannelColumn>
                 <ChannelColumn name="Microsoft" description="conversies als leads" colour="#0078D4">
                     <Cards actual={microsoft(k)} targets={ms.targets} pace={pace} appointments={false} />
+                </ChannelColumn>
+                <ChannelColumn name="ChatGPT Ads" description="conversies als leads" colour="#10A37F">
+                    <Cards actual={chatgpt(k)} targets={gpt.targets} pace={pace} appointments={false} />
                 </ChannelColumn>
             </div>
             {pace && (
@@ -131,9 +137,9 @@ async function Content({
 }
 
 /**
- * Targets and budget pacing in columns: total, Meta, Google Ads.
+ * Targets and budget pacing in columns: total, Meta, Google Ads, Microsoft, ChatGPT Ads.
  * - "period": the page's own period against the share of the monthly targets for those days.
- * - "monthToDate": this month so far (for the Dag and Week pages, whose own period is too short to judge).
+ * - "monthToDate": this month so far (for a single day, which is too short to judge).
  */
 export default function TargetsSection({
     start,

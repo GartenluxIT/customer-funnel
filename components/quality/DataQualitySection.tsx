@@ -116,6 +116,7 @@ export async function FreshnessCards() {
             {dayCard("Meta", f.meta)}
             {dayCard("Google Ads", f.googleAds)}
             {dayCard("Microsoft Advertising", f.microsoft)}
+            {f.chatgpt && dayCard("ChatGPT Ads", f.chatgpt)}
             {dayCard("Google Analytics", f.ga4, "GA4 verwerkt tot 48 uur na; cijfers van gisteren kunnen nog iets stijgen.")}
             {hubspotCard}
             {costsCard}

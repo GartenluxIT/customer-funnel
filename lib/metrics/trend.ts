@@ -4,6 +4,7 @@ import { getGoogleAdsSpend } from "@/lib/google/google-ads";
 import { getMetaPerCountry, landen } from "@/lib/meta/meta";
 import { getGoogleLeadTotals } from "@/lib/metrics/kerncijfers";
 import { getMicrosoftDaily, type MicrosoftFigures } from "@/lib/microsoft/microsoft-ads";
+import { getChatgptDaily, type ChatgptFigures } from "@/lib/chatgpt/chatgpt-ads";
 
 /** The figures the summary row needs, for one slice of the period. */
 export type TrendFigures = {
@@ -11,8 +12,10 @@ export type TrendFigures = {
     googleAdsLeads: number;
     /** Microsoft Advertising conversions (UET), counted as leads from ads. */
     microsoftConversions: number;
+    /** ChatGPT Ads conversions, counted as leads from ads. */
+    chatgptConversions: number;
     hubspotAppointments: number;
-    /** Meta + Google Ads + Microsoft. */
+    /** Meta + Google Ads + Microsoft + ChatGPT Ads. */
     onlineSpend: number;
 };
 
@@ -40,8 +43,8 @@ export function splitPeriod(start: Date, end: Date): Period[] {
     return slices;
 }
 
-/** Microsoft for one slice, from the daily report of the whole period (no extra report per slice). */
-function microsoftFor(perDay: Record<string, MicrosoftFigures>, start: Date, end: Date) {
+/** Microsoft or ChatGPT Ads for one slice, from the daily report of the whole period (no extra report per slice). */
+function sliceOf(perDay: Record<string, MicrosoftFigures | ChatgptFigures>, start: Date, end: Date) {
     let spend = 0;
     let conversions = 0;
     for (let d = start; d <= end; d = addDays(d, 1)) {
@@ -52,7 +55,12 @@ function microsoftFor(perDay: Record<string, MicrosoftFigures>, start: Date, end
 }
 
 /** Only the sources the sparklines need. HubSpot is left out: its card has no sparkline. */
-async function figuresFor(start: Date, end: Date, microsoftPerDay: Record<string, MicrosoftFigures>): Promise<TrendFigures> {
+async function figuresFor(
+    start: Date,
+    end: Date,
+    microsoftPerDay: Record<string, MicrosoftFigures>,
+    chatgptPerDay: Record<string, ChatgptFigures>
+): Promise<TrendFigures> {
     const [meta, google, googleAdsSpend] = await Promise.all([
         getMetaPerCountry(start, end),
         getGoogleLeadTotals(start, end),
@@ -60,13 +68,15 @@ async function figuresFor(start: Date, end: Date, microsoftPerDay: Record<string
     ]);
     const metaLeads = landen.reduce((sum, land) => sum + meta[land.code].leads, 0);
     const metaSpend = landen.reduce((sum, land) => sum + meta[land.code].spend, 0);
-    const microsoft = microsoftFor(microsoftPerDay, start, end);
+    const microsoft = sliceOf(microsoftPerDay, start, end);
+    const chatgpt = sliceOf(chatgptPerDay, start, end);
     return {
         metaLeads,
         googleAdsLeads: google.ads,
         microsoftConversions: microsoft.conversions,
+        chatgptConversions: chatgpt.conversions,
         hubspotAppointments: 0, // that card has no sparkline, see SummaryRow
-        onlineSpend: metaSpend + googleAdsSpend + microsoft.spend,
+        onlineSpend: metaSpend + googleAdsSpend + microsoft.spend + chatgpt.spend,
     };
 }
 
@@ -76,12 +86,15 @@ async function figuresFor(start: Date, end: Date, microsoftPerDay: Record<string
  */
 export const getTrend = cache(async (startISO: string, endISO: string): Promise<TrendPoint[]> => {
     const slices = splitPeriod(new Date(`${startISO}T00:00:00Z`), new Date(`${endISO}T00:00:00Z`));
-    const { perDay: microsoftPerDay } = await getMicrosoftDaily(startISO, endISO);
+    const [{ perDay: microsoftPerDay }, { perDay: chatgptPerDay }] = await Promise.all([
+        getMicrosoftDaily(startISO, endISO),
+        getChatgptDaily(startISO, endISO),
+    ]);
     const points: TrendPoint[] = [];
 
     for (let i = 0; i < slices.length; i += PARALLEL) {
         const batch = slices.slice(i, i + PARALLEL);
-        const figures = await Promise.all(batch.map((s) => figuresFor(s.start, s.end, microsoftPerDay)));
+        const figures = await Promise.all(batch.map((s) => figuresFor(s.start, s.end, microsoftPerDay, chatgptPerDay)));
         batch.forEach((s, j) =>
             points.push({ ...s, days: Math.round((s.end.getTime() - s.start.getTime()) / DAY) + 1, figures: figures[j] })
         );

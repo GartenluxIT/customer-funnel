@@ -1,6 +1,6 @@
 # Gartenlüx marketingdashboard
 
-Dit dashboard laat de klantreis zien: van advertentie naar lead, afspraak en offerte. Het haalt cijfers uit HubSpot, Meta Ads, Google Analytics 4, Google Ads, Microsoft Advertising en een Google Sheet met offline kosten en doelen.
+Dit dashboard laat de klantreis zien: van advertentie naar lead, afspraak en offerte. Het haalt cijfers uit HubSpot, Meta Ads, Google Analytics 4, Google Ads, Microsoft Advertising, ChatGPT Ads en een Google Sheet met offline kosten en doelen.
 
 Gebouwd met **Next.js 16** (App Router, Turbopack, `cacheComponents`), React 19, TypeScript en Tailwind CSS 4. Gehost op Vercel.
 
@@ -30,6 +30,8 @@ Zet de variabelen hieronder in `.env.local`. Doe dat ook in Vercel, bij **Settin
 | `MSADS_REFRESH_TOKEN` | Microsoft refresh token. Verloopt na ca. 90 dagen zonder gebruik |
 | `MSADS_DEVELOPER_TOKEN` / `MSADS_CUSTOMER_ID` | Developer token en klant-ID (`cid=` in de URL) |
 | `MSADS_ACCOUNTS` | `account-ID:LAND`, met het getal achter `aid=` in de URL, bijv. `123456789:DE` |
+| `OPENAI_ADS_API_KEY` | API-sleutel van ChatGPT Ads (Ads Manager → Settings). Eén sleutel hoort bij één advertentieaccount |
+| `OPENAI_ADS_ACCOUNT_ID` | Alleen nodig bij een partnersleutel: het ID van het advertentieaccount |
 | `KOSTEN_SHEET_ID` | Google Sheet met offline kosten en omzet |
 | `KOSTEN_SHEET_TAB` / `DOELEN_SHEET_TAB` | Tabbladen, standaard `Blad1` en `Doelen` |
 
@@ -65,15 +67,16 @@ De tabbalk heeft twee regels en blijft bovenaan staan als je scrolt:
 | Kanalen | Meta | `/meta` | De funnel, per land, de best en slechtst presterende advertenties |
 | | Google Ads | `/google-ads` | De funnel, per account, conversies, advertenties, campagnes |
 | | Microsoft | `/microsoft` | De funnel, per account, advertenties, campagnes |
+| | ChatGPT Ads | `/chatgpt` | De funnel, per land, campagnes |
 | Website | – | `/analytics` | Websitecijfers uit GA4, per site en per land |
 | Leads & sales | HubSpot | `/hubspot` | De funnel van lead tot offerte, per bron, afspraken, per land |
 | | Sales | `/sales` | Opvolgsnelheid, afspraak → offerte, afvalredenen, per land of per verkoper |
 | Kosten | – | `/offline` | Offline kosten uit de Sheet, per kanaal en per categorie |
 
-- **Statusknop:** gaat naar Datakwaliteit (`/data-quality`: platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is, en waar de HubSpot-leads vandaan komen). De stip en het aantal meldingen gaan over hoe actueel Meta, Google Ads, Microsoft, GA4, HubSpot en het kostenoverzicht zijn. Als je met de muis over de knop gaat, zie je welke bron achterloopt. Wanneer een bron "achter" loopt, staat op één plek: `lib/status.ts`. Zowel de knop als de kaartjes op Datakwaliteit gebruiken die grenzen. De status wordt opgehaald via `/api/status` en 10 minuten bewaard.
+- **Statusknop:** gaat naar Datakwaliteit (`/data-quality`: platform tegenover HubSpot, ontbrekende velden, hoe actueel elke bron is, en waar de HubSpot-leads vandaan komen). De stip en het aantal meldingen gaan over hoe actueel Meta, Google Ads, Microsoft, ChatGPT Ads, GA4, HubSpot en het kostenoverzicht zijn. Als je met de muis over de knop gaat, zie je welke bron achterloopt. Wanneer een bron "achter" loopt, staat op één plek: `lib/metrics/status.ts`. Zowel de knop als de kaartjes op Datakwaliteit gebruiken die grenzen. De status wordt opgehaald via `/api/status` en 10 minuten bewaard.
 - **PDF-knop:** de PDF komt op wit papier, in het lichte thema uit `components/navigation/pdf-theme.css`.
 
-De onderdelen en pagina's staan in `SECTIONS` in `app/dashboard-tabs.tsx`. Een pagina toevoegen, zoals ChatGPT Ads: voeg een regel toe aan het juiste onderdeel en maak de map in `app/`.
+De onderdelen en pagina's staan in `SECTIONS` in `app/dashboard-tabs.tsx`. Een pagina toevoegen: voeg een regel toe aan het juiste onderdeel en maak de map in `app/`.
 
 ### Periode en vergelijking
 
@@ -92,13 +95,23 @@ De onderdelen en pagina's staan in `SECTIONS` in `app/dashboard-tabs.tsx`. Een p
 ## Mappen
 
 ```
-app/                 pagina's, tabbalk (dashboard-tabs.tsx), api/ad-image (afbeeldingen-proxy)
-components/ui/       bouwstenen: KpiCard, SectionHeading, Notice, PeriodCard …
-components/overview/ Overzicht: kanaalkolommen, landenkeuze
-components/navigation/ tabbalk-onderdelen: datumknop, PDF-knop, TabLink
-components/…         per onderwerp: costs, targets, quality, hubspot, meta, google-ads, analytics, icons
-lib/                 data ophalen en rekenen (één bestand per bron) + dates, format, styles
+app/                    pagina's, tabbalk (dashboard-tabs.tsx), api/ (status, ad-image)
+components/ui/          bouwstenen: KpiCard, SectionHeading, Notice, PeriodCard …
+components/navigation/  tabbalk-onderdelen: datumknop, statusknop, PDF-knop, links
+components/overview/    Overzicht: klantreis, lead → afspraak, kanaalkolommen, landenkeuze
+components/…            per onderwerp: costs, targets, quality, hubspot, meta, google-ads, analytics, icons
+lib/                    gedeeld: dates.ts, format.ts, styles.ts
+lib/hubspot/            HubSpot: verbinding, leads en funnel, statusgeschiedenis
+lib/google/             Google: aanmelding, Google Ads, advertenties, GA4
+lib/meta/               Meta: cijfers per land, advertenties
+lib/microsoft/          Microsoft Advertising
+lib/chatgpt/            ChatGPT Ads (OpenAI Ads API)
+lib/sheet/              Google Sheet: offline kosten (marketingkosten, kostenParser), doelen (targets)
+lib/metrics/            berekeningen over de bronnen heen: kerncijfers, trend, afspraken, klantreis,
+                        bronnen van leads, sales, Analytics-totalen, actualiteit en status
 ```
+
+Vuistregel: haalt een bestand gegevens op bij één systeem, dan hoort het in de map van dat systeem. Combineert of berekent het, dan in `lib/metrics/`.
 
 ## Stijl aanpassen
 
@@ -122,8 +135,8 @@ Werk dit **één keer per maand** bij, zodra de facturen binnen zijn.
 
 Regels:
 - **Nieuw jaar:** kopieer het blok van het vorige jaar onder het laatste blok. Zet in de eerste regel `Bron 2027`, met daarnaast de 12 maandnamen. Maak de bedragen leeg.
-- **Nieuw kanaal:** voeg een regel toe in het blok. Het dashboard herkent het kanaal aan een woord in de naam, zoals "Zeitungen", "Radio" of "Mastreclame". Een onbekende naam komt onder **Overig (nieuw kanaal)** en wordt gemeld op de pagina Offline. Wil je het in een vaste categorie, voeg het woord dan toe in `lib/kostenParser.ts`.
-- **Meta, Google en Microsoft** mag je laten staan. Het dashboard haalt die kosten per dag uit de API's en telt deze regels niet dubbel.
+- **Nieuw kanaal:** voeg een regel toe in het blok. Het dashboard herkent het kanaal aan een woord in de naam, zoals "Zeitungen", "Radio" of "Mastreclame". Een onbekende naam komt onder **Overig (nieuw kanaal)** en wordt gemeld op de pagina Offline. Wil je het in een vaste categorie, voeg het woord dan toe in `lib/sheet/kostenParser.ts`.
+- **Meta, Google, Microsoft en ChatGPT** mag je laten staan. Het dashboard haalt die kosten per dag uit de API's en telt deze regels niet dubbel.
 - **Regels die beginnen met** `Summe`, `Totale`, `Totaal` of `%` worden overgeslagen. Kolommen zoals "1e halfjaar" ook.
 - **Gebruik geen kostenregels per week of per dag.** Offline kosten bestaan alleen per hele maand. Een periode die geen hele maand is, toont daarom alleen online kosten.
 
@@ -137,7 +150,7 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 | 2027-01 | Google Ads | 30500 | 92 | 9 | 3100 |
 | 2027-01 | Microsoft | 700 | 5 | | |
 
-- **Per maand en per kanaal één regel.** Kanaal is `Meta`, `Google Ads` of `Microsoft`.
+- **Per maand en per kanaal één regel.** Kanaal is `Meta`, `Google Ads`, `Microsoft` of `ChatGPT`.
 - **Doel aanpassen:** overschrijf het getal in de cel.
 - **Maand toevoegen:** voeg drie regels toe met de nieuwe maand.
 - **Geen doel:** laat de cel leeg. Het kaartje toont dan "Geen doel ingevuld".
@@ -147,10 +160,12 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 
 ## Hoe er geteld wordt
 
-- **Lead (HubSpot):** contact aangemaakt in de periode, met lifecycle stage Lead of verder, of met een lead status. **Imports tellen nooit mee:** bij Gartenlüx zijn dat bestaande klanten uit Thinkwise, geen nieuwe aanvragen (`isImported` in `lib/hubspot-funnel.ts`). Datakwaliteit toont ze als aparte regel. De funnel volgt de lead status: In contact → Appointment → Quote sent → Quote accepted.
-- **Lead → showroomafspraak:** het aandeel van de leads uit de periode met lead status Appointment of verder. Per kanaal (de oorspronkelijke bron in HubSpot; Google Ads en Microsoft samen als "betaald zoeken") en per land. Code: `lib/appointments.ts`.
-- **De klantreis:** websitebezoeken (GA4, de sites die in het totaal meetellen) → leads → in contact → afspraak → offerte verstuurd → offerte geaccepteerd (HubSpot, lead status van nu). Showroombezoek en order zijn grijs tot de koppeling met Thinkwise er is. Elke stap linkt naar de pagina die hem verklaart, met dezelfde periode. Code: `lib/journey.ts`, `components/overview/JourneyFunnel.tsx`.
-- **Snelheid van opvolgen:** tijd van het binnenkomen van de lead tot de eerste opvolging: het eerste moment dat de lead status van New naar iets anders ging (uit de statusgeschiedenis van HubSpot), of een eerder vastgelegd gesprek of e-mail (`hs_sa_first_engagement_date`). In vijf groepen, met per groep het afspraakpercentage. Altijd gemeten over 12 weken leads die tot 14 dagen voor het einde van de periode binnenkwamen. De geschiedenis wordt per lead één keer opgehaald en in het geheugen van de server bewaard (`lib/lead-status-history.ts`).
+- **Lead (HubSpot):** contact aangemaakt in de periode, met lifecycle stage Lead of verder, of met een lead status. **Imports tellen nooit mee:** bij Gartenlüx zijn dat bestaande klanten uit Thinkwise, geen nieuwe aanvragen (`isImported` in `lib/hubspot/hubspot-funnel.ts`). Datakwaliteit toont ze als aparte regel. De funnel volgt de lead status: In contact → Appointment → Quote sent → Quote accepted.
+- **Online kosten:** Meta + Google Ads + Microsoft + ChatGPT Ads, per dag uit de API's. Ze tellen mee in "Online marketingkosten", "Kosten per lead (online)", de totale marketingkosten en het budget bij de doelen.
+- **Leads uit advertenties:** Meta-leads + Google Ads-leads (GA4) + Microsoft-conversies + ChatGPT-conversies.
+- **Lead → showroomafspraak:** het aandeel van de leads uit de periode met lead status Appointment of verder. Per kanaal (de oorspronkelijke bron in HubSpot; Google Ads en Microsoft samen als "betaald zoeken") en per land. Code: `lib/metrics/appointments.ts`.
+- **De klantreis:** websitebezoeken (GA4, de sites die in het totaal meetellen) → leads → in contact → afspraak → offerte verstuurd → offerte geaccepteerd (HubSpot, lead status van nu). Showroombezoek en order zijn grijs tot de koppeling met Thinkwise er is. Elke stap linkt naar de pagina die hem verklaart, met dezelfde periode. Code: `lib/metrics/journey.ts`, `components/overview/JourneyFunnel.tsx`.
+- **Snelheid van opvolgen:** tijd van het binnenkomen van de lead tot de eerste opvolging: het eerste moment dat de lead status van New naar iets anders ging (uit de statusgeschiedenis van HubSpot), of een eerder vastgelegd gesprek of e-mail (`hs_sa_first_engagement_date`). In vijf groepen, met per groep het afspraakpercentage. Altijd gemeten over 12 weken leads die tot 14 dagen voor het einde van de periode binnenkwamen. De geschiedenis wordt per lead één keer opgehaald en in het geheugen van de server bewaard (`lib/hubspot/lead-status-history.ts`).
 - **Per instroomweek:** dezelfde berekening per week waarin de leads binnenkwamen (maandag t/m zondag, Nederlandse tijd), voor de laatste 12 weken tot het einde van de periode. Weken van minder dan 14 dagen geleden zijn gearceerd en tellen niet mee in het gemiddelde.
 - **Land:**
   - Meta: het land waar de advertentie werd getoond
@@ -170,5 +185,5 @@ Werk dit bij als het budget of het plan verandert, en vul **vóór elk nieuw kwa
 
 ## Nog niet gebouwd
 
-- ChatGPT Ads
+- ChatGPT-leads in HubSpot herkennen (bron), voor afspraken en kosten per afspraak
 - Thinkwise: showroombezoeken, offertes, orders en omzet (vult de grijze stappen Showroombezoek en Order in de klantreis)

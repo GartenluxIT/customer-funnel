@@ -165,3 +165,51 @@ export const getChatgptReport = cache(async (startISO: string, endISO: string): 
 
     return { totaal, countries, campagnes, countryConversions, errors };
 });
+
+/* ---------- daily figures for Overzicht, the sparklines and the targets ---------- */
+
+export type ChatgptFigures = { spend: number; conversions: number };
+
+/** The date (yyyy-mm-dd) of a Unix time in the account's time zone. */
+const dayIn = (unixSeconds: number, timeZone: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(unixSeconds * 1000));
+
+/**
+ * Spend and conversions of a period: in total, per country and per day. Same shape as getMicrosoftDaily.
+ * Never throws: when ChatGPT Ads is not set up everything is 0; when a request fails, `errors` says why.
+ */
+export const getChatgptDaily = cache(
+    async (startISO: string, endISO: string): Promise<{ total: ChatgptFigures; perCountry: Record<string, ChatgptFigures>; perDay: Record<string, ChatgptFigures>; errors: string[] }> => {
+        const empty = { total: { spend: 0, conversions: 0 }, perCountry: {}, perDay: {}, errors: [] as string[] };
+        if (!CHATGPT_CONFIGURED) return empty;
+
+        const errors: string[] = [];
+        const total: ChatgptFigures = { spend: 0, conversions: 0 };
+        const perDay: Record<string, ChatgptFigures> = {};
+        try {
+            const tz = await accountTimezone();
+            // per campaign per day: the same fields as the campaign report, which the API is known to accept
+            const rows = await insights(startISO, endISO, {
+                level: "campaign",
+                granularity: "daily",
+                fields: ["campaign.id", "campaign.spend", "campaign.conversions"],
+            });
+            for (const r of rows) {
+                const day = r.start_time ? dayIn(Number(r.start_time), tz) : String(r.readable_time ?? "").slice(0, 10);
+                const d = (perDay[day] ??= { spend: 0, conversions: 0 });
+                d.spend += n(r.spend);
+                d.conversions += n(r.conversions);
+                total.spend += n(r.spend);
+                total.conversions += n(r.conversions);
+            }
+        } catch (err) {
+            errors.push((err as Error).message);
+        }
+
+        // per country from the report the ChatGPT page uses as well (the same request, cached)
+        const report = await getChatgptReport(startISO, endISO);
+        const perCountry = Object.fromEntries(report.countries.map((c) => [c.code, { spend: c.totaal.spend, conversions: c.totaal.conversions }]));
+
+        return { total, perCountry, perDay, errors };
+    }
+);

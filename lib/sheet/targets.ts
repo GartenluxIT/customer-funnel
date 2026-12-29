@@ -16,7 +16,7 @@ const SHEET_ID = process.env.KOSTEN_SHEET_ID;
 const TAB = process.env.DOELEN_SHEET_TAB ?? "Doelen";
 const auth = serviceAccount(["https://www.googleapis.com/auth/spreadsheets.readonly"]);
 
-export type TargetChannel = "meta" | "googleAds" | "microsoft";
+export type TargetChannel = "meta" | "googleAds" | "microsoft" | "chatgpt";
 
 export type Targets = {
     budget?: number;
@@ -54,6 +54,7 @@ function parseChannel(value: unknown): TargetChannel | null {
     const text = String(value ?? "").toLowerCase();
     if (text.includes("meta") || text.includes("facebook")) return "meta";
     if (text.includes("microsoft") || text.includes("bing")) return "microsoft";
+    if (text.includes("chatgpt") || text.includes("openai")) return "chatgpt";
     if (text.includes("google")) return "googleAds";
     return null;
 }

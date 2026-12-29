@@ -14,7 +14,7 @@ export type Judgement = { level: StatusLevel; status: string; short: string };
 
 const UNREACHABLE: Judgement = { level: "bad", status: "Fout bij ophalen", short: "niet bereikbaar" };
 
-/** Daily sources (Meta, Google Ads, Microsoft, GA4): up to date when yesterday has data. */
+/** Daily sources (Meta, Google Ads, Microsoft, ChatGPT Ads, GA4): up to date when yesterday has data. */
 export function judgeDay(f: Extract<Freshness, { kind: "day" }>): Judgement {
     if (f.error) return UNREACHABLE;
     const yesterday = addDays(todayUTC(), -1);
@@ -54,6 +54,7 @@ export async function getDataStatus(): Promise<DataStatus> {
         ["Meta", f.meta.kind === "day" ? judgeDay(f.meta) : null],
         ["Google Ads", f.googleAds.kind === "day" ? judgeDay(f.googleAds) : null],
         ["Microsoft", f.microsoft.kind === "day" ? judgeDay(f.microsoft) : null],
+        ["ChatGPT Ads", f.chatgpt?.kind === "day" ? judgeDay(f.chatgpt) : null],
         ["GA4", f.ga4.kind === "day" ? judgeDay(f.ga4) : null],
         ["HubSpot", f.hubspot.kind === "moment" ? judgeHubspot(f.hubspot) : null],
         ["Kostenoverzicht", f.costs.kind === "month" ? judgeCosts(f.costs) : null],

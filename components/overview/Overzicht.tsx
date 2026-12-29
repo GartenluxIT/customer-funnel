@@ -23,6 +23,7 @@ import Flag from "@/components/ui/Flag";
 const HUBSPOT = "#FF7A59";
 const META = "#1877F2";
 const MICROSOFT = "#0078D4";
+const CHATGPT = "#10A37F";
 
 const icon = (kind: MetricSoort, colour: string | typeof GOOGLE_KLEUREN, symbolColour?: string) =>
     typeof colour === "string" ? (
@@ -99,6 +100,16 @@ const CHANNELS: Channel[] = [
             { label: "Leads (GA4)", key: "microsoftLeads", format: "number", icon: icon("formulier", MICROSOFT), split: share((c) => c.microsoftLeads) },
             { label: "Uitgaven", key: "microsoftSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", MICROSOFT), split: share((c) => c.microsoftSpend) },
             { label: "Kosten per conversie", key: "microsoftCpa", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", MICROSOFT), split: rate((c) => c.microsoftSpend, (c) => c.microsoftConversions) },
+        ],
+    },
+    {
+        name: "ChatGPT Ads",
+        description: "conversies volgens ChatGPT Ads",
+        colour: CHATGPT,
+        cards: [
+            { label: "Conversies", key: "chatgptConversions", format: "number", icon: icon("conversies", CHATGPT), split: share((c) => c.chatgptConversions) },
+            { label: "Uitgaven", key: "chatgptSpend", format: "currency", higherIsBetter: false, icon: icon("kosten", CHATGPT), split: share((c) => c.chatgptSpend) },
+            { label: "Kosten per conversie", key: "chatgptCpa", format: "currency", higherIsBetter: false, icon: icon("kostenPerConversie", CHATGPT), split: rate((c) => c.chatgptSpend, (c) => c.chatgptConversions) },
         ],
     },
     {
@@ -184,7 +195,7 @@ export default async function Overzicht({
         });
 
     const channelGrid = (country?: string) => (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
             {CHANNELS.map((ch) => (
                 <ChannelColumn key={ch.name} name={ch.name} description={ch.description} colour={ch.colour}>
                     {renderCards(ch.cards, country)}
@@ -226,7 +237,11 @@ export default async function Overzicht({
                         Microsoft niet (volledig) opgehaald; de online kosten missen dat deel. {current.microsoftError}
                     </Notice>
                 )}
-                <Notice>ChatGPT Ads komt hier als eigen kolom zodra de koppeling klaar is.</Notice>
+                {current.chatgptError && (
+                    <Notice tone="warning">
+                        ChatGPT Ads niet (volledig) opgehaald; de online kosten missen dat deel. {current.chatgptError}
+                    </Notice>
+                )}
             </div>
 
             <OfflineHeading start={start} end={end} />

@@ -23,7 +23,7 @@ type SummaryDef = {
 };
 
 /** Leads from ads: Meta leads + Google Ads leads (GA4) + Microsoft conversions. */
-const adLeads = (k: TrendFigures) => k.metaLeads + k.googleAdsLeads + k.microsoftConversions;
+const adLeads = (k: TrendFigures) => k.metaLeads + k.googleAdsLeads + k.microsoftConversions + k.chatgptConversions;;
 
 /** The four numbers that answer "how are we doing?". Change the list here to show other headlines. */
 const SUMMARY: SummaryDef[] = [

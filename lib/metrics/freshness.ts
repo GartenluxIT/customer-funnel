@@ -5,6 +5,7 @@ import { getGoogleAdsLeadsByCountry } from "@/lib/metrics/kerncijfers";
 import { getLatestLeadDate } from "@/lib/hubspot/hubspot-funnel";
 import { getKostenData, laatsteMaand } from "@/lib/sheet/marketingkosten";
 import { getMicrosoftDaily } from "@/lib/microsoft/microsoft-ads";
+import { CHATGPT_CONFIGURED, getChatgptDaily } from "@/lib/chatgpt/chatgpt-ads";
 
 /**
  * How up to date every source is. Each check is cheap (one day, one query) and
@@ -30,7 +31,7 @@ async function latestDay(hasData: (day: Date) => Promise<boolean>): Promise<Fres
 }
 
 export async function getFreshness() {
-    const [meta, googleAds, microsoft, ga4, hubspot, costs] = await Promise.all([
+    const [meta, googleAds, microsoft, chatgpt, ga4, hubspot, costs] = await Promise.all([
         latestDay(async (d) => {
             const m = await getMetaPerCountry(d, d);
             return landen.some((l) => m[l.code].spend > 0);
@@ -42,6 +43,14 @@ export async function getFreshness() {
             if (ms.errors.length && ms.total.spend === 0) throw new Error(ms.errors.join(" · "));
             return ms.total.spend > 0;
         }),
+        // ChatGPT Ads: only checked when it is set up (OPENAI_ADS_API_KEY)
+        CHATGPT_CONFIGURED
+            ? latestDay(async (d) => {
+                const gpt = await getChatgptDaily(toISO(d), toISO(d));
+                if (gpt.errors.length && gpt.total.spend === 0) throw new Error(gpt.errors.join(" · "));
+                return gpt.total.spend > 0;
+            })
+            : Promise.resolve<Freshness | null>(null),
         latestDay(async (d) => Object.values(await getGoogleAdsLeadsByCountry(d, d)).some((g) => g.sessions > 0)),
         getLatestLeadDate()
             .then((latest): Freshness => ({ kind: "moment", latest }))
@@ -50,5 +59,5 @@ export async function getFreshness() {
             .then((data): Freshness => ({ kind: "month", month: laatsteMaand(data), updated: data.bijgewerkt }))
             .catch((err: Error): Freshness => ({ kind: "month", month: null, updated: null, error: err.message })),
     ]);
-    return { meta, googleAds, microsoft, ga4, hubspot, costs };
+    return { meta, googleAds, microsoft, chatgpt, ga4, hubspot, costs };
 }

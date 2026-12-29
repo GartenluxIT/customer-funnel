@@ -2,6 +2,7 @@ import { getHubspotFigures } from "@/lib/hubspot/hubspot-funnel";
 import { GA_SITES, getGoogleLeadsPerCountry, type GaSite } from "@/lib/google/google-analytics";
 import { getGoogleAdsSpendPerCountry } from "@/lib/google/google-ads";
 import { getMicrosoftDaily } from "@/lib/microsoft/microsoft-ads";
+import { getChatgptDaily } from "@/lib/chatgpt/chatgpt-ads";
 import { getMetaPerCountry, landen, type LandCode } from "@/lib/meta/meta";
 import { toISO } from "@/lib/dates";
 
@@ -61,6 +62,8 @@ export type CountryFigures = {
     microsoftConversions: number;
     /** Microsoft Advertising leads according to GA4 (bing / cpc). */
     microsoftLeads: number;
+    chatgptSpend: number;
+    chatgptConversions: number;
     hubspotLeads: number;
     hubspotAppointments: number;
     hubspotQuotes: number;
@@ -106,7 +109,13 @@ export type Kerncijfers = {
     microsoftCpl: number;
     /** Set when a Microsoft account could not be read; the totals then miss that account. */
     microsoftError?: string;
-    /** Meta + Google Ads + Microsoft. */
+    /** ChatGPT Ads: spend and conversions (ChatGPT Ads pixel or Conversions API), per the OpenAI Ads API. */
+    chatgptSpend: number;
+    chatgptConversions: number;
+    chatgptCpa: number;
+    /** Set when ChatGPT Ads could not be read; the online spend then misses it. */
+    chatgptError?: string;
+    /** Meta + Google Ads + Microsoft + ChatGPT Ads. */
     onlineSpend: number;
     metaCpl: number; // kosten per Meta-lead
     googleAdsCpl: number; // Google Ads-kosten per lead volgens GA4
@@ -114,12 +123,13 @@ export type Kerncijfers = {
 
 /** Alle kerncijfers voor één periode, uit alle online bronnen, ook per land. */
 export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfers> {
-    const [hubspot, meta, ga, adsSpend, microsoft] = await Promise.all([
+    const [hubspot, meta, ga, adsSpend, microsoft, chatgpt] = await Promise.all([
         getHubspotFigures(toISO(start), toISO(end)),
         getMetaPerCountry(start, end),
         getGoogleAdsLeadsByCountry(start, end),
         getGoogleAdsSpendPerCountry(start, end),
         getMicrosoftDaily(toISO(start), toISO(end)),
+        getChatgptDaily(toISO(start), toISO(end)),
     ]);
 
     const countries = Object.fromEntries(
@@ -141,6 +151,8 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
                     microsoftSpend: microsoft.perCountry[code]?.spend ?? 0,
                     microsoftConversions: microsoft.perCountry[code]?.conversions ?? 0,
                     microsoftLeads: g?.microsoftLeads ?? 0,
+                    chatgptSpend: chatgpt.perCountry[code]?.spend ?? 0,
+                    chatgptConversions: chatgpt.perCountry[code]?.conversions ?? 0,
                     hubspotLeads: h?.leads ?? 0,
                     hubspotAppointments: h?.appointments ?? 0,
                     hubspotQuotes: h?.quotes ?? 0,
@@ -185,7 +197,11 @@ export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfer
         microsoftLeads,
         microsoftCpl: microsoftLeads ? microsoft.total.spend / microsoftLeads : 0,
         microsoftError: microsoft.errors.length ? microsoft.errors.join(" · ") : undefined,
-        onlineSpend: metaSpend + googleAdsSpend + microsoft.total.spend,
+        chatgptSpend: chatgpt.total.spend,
+        chatgptConversions: chatgpt.total.conversions,
+        chatgptCpa: chatgpt.total.conversions ? chatgpt.total.spend / chatgpt.total.conversions : 0,
+        chatgptError: chatgpt.errors.length ? chatgpt.errors.join(" · ") : undefined,
+        onlineSpend: metaSpend + googleAdsSpend + microsoft.total.spend + chatgpt.total.spend,
         metaCpl: metaLeads ? metaSpend / metaLeads : 0,
         googleAdsCpl: googleAdsLeads ? googleAdsSpend / googleAdsLeads : 0,
     };
