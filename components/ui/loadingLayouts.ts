@@ -34,4 +34,6 @@ export const LOADING = {
     /** Datakwaliteit: arrive? complete? up to date? · per country */
     dataQuality: { sections: [{ columns: [3, 3, 5] }, { columns: [3, 3, 3] }] },
 
+    chatgpt: { summary: true, funnel: { steps: 3 }, sections: [{ columns: [5] }, { columns: [3] }] },
+
 } satisfies Record<string, LoadingLayout>;

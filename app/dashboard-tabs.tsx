@@ -19,7 +19,7 @@ const SECTIONS = [
       { label: "Meta", href: "/meta" },
       { label: "Google Ads", href: "/google-ads" },
       { label: "Microsoft", href: "/microsoft" },
-      // { label: "ChatGPT Ads", href: "/chatgpt" },
+      { label: "ChatGPT Ads", href: "/chatgpt" },
     ],
   },
   { label: "Website", pages: [{ label: "Analytics", href: "/analytics" }] },
