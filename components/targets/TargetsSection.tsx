@@ -67,6 +67,20 @@ function Cards({
     );
 }
 
+/** The days the targets are judged on. Month to date: from the 1st; the targets are those of the whole month. */
+function judgedRange(start: Date, end: Date, mode: "period" | "monthToDate") {
+    const from = mode === "monthToDate" ? new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 1)) : start;
+    const monthEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0));
+    return { from, monthEnd, targetEnd: mode === "monthToDate" ? monthEnd : end };
+}
+
+const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+/** "04-2026" → "april 2026". */
+const monthName = (key: string) => {
+    const [month, year] = key.split("-");
+    return `${MONTHS[Number(month) - 1] ?? month} ${year}`;
+};
+
 async function Content({
     start,
     end,
@@ -78,10 +92,7 @@ async function Content({
     mode: "period" | "monthToDate";
     figures?: Kerncijfers;
 }) {
-    // month to date: from the 1st of the month of `end`; the targets are those of the whole month
-    const from = mode === "monthToDate" ? new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 1)) : start;
-    const monthEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0));
-    const targetEnd = mode === "monthToDate" ? monthEnd : end;
+    const { from, monthEnd, targetEnd } = judgedRange(start, end, mode);
 
     const [{ rows, error }, k] = await Promise.all([
         getTargetRows(),
@@ -104,7 +115,7 @@ async function Content({
         <>
             {(error || missing.length > 0) && (
                 <Notice tone="warning" className="mb-4">
-                    {error ?? `Nog geen doelen ingevuld voor ${missing.join(", ")}.`} Vul het tabblad &quot;Doelen&quot; in de
+                    {error ?? `Nog geen doelen ingevuld voor ${missing.map(monthName).join(", ")}.`} Vul het tabblad &quot;Doelen&quot; in de
                     Google Sheet met de kosten.
                 </Notice>
             )}
@@ -159,21 +170,78 @@ export default function TargetsSection({
             ? `Deze maand tot nu toe: ${toNL(monthStart)} – ${toNL(end)}, tegen de doelen van de hele maand`
             : `${toNL(start)} – ${toNL(end)}, tegen het deel van de maanddoelen voor deze dagen`;
 
+    const title = mode === "monthToDate" ? "Doelen & budget deze maand" : "Doelen & budget";
+
     return (
         <section>
-            <CollapsedSection
-                heading={
-                    <SectionHeading
-                        title={mode === "monthToDate" ? "Doelen & budget deze maand" : "Doelen & budget"}
-                        subtitle={subtitle}
-                        aside={<Chevron />}
-                    />
-                }
-            >
-                <Suspense fallback={<Notice>Doelen en budget ophalen…</Notice>}>
-                    <Content start={start} end={end} mode={mode} figures={figures} />
-                </Suspense>
-            </CollapsedSection>
+            {/* until the Sheet is read: the closed title as usual */}
+            <Suspense fallback={<SectionHeading title={title} subtitle={subtitle} aside={<Chevron />} />}>
+                <Targets start={start} end={end} mode={mode} figures={figures} title={title} subtitle={subtitle} />
+            </Suspense>
         </section>
+    );
+}
+
+/**
+ * Decides from the Sheet what the title says, so you see it without opening the section:
+ * - no targets at all for these days (or the Sheet cannot be read): grey title with the reason, nothing to open;
+ * - targets for part of the period: the missing months next to the arrow, the details inside;
+ * - everything there: the closed section as usual.
+ */
+async function Targets({
+    start,
+    end,
+    mode,
+    figures,
+    title,
+    subtitle,
+}: {
+    start: Date;
+    end: Date;
+    mode: "period" | "monthToDate";
+    figures?: Kerncijfers;
+    title: string;
+    subtitle: string;
+}) {
+    const { rows, error } = await getTargetRows();
+    const { from, targetEnd } = judgedRange(start, end, mode);
+    const channels = (["meta", "googleAds", "microsoft", "chatgpt"] as const).map((c) => targetsFor(rows, from, targetEnd, c));
+    const none = channels.every((c) => Object.keys(c.targets).length === 0);
+    const missing = [...new Set([...channels[0].missingMonths, ...channels[1].missingMonths])].map(monthName);
+
+    if (error || none) {
+        const months = [...new Set(channels[0].missingMonths)].map(monthName);
+        return (
+            <SectionHeading
+                title={title}
+                subtitle={subtitle}
+                unavailable={
+                    error
+                        ? "Het tabblad Doelen kon niet worden gelezen"
+                        : `Geen doelen voor ${months.length > 0 ? months.join(", ") : "deze periode"} · vul het tabblad Doelen in de Sheet`
+                }
+            />
+        );
+    }
+
+    return (
+        <CollapsedSection
+            heading={
+                <SectionHeading
+                    title={title}
+                    subtitle={subtitle}
+                    aside={
+                        <div className="flex items-center gap-3">
+                            {missing.length > 0 && <span className="text-xs text-amber-500">Geen doelen voor {missing.join(", ")}</span>}
+                            <Chevron />
+                        </div>
+                    }
+                />
+            }
+        >
+            <Suspense fallback={<Notice>Doelen en budget ophalen…</Notice>}>
+                <Content start={start} end={end} mode={mode} figures={figures} />
+            </Suspense>
+        </CollapsedSection>
     );
 }

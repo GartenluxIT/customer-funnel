@@ -17,7 +17,6 @@ import { GOOGLE_KLEUREN } from "@/components/icons/MetricIcon";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import Flag from "@/components/ui/Flag";
-import Notice from "@/components/ui/Notice";
 import QueryLink from "@/components/navigation/QueryLink";
 import {
   BADGE,
@@ -67,17 +66,17 @@ export default function AppointmentSection({
         title="Van lead naar showroomafspraak"
         subtitle="Hoeveel procent van de leads plant een afspraak, per kanaal, per land en per instroomweek"
       >
-        <Suspense fallback={<Notice>Afspraken per kanaal ophalen…</Notice>}>
+        <Suspense fallback={<RateGridLoading />}>
           <Rates start={start} end={end} comparisons={comparisons} />
         </Suspense>
         <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-5">
           <div className="min-w-0 xl:col-span-3">
-            <Suspense fallback={<Notice>Afspraken per instroomweek ophalen…</Notice>}>
+            <Suspense fallback={<CohortChartLoading />}>
               <Cohorts end={end} />
             </Suspense>
           </div>
           <div className="min-w-0 xl:col-span-2">
-            <Suspense fallback={<Notice>Snelheid van opvolgen ophalen…</Notice>}>
+            <Suspense fallback={<SpeedChartLoading />}>
               <Speed end={end} />
             </Suspense>
           </div>
@@ -242,9 +241,8 @@ export function CohortChart({ weeks }: { weeks: CohortWeek[] }) {
         <div className="absolute inset-0 flex items-end gap-2">
           {weeks.map((w) => {
             const height = w.rate === null ? 0 : Math.max(2, (w.rate / top) * 100);
-            const description = `Week ${w.week} (${range(w)}): ${ofLeads(w)} plande een afspraak${w.rate !== null ? ` (${formatShare(w.rate)})` : ""}${
-              w.mature ? "" : ` · nog in ontwikkeling, ${w.age < 0 ? 0 : w.age} dagen geleden`
-            }`;
+            const description = `Week ${w.week} (${range(w)}): ${ofLeads(w)} plande een afspraak${w.rate !== null ? ` (${formatShare(w.rate)})` : ""}${w.mature ? "" : ` · nog in ontwikkeling, ${w.age < 0 ? 0 : w.age} dagen geleden`
+              }`;
             return (
               <div key={w.start.getTime()} role="listitem" title={description} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
                 <span className={`text-[11px] tabular-nums ${w.mature ? "text-gray-900" : "text-gray-500"}`}>{w.rate === null ? "–" : formatShare(w.rate)}</span>
@@ -350,15 +348,124 @@ export function SpeedChart({ speed }: { speed: SpeedFigures }) {
 
       <p className={`${NOTE} mt-auto pt-4`}>
         <span>
-        Eerste opvolging = het eerste moment dat de lead status van New naar iets anders ging (Attempted to contact, In contact…), of
-        een eerder vastgelegd gesprek of e-mail. Nog niet opgevolgd = de status staat nog op New. Leads die &apos;s nachts of in het
-        weekend binnenkomen, worden vanzelf later opgevolgd.{" "}
-        <QueryLink href="/sales" className="text-gray-900 underline decoration-white/30 underline-offset-2 hover:decoration-[#E8B84A]">
-          Opvolging per verkoper op Sales
-        </QueryLink>
+          Eerste opvolging = het eerste moment dat de lead status van New naar iets anders ging (Attempted to contact, In contact…), of
+          een eerder vastgelegd gesprek of e-mail. Nog niet opgevolgd = de status staat nog op New. Leads die &apos;s nachts of in het
+          weekend binnenkomen, worden vanzelf later opgevolgd.{" "}
+          <QueryLink href="/sales" className="text-gray-900 underline decoration-white/30 underline-offset-2 hover:decoration-[#E8B84A]">
+            Opvolging per verkoper op Sales
+          </QueryLink>
         </span>
       </p>
     </div>
   );
 }
 
+
+/* ---------- while loading: the same cards, with placeholders where the figures come ---------- */
+/* Same structure and heights as the real cards, so nothing jumps when the figures arrive. */
+
+function Pulse({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+  return <span className={`block animate-pulse rounded bg-white/10 ${className}`} style={style} aria-hidden="true" />;
+}
+
+function RateCardLoading({ highlight = false }: { highlight?: boolean }) {
+  return (
+    <div className={`${highlight ? CARD_HIGHLIGHT : CARD} flex flex-col gap-3 p-5`}>
+      <span className={TEXT_LABEL}>Leads met afspraak</span>
+      <div className="flex flex-col gap-1.5">
+        <Pulse className={highlight ? "h-10 w-24" : "h-8 w-20"} />
+        <Pulse className="h-3 w-28" />
+      </div>
+      <div className="flex flex-col gap-1 border-t border-white/10 pt-3">
+        <Pulse className="h-4 w-40" />
+        <Pulse className="h-4 w-36" />
+      </div>
+    </div>
+  );
+}
+
+export function RateGridLoading() {
+  return (
+    <div aria-busy="true" aria-label="Afspraken per kanaal ophalen">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+        <ChannelColumn name="Alle leads" description="alle bronnen" colour="#E8B84A">
+          <RateCardLoading highlight />
+        </ChannelColumn>
+        {CHANNELS.map((ch) => (
+          <ChannelColumn key={ch.key} name={ch.name} description={ch.description} colour={ch.colour}>
+            <RateCardLoading />
+          </ChannelColumn>
+        ))}
+      </div>
+      <Pulse className="mt-4 h-3 w-2/3" />
+    </div>
+  );
+}
+
+/** Bar heights of the placeholder chart: just a calm shape, no data. */
+const LOADING_BARS = [30, 38, 52, 46, 64, 72, 50, 58, 68, 74, 44, 36];
+
+export function CohortChartLoading() {
+  return (
+    <div className={`${CARD} h-full p-5`} aria-busy="true" aria-label="Afspraken per instroomweek ophalen">
+      <div className="mb-4">
+        <h3 className="text-sm font-semibold text-gray-900">Per instroomweek</h3>
+        <p className={TEXT_META}>Van de leads die in die week binnenkwamen: hoeveel procent heeft nu een afspraak</p>
+      </div>
+      <div className="flex h-48 items-end gap-2">
+        {LOADING_BARS.map((h, i) => (
+          <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+            <Pulse className="w-full max-w-10 rounded-b-none" style={{ height: `${h}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        {LOADING_BARS.map((_, i) => (
+          <div key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1 py-0.5">
+            <Pulse className="h-2.5 w-7" />
+            <Pulse className="h-2.5 w-5" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-col gap-1.5">
+        <Pulse className="h-3 w-full" />
+        <Pulse className="h-3 w-5/6" />
+      </div>
+    </div>
+  );
+}
+
+const SPEED_LABELS = ["binnen 1 uur", "1 – 4 uur", "4 – 24 uur", "1 – 3 dagen", "na 3 dagen", "nog niet opgevolgd"];
+
+export function SpeedChartLoading() {
+  return (
+    <div className={`${CARD} flex h-full flex-col p-5`} aria-busy="true" aria-label="Snelheid van opvolgen ophalen">
+      <h3 className="text-sm font-semibold text-gray-900">Snelheid van opvolgen</h3>
+      <div className="mt-1 flex flex-col gap-1.5">
+        <Pulse className="h-3 w-full" />
+        <Pulse className="h-3 w-1/3" />
+      </div>
+      <Pulse className="mt-4 h-4 w-4/5" />
+      <ul className="mt-4 flex flex-col gap-2.5">
+        {SPEED_LABELS.map((label, i) => (
+          <li key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)_3rem] items-center gap-3 text-xs">
+            <span className="text-gray-500">{label}</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="h-2.5 w-full rounded-sm bg-white/5">
+                <Pulse className="h-full rounded-sm" style={{ width: `${[30, 90, 80, 70, 30, 2][i]}%` }} />
+              </span>
+              <Pulse className="mt-1 h-3 w-36" />
+            </span>
+            <Pulse className="ml-auto h-3 w-9" />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto flex flex-col gap-1.5 pt-4">
+        <Pulse className="h-3 w-full" />
+        <Pulse className="h-3 w-full" />
+        <Pulse className="h-3 w-full" />
+        <Pulse className="h-3 w-1/3" />
+      </div>
+    </div>
+  );
+}

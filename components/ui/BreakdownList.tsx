@@ -9,15 +9,18 @@ export type BreakdownRow = {
     icon?: React.ReactNode;
 };
 
+/**
+ * A list of rows with a bar for the size of each. The bar is always the accent gold, like every bar chart of
+ * one series in the dashboard (afspraken per instroomweek, snelheid van opvolgen). Channel colours are for
+ * telling channels apart, not for size.
+ */
 export default function BreakdownList({
     rows,
-    color = "#FF7A59",
     emptyText = "Geen leads in deze periode.",
     format = "number",
     higherIsBetter = true,
 }: {
     rows: BreakdownRow[];
-    color?: string;
     emptyText?: string;
     /** "currency": € sign, cents only under € 100. "currencyExact": always with cents. */
     format?: "number" | "currency" | "currencyExact";
@@ -57,7 +60,7 @@ export default function BreakdownList({
                             </span>
                         </div>
                         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                            <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: color }} />
+                            <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${(r.value / max) * 100}%` }} />
                         </div>
                     </li>
                 );

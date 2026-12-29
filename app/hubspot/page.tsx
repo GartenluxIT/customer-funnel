@@ -318,8 +318,8 @@ async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodPa
 
       {/* 5. lifecycle stages, second layer */}
       <div className="mt-12">
-        <Section title="Lifecycle stages bereikt in de periode" defaultOpen={false}>
-          <BreakdownList rows={stageRows} color={HUBSPOT} emptyText="Geen contacten die in deze periode een fase bereikten." />
+        <Section title="Lifecycle stages bereikt in de periode">
+          <BreakdownList rows={stageRows} emptyText="Geen contacten die in deze periode een fase bereikten." />
           <Notice className="mt-3">
             Telt hoeveel contacten in de periode een fase binnenkwamen, ook als ze eerder al contact waren.
           </Notice>

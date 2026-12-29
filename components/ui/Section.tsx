@@ -1,35 +1,29 @@
-import { HEADING, TEXT_TITLE } from "@/lib/styles";
+import SectionHeading from "@/components/ui/SectionHeading";
 
-/** Collapsible block, e.g. one per country. Same look as a section title, open by default. */
+/**
+ * Foldable block, e.g. the campaigns per account. Looks and behaves exactly like every other section
+ * (SectionHeading with content): gold bar, arrow on the right, open when the page loads, left out of the PDF when closed.
+ * Kept as its own name so the pages that use it need no change.
+ */
 export default function Section({
     title,
+    subtitle,
     icon,
-    iconClassName = "h-6 w-6",
     defaultOpen = true,
     children,
 }: {
     title: string;
+    subtitle?: string;
     icon?: React.ReactNode;
+    /** No longer used (icons follow HEADING_ICONS in lib/styles.ts); still accepted so older calls keep working. */
     iconClassName?: string;
+    /** Every section opens when the page loads; false only with a real reason. */
     defaultOpen?: boolean;
     children: React.ReactNode;
 }) {
     return (
-        <details open={defaultOpen} className="group mb-8">
-            <summary
-                className={`mb-4 cursor-pointer list-none select-none rounded-sm hover:border-white/20 [&::-webkit-details-marker]:hidden ${HEADING}`}
-            >
-                {icon && <span className={`shrink-0 ${iconClassName}`}>{icon}</span>}
-                <h2 className={TEXT_TITLE}>{title}</h2>
-                <svg
-                    viewBox="0 0 20 20"
-                    className="ml-auto h-5 w-5 text-gray-500 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                >
-                    <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-            </summary>
+        <SectionHeading title={title} subtitle={subtitle} icon={icon} defaultOpen={defaultOpen}>
             {children}
-        </details>
+        </SectionHeading>
     );
 }

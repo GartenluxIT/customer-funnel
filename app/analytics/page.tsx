@@ -128,8 +128,8 @@ async function AnalyticsContent({
   const previousPerCountry =
     previousAnalytics && previousLeads
       ? (Object.fromEntries(
-          COUNTRIES.map((c) => [c.code, combine(previousAnalytics[c.code], previousLeads[c.code])])
-        ) as typeof perCountry)
+        COUNTRIES.map((c) => [c.code, combine(previousAnalytics[c.code], previousLeads[c.code])])
+      ) as typeof perCountry)
       : null;
 
   const total = siteTotal(Object.values(perCountry));
@@ -187,7 +187,7 @@ async function AnalyticsContent({
       </SectionHeading>
 
       <div className="mt-12">
-        <Section title="Websites vergelijken (verkeersbronnen, sessies)" defaultOpen={false}>
+        <Section title="Websites vergelijken (verkeersbronnen, sessies)">
           <SiteComparisonTable columns={sites.map((s) => ({ key: s, naam: GA_SITES[s].naam }))} data={sourcesPerSite} />
           <p className="mt-3 text-xs text-gray-500">
             Alle websites naast elkaar, los van de keuze bovenaan. Lijken twee kolommen bijna gelijk, dan meten die
