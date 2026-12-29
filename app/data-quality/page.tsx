@@ -74,24 +74,25 @@ async function DataQualityContent({ searchParams }: { searchParams: Promise<Peri
 
             {/* 2. where the leads get lost: per country */}
             <section>
-                <SectionHeading title="Per land" subtitle="Platform → HubSpot per land. Zo zie je in welk land leads verdwijnen" />
-                <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
-                    {COUNTRIES.map((c) => {
-                        const f = current.countries[c.code];
-                        return (
-                            <ChannelColumn key={c.code} name={c.naam} icon={<Flag code={c.code} />}>
-                                <Gap label="Meta → HubSpot" platform={f.metaLeads} platformName="Meta" hubspot={f.hubspotMetaLeads} />
-                                <Gap
-                                    label="Google Ads + Microsoft (GA4) → HubSpot"
-                                    platform={f.googleAdsLeads + f.microsoftLeads}
-                                    platformName="Google Ads en Microsoft"
-                                    hubspot={f.hubspotGoogleAdsLeads}
-                                />
-                                <Gap label="Google organisch (GA4) → HubSpot" platform={f.googleOrganischLeads} platformName="Google organisch" hubspot={f.hubspotOrganicLeads} />
-                            </ChannelColumn>
-                        );
-                    })}
-                </div>
+                <SectionHeading title="Per land" subtitle="Platform → HubSpot per land. Zo zie je in welk land leads verdwijnen">
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+                        {COUNTRIES.map((c) => {
+                            const f = current.countries[c.code];
+                            return (
+                                <ChannelColumn key={c.code} name={c.naam} icon={<Flag code={c.code} />}>
+                                    <Gap label="Meta → HubSpot" platform={f.metaLeads} platformName="Meta" hubspot={f.hubspotMetaLeads} />
+                                    <Gap
+                                        label="Google Ads + Microsoft (GA4) → HubSpot"
+                                        platform={f.googleAdsLeads + f.microsoftLeads}
+                                        platformName="Google Ads en Microsoft"
+                                        hubspot={f.hubspotGoogleAdsLeads}
+                                    />
+                                    <Gap label="Google organisch (GA4) → HubSpot" platform={f.googleOrganischLeads} platformName="Google organisch" hubspot={f.hubspotOrganicLeads} />
+                                </ChannelColumn>
+                            );
+                        })}
+                    </div>
+                </SectionHeading>
             </section>
 
             {/* 3. where the HubSpot leads come from, in detail */}
@@ -99,29 +100,30 @@ async function DataQualityContent({ searchParams }: { searchParams: Promise<Peri
 
             {/* 4. how each source counts */}
             <section>
-                <SectionHeading title="Zo tellen de bronnen" subtitle="Waarom Meta, Google Ads, Microsoft, GA4 en HubSpot nooit precies hetzelfde aantal leads geven" />
-                <div className={`overflow-x-auto ${CARD}`}>
-                    <table className="w-full text-left text-sm">
-                        <thead>
-                            <tr className={`border-b border-white/10 ${TEXT_META}`}>
-                                <th className="px-5 py-3 font-medium">Bron</th>
-                                <th className="px-5 py-3 font-medium">Wat telt als lead</th>
-                                <th className="px-5 py-3 font-medium">Land</th>
-                                <th className="px-5 py-3 font-medium">Waarom het afwijkt</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/10">
-                            {DEFINITIONS.map((d) => (
-                                <tr key={d.source} className="align-top">
-                                    <td className="whitespace-nowrap px-5 py-3 font-semibold text-gray-900">{d.source}</td>
-                                    <td className="px-5 py-3 text-gray-500">{d.counts}</td>
-                                    <td className="px-5 py-3 text-gray-500">{d.country}</td>
-                                    <td className="px-5 py-3 text-gray-500">{d.differs}</td>
+                <SectionHeading title="Zo tellen de bronnen" subtitle="Waarom Meta, Google Ads, Microsoft, GA4 en HubSpot nooit precies hetzelfde aantal leads geven">
+                    <div className={`overflow-x-auto ${CARD}`}>
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className={`border-b border-white/10 ${TEXT_META}`}>
+                                    <th className="px-5 py-3 font-medium">Bron</th>
+                                    <th className="px-5 py-3 font-medium">Wat telt als lead</th>
+                                    <th className="px-5 py-3 font-medium">Land</th>
+                                    <th className="px-5 py-3 font-medium">Waarom het afwijkt</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody className="divide-y divide-white/10">
+                                {DEFINITIONS.map((d) => (
+                                    <tr key={d.source} className="align-top">
+                                        <td className="whitespace-nowrap px-5 py-3 font-semibold text-gray-900">{d.source}</td>
+                                        <td className="px-5 py-3 text-gray-500">{d.counts}</td>
+                                        <td className="px-5 py-3 text-gray-500">{d.country}</td>
+                                        <td className="px-5 py-3 text-gray-500">{d.differs}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </SectionHeading>
             </section>
         </main>
     );

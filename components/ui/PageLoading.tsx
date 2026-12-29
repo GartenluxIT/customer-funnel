@@ -1,11 +1,12 @@
 import LoadingBar from "@/components/ui/LoadingBar";
-import { Chevron } from "@/components/ui/CollapsedSection"
+import { Chevron } from "@/components/ui/CollapsedSection";
 import { CARD, CARD_HIGHLIGHT, HEADING, SECTION_SPACING, TEXT_META } from "@/lib/styles";
 
 /**
  * A block of the page while it loads: a section title with columns of cards underneath.
  * `columns` = the number of cards in each column, e.g. [4, 5, 3, 1, 4] for the five channel columns.
- * `collapsed` = a block that is closed when the page loads (CollapsedSection): only its title, with the arrow.
+ * `collapsed` = a block that is closed when the page loads (CollapsedSection): only its title, arrow down.
+ * Every other section is open, like on the real page: arrow up.
  */
 export type LoadingSection = { columns: number[] } | { collapsed: true };
 
@@ -44,8 +45,8 @@ function CardSkeleton({ large = false }: { large?: boolean }) {
     );
 }
 
-/** Same shape as a SectionHeading: gold bar, title and subtitle, thin line underneath. With `chevron`: a closed block. */
-function HeadingSkeleton({ chevron = false }: { chevron?: boolean }) {
+/** Same shape as a foldable SectionHeading: gold bar, title and subtitle, arrow, thin line underneath. */
+function HeadingSkeleton({ closed = false }: { closed?: boolean }) {
     return (
         <div className={`${SECTION_SPACING} ${HEADING}`}>
             <span className="h-5 w-1 shrink-0 rounded-full bg-[#E8B84A]/40" />
@@ -53,12 +54,12 @@ function HeadingSkeleton({ chevron = false }: { chevron?: boolean }) {
                 <Block className="h-5 w-44" />
                 <Block className="h-3 w-64" />
             </div>
-            {chevron && <Chevron />}
+            <Chevron open={!closed} />
         </div>
     );
 }
 
-/** The same responsive columns as the real pages use for 1 to 5 columns. */
+/** The same responsive columns as the real pages use for 1 to 6 columns. */
 const GRID: Record<number, string> = {
     1: "",
     2: "md:grid-cols-2",
@@ -69,7 +70,7 @@ const GRID: Record<number, string> = {
 };
 
 function SectionSkeleton(section: LoadingSection) {
-    if ("collapsed" in section) return <HeadingSkeleton chevron />;
+    if ("collapsed" in section) return <HeadingSkeleton closed />;
     const { columns } = section;
     return (
         <>

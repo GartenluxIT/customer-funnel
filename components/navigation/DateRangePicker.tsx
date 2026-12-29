@@ -23,6 +23,7 @@ import {
 import { useTransition } from "react";
 import LoadingBar from "@/components/ui/LoadingBar";
 import { HEADER_BUTTON, HEADER_BUTTON_ACTIVE } from "@/lib/styles";
+import { HEADER_BUTTON_LOADING, usePageLoading } from "@/components/navigation/usePageLoading";
 
 /* ---------- types & helpers ---------- */
 
@@ -100,6 +101,9 @@ export default function DateRangePicker(props: Props) {
     const pathname = usePathname();
     const rootRef = useRef<HTMLDivElement>(null);
     const [isPending, startTransition] = useTransition();
+    // greyed out while the page loads, like the other header buttons
+    const pageLoading = usePageLoading();
+    const loadingClass = pageLoading ? HEADER_BUTTON_LOADING : "";
 
 
     const [open, setOpen] = useState(false);
@@ -278,6 +282,7 @@ export default function DateRangePicker(props: Props) {
                     direction={-1}
                     target={back}
                     onClick={() => step(-1)}
+                    loading={pageLoading}
                 />
             )}
 
@@ -286,7 +291,7 @@ export default function DateRangePicker(props: Props) {
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => (open ? setOpen(false) : openPicker())}
-                className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm ${HEADER_BUTTON} ${open ? HEADER_BUTTON_ACTIVE : ""}`}
+                className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm ${HEADER_BUTTON} ${open ? HEADER_BUTTON_ACTIVE : ""} ${loadingClass}`}
             >
                 <CalendarIcon />
                 {presetLabel && <span className="font-semibold text-gray-900">{presetLabel}</span>}
@@ -302,6 +307,7 @@ export default function DateRangePicker(props: Props) {
                     direction={1}
                     target={forward}
                     onClick={() => step(1)}
+                    loading={pageLoading}
                 />
             )}
 
@@ -315,7 +321,7 @@ export default function DateRangePicker(props: Props) {
                             setOpen(false);
                             setCompareMenu((v) => !v);
                         }}
-                        className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm text-gray-500 ${HEADER_BUTTON} ${compareMenu ? HEADER_BUTTON_ACTIVE : ""}`}
+                        className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm text-gray-500 ${HEADER_BUTTON} ${compareMenu ? HEADER_BUTTON_ACTIVE : ""} ${loadingClass}`}
                     >
                         {props.compareMode === "previous" && standardText ? (
                             <span title={standardTitle}>
@@ -676,10 +682,13 @@ function StepButton({
     direction,
     target,
     onClick,
+    loading = false,
 }: {
     direction: -1 | 1;
     target: { start: Date; end: Date } | null;
     onClick: () => void;
+    /** The page is still loading: greyed out, like the other header buttons. */
+    loading?: boolean;
 }) {
     const label = direction === -1 ? "Vorige periode" : "Volgende periode";
     return (
@@ -689,7 +698,7 @@ function StepButton({
             disabled={!target}
             aria-label={target ? `${label}: ${formatRange(target.start, target.end)}` : label}
             title={target ? `${label}: ${formatRange(target.start, target.end)}` : direction === 1 ? "Er is nog geen volgende periode" : "Er is geen eerdere periode"}
-            className={`flex h-8 w-8 items-center justify-center text-gray-500 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/15 ${HEADER_BUTTON}`}
+            className={`flex h-8 w-8 items-center justify-center text-gray-500 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/15 ${HEADER_BUTTON} ${loading ? HEADER_BUTTON_LOADING : ""}`}
         >
             <svg viewBox="0 0 20 20" className={`h-4 w-4 ${direction === 1 ? "rotate-180" : ""}`} aria-hidden="true">
                 <path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

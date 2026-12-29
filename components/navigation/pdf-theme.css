@@ -6,42 +6,65 @@
  * light values; the layout stays exactly the same.
  */
 html.pdf-light {
-    color-scheme: light;
-    --background: #ffffff;
-    --bar: #ffffff;
-    --foreground: #111827;
-    --surface: #ffffff;
-    --surface-muted: #f3f4f6;
-    --border: #e5e7eb;
-    --muted: #374151;
-    --muted-dim: #6b7280;
+  color-scheme: light;
+  --background: #ffffff;
+  --bar: #ffffff;
+  --foreground: #111827;
+  --surface: #ffffff;
+  --surface-muted: #f3f4f6;
+  --border: #e5e7eb;
+  --muted: #374151;
+  --muted-dim: #6b7280;
 
-    /* cards: white with a clear grey border, so they also print well on a black-and-white printer */
-    --card: #ffffff;
-    --card-highlight: #f8fafc;
-    --card-border: #cbd5e1;
+  /* cards: white with a clear grey border, so they also print well on a black-and-white printer */
+  --card: #ffffff;
+  --card-highlight: #f8fafc;
+  --card-border: #cbd5e1;
 
-    /* less white space between sections: saves paper */
-    --section-gap: 1.75rem;
+  /* less white space between sections: saves paper */
+  --section-gap: 1.75rem;
 
-    --status-good: #047857;
-    --status-warning: #b45309;
-    --status-bad: #b91c1c;
+  --status-good: #047857;
+  --status-warning: #b45309;
+  --status-bad: #b91c1c;
 
-    /* see-through white (thin lines, hover) becomes see-through black on paper */
-    --color-white: #000000;
-    --color-amber-400: #b45309;
-    --color-amber-500: #b45309;
+  /* see-through white (thin lines, hover) becomes see-through black on paper */
+  --color-white: #000000;
+  --color-amber-400: #b45309;
+  --color-amber-500: #b45309;
 }
 
 /* no shadows on paper, and no colour transitions: the switch to light must be instant, or the first cards
    are captured halfway between dark and light */
 html.pdf-light,
 html.pdf-light * {
-    transition: none !important;
-    animation: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+html.pdf-light main * {
+  box-shadow: none !important;
 }
 
-html.pdf-light main * {
-    box-shadow: none !important;
+/* on paper nothing is cut off with "…": a label that does not fit wraps to a second line instead */
+html.pdf-light main .truncate {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* a little denser on paper, so two sections of cards fit on one A4 page (on screen nothing changes) */
+html.pdf-light main .py-3\.5 {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+html.pdf-light main .mb-6 {
+  margin-bottom: 1rem;
+}
+html.pdf-light main .gap-y-8 {
+  row-gap: 1.25rem;
+}
+
+/* the fold arrow of a section title is for the screen only */
+html.pdf-light main details > summary > div > svg:last-child {
+  display: none;
 }

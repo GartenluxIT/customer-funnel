@@ -72,3 +72,33 @@ export async function getFirstFollowUps(contacts: Contact[], statusLabels: Recor
         })
     );
 }
+
+/**
+ * Median hours from a lead coming in to its first follow-up (status change away from "New", or a logged call or
+ * e-mail if that came first). Only leads that were followed up count; `measured` says how many that are.
+ * Null when none of the leads has been followed up, or the history cannot be read and nothing was logged.
+ */
+export async function medianHoursToFirstFollowUp(
+    contacts: Contact[],
+    statusLabels: Record<string, string>
+): Promise<{ hours: number; measured: number } | null> {
+    let followUps = new Map<string, number | null>();
+    try {
+        followUps = await getFirstFollowUps(contacts, statusLabels);
+    } catch {
+        // history not readable: fall back to the logged first engagement only
+    }
+    const hours = contacts
+        .map((c) => {
+            const created = Date.parse(c.properties.createdate ?? "");
+            const logged = Date.parse(c.properties.hs_sa_first_engagement_date ?? "");
+            const status = followUps.get(c.id) ?? NaN;
+            const first = Math.min(isNaN(logged) ? Infinity : logged, isNaN(status) ? Infinity : status);
+            return Number.isFinite(first) && !isNaN(created) ? Math.max(0, (first - created) / 3_600_000) : NaN;
+        })
+        .filter((h) => !isNaN(h))
+        .sort((a, b) => a - b);
+    if (hours.length === 0) return null;
+    const mid = Math.floor(hours.length / 2);
+    return { hours: hours.length % 2 ? hours[mid] : (hours[mid - 1] + hours[mid]) / 2, measured: hours.length };
+}

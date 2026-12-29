@@ -6,6 +6,7 @@ import { resolvePeriods, standardComparisons, toISO } from "@/lib/dates";
 import TabLink from "@/components/navigation/TabLink";
 import PdfButton from "@/components/navigation/PdfButton";
 import DataStatusButton from "@/components/navigation/DataStatusButton";
+import FoldAllButton from "@/components/navigation/FoldAllButton";
 
 /**
  * Navigation in two levels. Top row: the five parts of the dashboard, in the order of the customer journey.
@@ -82,6 +83,7 @@ export default function DashboardTabs() {
 
         <div className="flex h-full shrink-0 items-center justify-end gap-3">
           <DataStatusButton href={withQuery(DATA_QUALITY.href)} current={onDataQuality} />
+          <FoldAllButton />
           <PdfButton title={pdfTitle} />
         </div>
       </div>

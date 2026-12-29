@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getKerncijfers, type CountryFigures, type Kerncijfers } from "@/lib/metrics/kerncijfers";
+import { beschikbaarheid, getKostenData } from "@/lib/sheet/marketingkosten";
 import type { ComparisonPeriod } from "@/lib/dates";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PeriodCard from "@/components/ui/PeriodCard";
@@ -8,7 +9,7 @@ import EuroIcon from "@/components/icons/EuroIcon";
 import MetricIcon, { GOOGLE_KLEUREN, type MetricSoort } from "@/components/icons/MetricIcon";
 import KostenKaartjes from "@/components/costs/KostenKaartjes";
 import TotaalKosten from "@/components/costs/TotaalKosten";
-import OfflineHeading from "@/components/costs/OfflineHeading";
+import OfflineTotaal from "@/components/costs/OfflineTotaal";
 import Notice from "@/components/ui/Notice";
 import SummaryRow from "@/components/overview/SummaryRow";
 import ChannelColumn from "@/components/overview/ChannelColumn";
@@ -156,10 +157,13 @@ export default async function Overzicht({
 }) {
     await connection();
 
-    const [current, ...previous] = await Promise.all([
+    const [costData, current, ...previous] = await Promise.all([
+        getKostenData(),
         getKerncijfers(start, end),
         ...comparisons.map((c) => getKerncijfers(c.start, c.end)),
     ]);
+    // are there offline costs for this period (whole months in the Sheet)? If not: grey title with the reason
+    const offline = beschikbaarheid(costData, start, end);
 
     /**
      * The channel cards for all countries together (country undefined) or for one country.
@@ -244,15 +248,23 @@ export default async function Overzicht({
                 )}
             </div>
 
-            <OfflineHeading start={start} end={end} />
-            <KostenKaartjes start={start} end={end} comparisons={comparisons} />
+            <SectionHeading
+                title="Offline & overige kosten"
+                subtitle="Uit het kostenoverzicht · alleen per volledige maand"
+                icon={<EuroIcon />}
+                accent="#E8B84A"
+                unavailable={offline.ok ? undefined : offline.reden}
+                aside={offline.ok ? <OfflineTotaal start={start} end={end} /> : undefined}
+            >
+                <KostenKaartjes start={start} end={end} comparisons={comparisons} />
 
-            {showCostExplanation && !isWholeMonths(start, end) && (
-                <Notice className="-mt-3 mb-6">
-                    Online kosten tellen elke dag van je periode mee, offline kosten alleen hele maanden. Kies hele
-                    maanden (bijvoorbeeld 1 mei t/m 30 juni) om beide één op één te vergelijken.
-                </Notice>
-            )}
+                {showCostExplanation && !isWholeMonths(start, end) && (
+                    <Notice className="-mt-3 mb-6">
+                        Online kosten tellen elke dag van je periode mee, offline kosten alleen hele maanden. Kies hele
+                        maanden (bijvoorbeeld 1 mei t/m 30 juni) om beide één op één te vergelijken.
+                    </Notice>
+                )}
+            </SectionHeading>
 
             <SectionHeading
                 title="Totale marketingkosten"

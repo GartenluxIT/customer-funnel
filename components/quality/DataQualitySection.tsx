@@ -135,51 +135,52 @@ export default function DataQualitySection({ current }: { current: Kerncijfers }
 
     return (
         <section>
-            <SectionHeading title="Datakwaliteit" subtitle="Kunnen we de cijfers vertrouwen? Waar het misgaat, staat wat je kunt doen" />
-            <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
-                <ChannelColumn name="Komen de leads aan?" description="platform → HubSpot, deze periode">
-                    <Gap label="Meta → HubSpot (betaalde social)" platform={current.metaLeads} platformName="Meta" hubspot={ch.meta} />
-                    {/* HubSpot does not tell Google from Bing: both are "betaald zoeken", so both channels are compared together */}
-                    <Gap
-                        label="Google Ads + Microsoft (GA4) → HubSpot (betaald zoeken)"
-                        platform={current.googleAdsLeads + current.microsoftLeads}
-                        platformName="Google Ads en Microsoft"
-                        hubspot={ch.googleAds}
-                    />
-                    <Gap label="Google organisch (GA4) → HubSpot" platform={current.googleOrganischLeads} platformName="Google organisch" hubspot={ch.organic} />
-                </ChannelColumn>
+            <SectionHeading title="Datakwaliteit" subtitle="Kunnen we de cijfers vertrouwen? Waar het misgaat, staat wat je kunt doen">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+                    <ChannelColumn name="Komen de leads aan?" description="platform → HubSpot, deze periode">
+                        <Gap label="Meta → HubSpot (betaalde social)" platform={current.metaLeads} platformName="Meta" hubspot={ch.meta} />
+                        {/* HubSpot does not tell Google from Bing: both are "betaald zoeken", so both channels are compared together */}
+                        <Gap
+                            label="Google Ads + Microsoft (GA4) → HubSpot (betaald zoeken)"
+                            platform={current.googleAdsLeads + current.microsoftLeads}
+                            platformName="Google Ads en Microsoft"
+                            hubspot={ch.googleAds}
+                        />
+                        <Gap label="Google organisch (GA4) → HubSpot" platform={current.googleOrganischLeads} platformName="Google organisch" hubspot={ch.organic} />
+                    </ChannelColumn>
 
-                <ChannelColumn name="Is HubSpot compleet?" description={`${formatNumber(leads)} leads deze periode`}>
-                    <Missing
-                        label="Leads zonder bron"
-                        count={m.source}
-                        total={leads}
-                        fix="Zonder bron telt een lead bij geen enkel kanaal mee. Vaak: handmatig aangemaakt of via een import."
-                    />
-                    <Missing
-                        label="Leads zonder lead status"
-                        count={m.status}
-                        total={leads}
-                        fix="Zonder status valt een lead buiten de funnel. Spreek met sales af dat elke lead een status krijgt."
-                    />
-                    <Missing
-                        label="Leads zonder land"
-                        count={m.country}
-                        total={leads}
-                        fix="Maak het veld land verplicht in de formulieren, of vul het automatisch vanuit het IP-adres."
-                    />
-                </ChannelColumn>
+                    <ChannelColumn name="Is HubSpot compleet?" description={`${formatNumber(leads)} leads deze periode`}>
+                        <Missing
+                            label="Leads zonder bron"
+                            count={m.source}
+                            total={leads}
+                            fix="Zonder bron telt een lead bij geen enkel kanaal mee. Vaak: handmatig aangemaakt of via een import."
+                        />
+                        <Missing
+                            label="Leads zonder lead status"
+                            count={m.status}
+                            total={leads}
+                            fix="Zonder status valt een lead buiten de funnel. Spreek met sales af dat elke lead een status krijgt."
+                        />
+                        <Missing
+                            label="Leads zonder land"
+                            count={m.country}
+                            total={leads}
+                            fix="Maak het veld land verplicht in de formulieren, of vul het automatisch vanuit het IP-adres."
+                        />
+                    </ChannelColumn>
 
-                <ChannelColumn name="Is alles bijgewerkt?" description="laatste gegevens per bron">
-                    <Suspense fallback={<Notice>Bronnen controleren…</Notice>}>
-                        <FreshnessCards />
-                    </Suspense>
-                </ChannelColumn>
-            </div>
-            <Notice className="mt-4">
-                Meta telt leads uit zijn eigen formulieren, GA4 telt formulierverzendingen op de website en HubSpot telt contacten
-                met een bron. Een verschil tot ongeveer 15% is normaal; daarboven loont het om uit te zoeken waar leads verdwijnen.
-            </Notice>
+                    <ChannelColumn name="Is alles bijgewerkt?" description="laatste gegevens per bron">
+                        <Suspense fallback={<Notice>Bronnen controleren…</Notice>}>
+                            <FreshnessCards />
+                        </Suspense>
+                    </ChannelColumn>
+                </div>
+                <Notice className="mt-4">
+                    Meta telt leads uit zijn eigen formulieren, GA4 telt formulierverzendingen op de website en HubSpot telt contacten
+                    met een bron. Een verschil tot ongeveer 15% is normaal; daarboven loont het om uit te zoeken waar leads verdwijnen.
+                </Notice>
+            </SectionHeading>
         </section>
     );
 }

@@ -179,20 +179,21 @@ async function SalesContent({ searchParams }: { searchParams: Promise<PeriodPara
 
             {GROUPS.map((g) => (
                 <section key={g.name}>
-                    <SectionHeading title={g.name} subtitle={g.question} />
-                    <div className={`grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 ${cols}`}>
-                        {columns.map((col) => (
-                            <ChannelColumn
-                                key={col.key}
-                                name={col.name}
-                                icon={grouping === "country" && ["DE", "NL", "BE"].includes(col.key) ? <Flag code={col.key} /> : undefined}
-                                colour={grouping === "country" && ["DE", "NL", "BE"].includes(col.key) ? undefined : "#6B7280"}
-                                description={`${col.stats.leads} leads`}
-                            >
-                                {g.cards.map((def) => card(def, col.stats, previousColumns[col.key]))}
-                            </ChannelColumn>
-                        ))}
-                    </div>
+                    <SectionHeading title={g.name} subtitle={g.question}>
+                        <div className={`grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 ${cols}`}>
+                            {columns.map((col) => (
+                                <ChannelColumn
+                                    key={col.key}
+                                    name={col.name}
+                                    icon={grouping === "country" && ["DE", "NL", "BE"].includes(col.key) ? <Flag code={col.key} /> : undefined}
+                                    colour={grouping === "country" && ["DE", "NL", "BE"].includes(col.key) ? undefined : "#6B7280"}
+                                    description={`${col.stats.leads} leads`}
+                                >
+                                    {g.cards.map((def) => card(def, col.stats, previousColumns[col.key]))}
+                                </ChannelColumn>
+                            ))}
+                        </div>
+                    </SectionHeading>
                 </section>
             ))}
 

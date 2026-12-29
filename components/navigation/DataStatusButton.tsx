@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import TabLink from "@/components/navigation/TabLink";
 import { HEADER_BUTTON, HEADER_BUTTON_ACTIVE } from "@/lib/styles";
+import { HEADER_BUTTON_LOADING, usePageLoading } from "@/components/navigation/usePageLoading";
 import type { DataStatus } from "@/lib/metrics/status";
 
 const REFRESH_MS = 15 * 60_000;
@@ -20,6 +21,8 @@ const DOT: Record<DataStatus["level"], string> = {
 export default function DataStatusButton({ href, current }: { href: string; current: boolean }) {
     const [status, setStatus] = useState<DataStatus | null>(null);
     const [failed, setFailed] = useState(false);
+    // greyed out while the page loads, like the other header buttons; the status check itself goes on
+    const pageLoading = usePageLoading();
 
     useEffect(() => {
         let cancelled = false;
@@ -61,7 +64,7 @@ export default function DataStatusButton({ href, current }: { href: string; curr
             href={href}
             current={current}
             className={`flex h-8 items-center gap-2 whitespace-nowrap px-3 text-sm font-medium ${current ? `text-gray-900 ${HEADER_BUTTON_ACTIVE}` : "text-gray-500 hover:text-gray-900"
-                } ${HEADER_BUTTON}`}
+                } ${HEADER_BUTTON} ${pageLoading ? HEADER_BUTTON_LOADING : ""}`}
         >
             <span title={title} className="flex items-center gap-2">
                 <span

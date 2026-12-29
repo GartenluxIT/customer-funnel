@@ -44,7 +44,8 @@ type CardDef = {
   value: (f: Figures) => number;
 };
 
-const ratio = (a: number, b: number) => (b ? a / b : 0);
+/** NaN when there is nothing to divide by: the card then shows "–" instead of a misleading 0. */
+const ratio = (a: number, b: number) => (b ? a / b : NaN);
 
 /**
  * The KPIs grouped along the customer journey: one question per group.
@@ -187,45 +188,47 @@ async function MetaContent({ searchParams }: { searchParams: Promise<PeriodParam
       </div>
 
       {/* 2. the whole journey in one row */}
-      <SectionHeading title="Van vertoning tot offerte" subtitle="Alle landen samen. Tussen de stappen: hoeveel procent doorgaat" />
-      <FunnelRow
-        size="default"
-        steps={[
-          step("Vertoningen", "impressies", (f) => f.impressions),
-          step("Linkklikken", "klikken", (f) => f.linkClicks),
-          step("Leads volgens Meta", "conversies", (f) => f.leads),
-          step("Leads in HubSpot", "klant", (f) => f.journey.leads),
-          step("Leads met afspraak", "afspraak", (f) => f.journey.appointment),
-          step("Offerte verstuurd", "formulier", (f) => f.journey.quote),
-        ]}
-      />
-      <div className="mt-3 flex flex-col gap-1">
-        <Notice>
-          &quot;Leads in HubSpot&quot; zijn contacten met als bron betaalde social. Wijkt dat veel af van wat Meta meldt,
-          dan komen leads niet (of dubbel) in HubSpot aan; dat is het eerste lek om te dichten.
-        </Notice>
-        <Notice>
-          Afspraken en offertes gaan over leads uit deze periode met hun status van nu. Recente leads hebben nog weinig tijd
-          gehad om door te stromen.
-        </Notice>
-      </div>
+      <SectionHeading title="Van vertoning tot offerte" subtitle="Alle landen samen. Tussen de stappen: hoeveel procent doorgaat">
+        <FunnelRow
+          size="default"
+          steps={[
+            step("Vertoningen", "impressies", (f) => f.impressions),
+            step("Linkklikken", "klikken", (f) => f.linkClicks),
+            step("Leads volgens Meta", "conversies", (f) => f.leads),
+            step("Leads in HubSpot", "klant", (f) => f.journey.leads),
+            step("Leads met afspraak", "afspraak", (f) => f.journey.appointment),
+            step("Offerte verstuurd", "formulier", (f) => f.journey.quote),
+          ]}
+        />
+        <div className="mt-3 flex flex-col gap-1">
+          <Notice>
+            &quot;Leads in HubSpot&quot; zijn contacten met als bron betaalde social. Wijkt dat veel af van wat Meta meldt,
+            dan komen leads niet (of dubbel) in HubSpot aan; dat is het eerste lek om te dichten.
+          </Notice>
+          <Notice>
+            Afspraken en offertes gaan over leads uit deze periode met hun status van nu. Recente leads hebben nog weinig tijd
+            gehad om door te stromen.
+          </Notice>
+        </div>
+      </SectionHeading>
 
       {/* 3. per step of the journey, the countries side by side */}
       {GROUPS.map((g) => (
         <section key={g.name}>
-          <SectionHeading title={g.name} subtitle={g.question} />
-          <div className={`grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 ${cols}`}>
-            {countries.map((l) => (
-              <ChannelColumn
-                key={l.code}
-                name={l.naam}
-                icon={l.code === "onbekend" ? undefined : <Flag code={l.code} />}
-                colour={l.code === "onbekend" ? "#6B7280" : undefined}
-              >
-                {g.cards.map((def) => card(def, now.perCountry[l.code], before?.perCountry[l.code]))}
-              </ChannelColumn>
-            ))}
-          </div>
+          <SectionHeading title={g.name} subtitle={g.question}>
+            <div className={`grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2 ${cols}`}>
+              {countries.map((l) => (
+                <ChannelColumn
+                  key={l.code}
+                  name={l.naam}
+                  icon={l.code === "onbekend" ? undefined : <Flag code={l.code} />}
+                  colour={l.code === "onbekend" ? "#6B7280" : undefined}
+                >
+                  {g.cards.map((def) => card(def, now.perCountry[l.code], before?.perCountry[l.code]))}
+                </ChannelColumn>
+              ))}
+            </div>
+          </SectionHeading>
         </section>
       ))}
 

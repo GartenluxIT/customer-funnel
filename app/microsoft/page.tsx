@@ -149,42 +149,45 @@ async function MicrosoftContent({ searchParams }: { searchParams: Promise<Period
       </div>
 
       {/* 2. the journey as far as Microsoft sees it */}
-      <SectionHeading title="Van zoekopdracht tot conversie" subtitle="Alle accounts samen. Tussen de stappen: hoeveel procent doorgaat" />
-      <FunnelRow
-        size="default"
-        steps={[
-          step("Vertoningen", "impressies", (m) => m.impressions),
-          step("Klikken", "klikken", (m) => m.clicks),
-          step("Conversies", "conversies", (m) => m.conversions),
-        ]}
-      />
-      <Notice className="mt-3">
-        Conversies volgens Microsoft Advertising (UET-tag). Afspraken en offertes uit HubSpot volgen zodra HubSpot Microsoft-
-        leads apart herkent; nu vallen ze samen met Google Ads onder &quot;betaald zoeken&quot;.
-      </Notice>
+      <SectionHeading title="Van zoekopdracht tot conversie" subtitle="Alle accounts samen. Tussen de stappen: hoeveel procent doorgaat">
+        <FunnelRow
+          size="default"
+          steps={[
+            step("Vertoningen", "impressies", (m) => m.impressions),
+            step("Klikken", "klikken", (m) => m.clicks),
+            step("Conversies", "conversies", (m) => m.conversions),
+          ]}
+        />
+        <Notice className="mt-3">
+          Conversies volgens Microsoft Advertising (UET-tag). Afspraken en offertes uit HubSpot volgen zodra HubSpot Microsoft-
+          leads apart herkent; nu vallen ze samen met Google Ads onder &quot;betaald zoeken&quot;.
+        </Notice>
+      </SectionHeading>
 
       {/* 3. per step of the journey, the accounts side by side */}
       {GROUPS.map((g) => (
         <section key={g.name}>
-          <SectionHeading title={g.name} subtitle={g.question} />
-          <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
-            {accounts.map((a) =>
-              column(
-                a,
-                <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
-                  {g.cards.map((def) => card(def, a.totaal, previousOf(a)))}
-                </div>
-              )
-            )}
-          </div>
+          <SectionHeading title={g.name} subtitle={g.question}>
+            <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
+              {accounts.map((a) =>
+                column(
+                  a,
+                  <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
+                    {g.cards.map((def) => card(def, a.totaal, previousOf(a)))}
+                  </div>
+                )
+              )}
+            </div>
+          </SectionHeading>
         </section>
       ))}
 
       {/* 4. on which device */}
-      <SectionHeading title="Conversies per apparaat" />
-      <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
-        {accounts.map((a) => column(a, <Verdeling data={a.perApparaat} />))}
-      </div>
+      <SectionHeading title="Conversies per apparaat">
+        <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
+          {accounts.map((a) => column(a, <Verdeling data={a.perApparaat} />))}
+        </div>
+      </SectionHeading>
 
       {/* 5. the ads themselves */}
       <MicrosoftAdsSection start={start} end={end} sort={parseGoogleAdSort(params.ads)} params={params} />

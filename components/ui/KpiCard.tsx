@@ -43,7 +43,8 @@ export type Comparison = { label: string; value?: number; unavailable?: string }
 
 /** Change against an earlier value as a small badge: the arrow shows the direction, the colour whether that is good. */
 function ChangeBadge({ value, previous, higherIsBetter }: { value: number; previous?: number; higherIsBetter: boolean }) {
-    const change = previous ? (value - previous) / previous : null;
+    // no badge when either value cannot be calculated (NaN, e.g. cost per conversion without conversions)
+    const change = previous && Number.isFinite(previous) && Number.isFinite(value) ? (value - previous) / previous : null;
     if (change === null) return <span className={`${BADGE} ${BADGE_NEUTRAL}`}>–</span>;
 
     const tone = change === 0 ? BADGE_NEUTRAL : (change > 0) === higherIsBetter ? BADGE_GOOD : BADGE_BAD;
@@ -61,8 +62,12 @@ function ChangeBadge({ value, previous, higherIsBetter }: { value: number; previ
     );
 }
 
-/** "vs vorige maand" → "vorige maand": the badge already says it is a comparison. */
-const shortLabel = (label: string) => label.replace(/^vs\.?\s+/i, "").replace(/^vergelijkingsperiode$/, "vorige periode");
+/**
+ * "vs vorige maand" → "vorige maand": the badge already says it is a comparison.
+ * "vs vergelijkingsperiode" (a page that does not say which one) → "vergelijking": it can be the previous period
+ * or the same period last year, so "vorige periode" would be wrong half of the time.
+ */
+const shortLabel = (label: string) => label.replace(/^vs\.?\s+/i, "").replace(/^vergelijkingsperiode$/, "vergelijking");
 
 export default function KpiCard({
     label,
@@ -105,7 +110,8 @@ export default function KpiCard({
         );
     }
 
-    const fmt = formatters[format] ?? formatters.number;
+    // a value that cannot be calculated (NaN: a cost per conversion without conversions) shows as "–", not as € 0,00
+    const fmt = (v: number) => (Number.isFinite(v) ? (formatters[format] ?? formatters.number)(v) : "–");
 
     /** Comparisons sit to the right of the number, so the width of the card is used and the card stays low. */
     const comparisonBlock = comparisons ? (
@@ -128,7 +134,7 @@ export default function KpiCard({
         <span className="text-right text-xs text-amber-500">Vergelijking niet beschikbaar: {previousUnavailable}</span>
     ) : previous !== undefined ? (
         <span className={`flex items-center justify-end gap-2 ${TEXT_META}`}>
-            <span className="tabular-nums">vorige periode {fmt(previous)}</span>
+            <span className="tabular-nums">vergelijking {fmt(previous)}</span>
             <ChangeBadge value={value} previous={previous} higherIsBetter={higherIsBetter} />
         </span>
     ) : null;

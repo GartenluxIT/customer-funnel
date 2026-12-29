@@ -37,7 +37,7 @@ const GROUPS: { name: string; question: string; conversions?: boolean; cards: Ca
       { label: "Vertoningen", format: "number", icon: "impressies", value: (m) => m.impressions },
       { label: "Klikken", format: "number", icon: "klikken", value: (m) => m.clicks },
       { label: "Klikratio (CTR)", format: "percent", icon: "ctr", value: (m) => m.ctr },
-      { label: "Kosten per klik", format: "currency", higherIsBetter: false, icon: "cpc", value: (m) => m.cpc },
+      { label: "Kosten per klik", format: "currency", higherIsBetter: false, icon: "cpc", value: (m) => (m.clicks ? m.cpc : NaN) },
     ],
   },
   {
@@ -47,7 +47,7 @@ const GROUPS: { name: string; question: string; conversions?: boolean; cards: Ca
     cards: [
       { label: "Conversies", format: "number", icon: "conversies", value: (m) => m.conversions },
       { label: "Conversieratio", format: "percent", icon: "conversieratio", value: (m) => m.conversionRate },
-      { label: "Kosten per conversie", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (m) => m.costPerConversion },
+      { label: "Kosten per conversie", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (m) => (m.conversions ? m.costPerConversion : NaN) },
     ],
   },
 ];
@@ -125,41 +125,43 @@ async function ChatgptContent({ searchParams }: { searchParams: Promise<PeriodPa
       </div>
 
       {/* 2. the journey as far as ChatGPT Ads sees it */}
-      <SectionHeading title="Van vertoning tot conversie" subtitle="Alle campagnes samen. Tussen de stappen: hoeveel procent doorgaat" />
-      <FunnelRow
-        size="default"
-        steps={[
-          step("Vertoningen", "impressies", (m) => m.impressions),
-          step("Klikken", "klikken", (m) => m.clicks),
-          step("Conversies", "conversies", (m) => m.conversions),
-        ]}
-      />
-      <Notice className="mt-3">
-        Conversies volgens ChatGPT Ads: via de ChatGPT Ads-pixel op de website of de Conversions API. Zonder een van die twee blijven
-        conversies op 0. Leads en afspraken uit HubSpot volgen zodra we weten met welke bron ChatGPT-leads in HubSpot binnenkomen.
-      </Notice>
+      <SectionHeading title="Van vertoning tot conversie" subtitle="Alle campagnes samen. Tussen de stappen: hoeveel procent doorgaat">
+        <FunnelRow
+          size="default"
+          steps={[
+            step("Vertoningen", "impressies", (m) => m.impressions),
+            step("Klikken", "klikken", (m) => m.clicks),
+            step("Conversies", "conversies", (m) => m.conversions),
+          ]}
+        />
+        <Notice className="mt-3">
+          Conversies volgens ChatGPT Ads: via de ChatGPT Ads-pixel op de website of de Conversions API. Zonder een van die twee blijven
+          conversies op 0. Leads en afspraken uit HubSpot volgen zodra we weten met welke bron ChatGPT-leads in HubSpot binnenkomen.
+        </Notice>
+      </SectionHeading>
 
       {/* 3. per step of the journey, the countries side by side */}
       {countries.length > 0 &&
         GROUPS.map((g) => (
           <section key={g.name}>
-            <SectionHeading title={g.name} subtitle={`${g.question} · per land`} />
-            {g.conversions && !report.countryConversions ? (
-              <Notice>ChatGPT Ads geeft (nog) geen conversies per land. De totalen staan bovenaan.</Notice>
-            ) : (
-              <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
-                {countries.map((c) => (
-                  <ChannelColumn
-                    key={c.code}
-                    name={known(c.code) ? `ChatGPT ${c.code}` : c.code}
-                    icon={known(c.code) ? <Flag code={c.code} /> : undefined}
-                    colour={known(c.code) ? undefined : CHATGPT}
-                  >
-                    <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">{g.cards.map((def) => card(def, c.totaal, previousOf(c)))}</div>
-                  </ChannelColumn>
-                ))}
-              </div>
-            )}
+            <SectionHeading title={g.name} subtitle={`${g.question} · per land`}>
+              {g.conversions && !report.countryConversions ? (
+                <Notice>ChatGPT Ads geeft (nog) geen conversies per land. De totalen staan bovenaan.</Notice>
+              ) : (
+                <div className={`grid grid-cols-1 gap-x-6 gap-y-8 ${cols}`}>
+                  {countries.map((c) => (
+                    <ChannelColumn
+                      key={c.code}
+                      name={known(c.code) ? `ChatGPT ${c.code}` : c.code}
+                      icon={known(c.code) ? <Flag code={c.code} /> : undefined}
+                      colour={known(c.code) ? undefined : CHATGPT}
+                    >
+                      <div className={`grid grid-cols-1 gap-3 ${countries.length <= 2 ? "xl:grid-cols-2" : "2xl:grid-cols-2"}`}>{g.cards.map((def) => card(def, c.totaal, previousOf(c)))}</div>
+                    </ChannelColumn>
+                  ))}
+                </div>
+              )}
+            </SectionHeading>
           </section>
         ))}
 

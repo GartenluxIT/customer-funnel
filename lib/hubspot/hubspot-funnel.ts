@@ -250,7 +250,7 @@ export function medianHoursToFirstContact(contacts: Contact[]): { hours: number;
 /** HubSpot's original source → the same channels as on the overview. */
 export const SOURCE_CHANNELS = [
     { key: "meta", name: "Meta", description: "betaalde social", sources: ["PAID_SOCIAL"] },
-    { key: "googleAds", name: "Google Ads", description: "betaald zoeken", sources: ["PAID_SEARCH"] },
+    { key: "googleAds", name: "Betaald zoeken", description: "Google Ads + Bing", sources: ["PAID_SEARCH"] },
     { key: "organic", name: "Google organisch", description: "organisch zoeken", sources: ["ORGANIC_SEARCH"] },
     { key: "other", name: "Direct & overig", description: "direct, verwijzing, offline…", sources: [] as string[] },
 ] as const;
