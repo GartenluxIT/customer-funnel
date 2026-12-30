@@ -1,10 +1,11 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { getKerncijfers } from "@/lib/metrics/kerncijfers";
 import { resolvePeriods, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
 import Flag from "@/components/ui/Flag";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import DataQualitySection, { Gap } from "@/components/quality/DataQualitySection";
@@ -54,9 +55,9 @@ const DEFINITIONS: { source: string; counts: string; country: string; differs: s
 
 export default function DataQualityPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
     return (
-        <Suspense fallback={<PageLoading {...LOADING.dataQuality} message="Bronnen naast elkaar leggen…" />}>
+        <PageSuspense fallback={<PageLoading {...LOADING.dataQuality} progress={<SourceProgress sources={["hubspot", "meta", "googleAds", "ga4", "microsoft", "chatgpt"]} message="Bronnen naast elkaar leggen…" />} />}>
             <DataQualityContent searchParams={searchParams} />
-        </Suspense>
+        </PageSuspense>
     );
 }
 

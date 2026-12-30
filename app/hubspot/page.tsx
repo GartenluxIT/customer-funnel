@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { getLifecycleStages } from "@/lib/hubspot/hubspot";
 import {
   APPOINTMENT_TYPE,
@@ -31,6 +30,9 @@ import BreakdownList, { type BreakdownRow } from "@/components/ui/BreakdownList"
 import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { track } from "@/lib/source-progress";
 import { LOADING } from "@/components/ui/loadingLayouts";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
@@ -92,9 +94,9 @@ const CHANNEL_COLOURS: Record<ChannelKey, string | readonly string[]> = {
 
 export default function HubspotPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.hubspot} message="Leads, afspraken en offertes ophalen uit HubSpot…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.hubspot} progress={<SourceProgress sources={["hubspot", "meta", "googleAds", "microsoft"]} message="Leads, afspraken en offertes ophalen uit HubSpot…" />} />}>
       <HubspotContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -102,11 +104,11 @@ export default function HubspotPage({ searchParams }: { searchParams: Promise<Pe
 async function loadPeriod(start: Date, end: Date, statusLabels: Record<string, string>) {
   const [s, e] = [toISO(start), toISO(end)];
   const [contacts, appointments, meta, googleAdsSpend, microsoft] = await Promise.all([
-    getFunnelContacts(s, e),
-    getAppointments(s, e),
-    getMetaPerCountry(start, end),
-    getGoogleAdsSpend(start, end),
-    getMicrosoftDaily(s, e),
+    track("hubspot", getFunnelContacts(s, e)),
+    track("hubspot", getAppointments(s, e)),
+    track("meta", getMetaPerCountry(start, end)),
+    track("googleAds", getGoogleAdsSpend(start, end)),
+    track("microsoft", getMicrosoftDaily(s, e)),
   ]);
   const metaSpend = landen.reduce((sum, land) => sum + meta[land.code].spend, 0);
 
@@ -158,8 +160,8 @@ async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodPa
   const [now, before, stagesNow, stagesBefore] = await Promise.all([
     loadPeriod(start, end, statusLabels),
     compare ? loadPeriod(compare.start, compare.end, statusLabels) : null,
-    getStagesReached(toISO(start), toISO(end), stages),
-    compare ? getStagesReached(toISO(compare.start), toISO(compare.end), stages) : null,
+    track("hubspot", getStagesReached(toISO(start), toISO(end), stages)),
+    compare ? track("hubspot", getStagesReached(toISO(compare.start), toISO(compare.end), stages)) : null,
   ]);
 
   /** Comparison for a card: same calculation on the comparison period. */
@@ -196,7 +198,8 @@ async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodPa
   const typesBefore = before ? countByLabel(before.appointments, APPOINTMENT_TYPE, typeLabels) : null;
   const showroomNow = countByLabel(now.contacts, SHOWROOM_PLAN, showroomLabels);
   const showroomBefore = before ? countByLabel(before.contacts, SHOWROOM_PLAN, showroomLabels) : null;
-  const firstContact = await medianHoursToFirstFollowUp(now.contacts, statusLabels);
+  // the status history is the slowest HubSpot step: the HubSpot line stays open until it is in
+  const firstContact = await track("hubspot", medianHoursToFirstFollowUp(now.contacts, statusLabels));
 
   const simpleCard = (label: string, value: number, previous: number | undefined, kind: MetricSoort, higherIsBetter = true) => (
     <KpiCard

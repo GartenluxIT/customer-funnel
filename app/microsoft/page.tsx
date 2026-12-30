@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { type AdsAccount, type AdsMetrics } from "@/lib/google/google-ads";
 import { MS_ACCOUNTS, getMicrosoftAccounts } from "@/lib/microsoft/microsoft-ads";
 import { resolvePeriods, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
@@ -10,6 +9,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { releaseSources, track } from "@/lib/source-progress";
 import Verdeling from "@/components/ui/Verdeling";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
@@ -81,9 +83,9 @@ function addUp(accounts: AdsAccount[]): AdsMetrics {
 
 export default function MicrosoftPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.microsoft} message="Rapporten ophalen bij Microsoft Advertising…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.microsoft} progress={<SourceProgress sources={["microsoft"]} message="Rapporten ophalen bij Microsoft Advertising…" />} />}>
       <MicrosoftContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -94,6 +96,7 @@ async function MicrosoftContent({ searchParams }: { searchParams: Promise<Period
   const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
   if (MS_ACCOUNTS.length === 0) {
+    releaseSources(); // nothing to fetch: the loading lines stop waiting
     return (
       <main className="dashboard-page">
         <Notice tone="warning">
@@ -105,8 +108,8 @@ async function MicrosoftContent({ searchParams }: { searchParams: Promise<Period
   }
 
   const [accounts, before] = await Promise.all([
-    getMicrosoftAccounts(start, end),
-    compare ? getMicrosoftAccounts(compare.start, compare.end) : null,
+    track("microsoft", getMicrosoftAccounts(start, end)),
+    compare ? track("microsoft", getMicrosoftAccounts(compare.start, compare.end)) : null,
   ]);
 
   const card = (def: CardDef, m: AdsMetrics, mBefore: AdsMetrics | undefined, large = false) => (

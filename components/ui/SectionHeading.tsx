@@ -36,13 +36,14 @@ export default function SectionHeading({
       <span className="h-5 w-1 shrink-0 rounded-full" style={{ backgroundColor: unavailable ? "#6B7280" : accent }} />
       {HEADING_ICONS && icon && <span className={`h-7 w-7 shrink-0 ${unavailable ? "opacity-40 grayscale" : ""}`}>{icon}</span>}
 
-      <div className="min-w-0 flex-1">
+      {/* the title keeps room; text on the right may take at most half the width and wraps there */}
+      <div className="min-w-[10rem] flex-1">
         <h2 className={`${TEXT_TITLE} ${unavailable ? "!text-gray-500" : ""}`}>{title}</h2>
         {subtitle && <p className={`mt-0.5 ${TEXT_META}`}>{subtitle}</p>}
       </div>
 
       {unavailable ? (
-        <div className="text-right">
+        <div className="max-w-[50%] text-right">
           <p className="flex items-center justify-end gap-1.5 text-sm font-medium text-gray-500">
             <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
               <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -53,7 +54,7 @@ export default function SectionHeading({
           <p className="text-xs text-amber-500">{unavailable}</p>
         </div>
       ) : (
-        aside && <div className="text-right">{aside}</div>
+        aside && <div className="max-w-[50%] text-right">{aside}</div>
       )}
       {foldable && <Chevron />}
     </div>

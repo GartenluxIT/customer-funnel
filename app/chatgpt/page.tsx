@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import type { AdsMetrics } from "@/lib/google/google-ads";
 import { CHATGPT_CONFIGURED, getChatgptReport, type ChatgptCountry } from "@/lib/chatgpt/chatgpt-ads";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
@@ -10,6 +9,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { releaseSources, track } from "@/lib/source-progress";
 import { LOADING } from "@/components/ui/loadingLayouts";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
@@ -56,9 +58,9 @@ const SUMMARY: CardDef[] = [GROUPS[0].cards[0], GROUPS[1].cards[0], GROUPS[1].ca
 
 export default function ChatgptPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.chatgpt} message="Cijfers ophalen bij ChatGPT Ads…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.chatgpt} progress={<SourceProgress sources={["chatgpt"]} message="Cijfers ophalen bij ChatGPT Ads…" />} />}>
       <ChatgptContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -68,6 +70,7 @@ async function ChatgptContent({ searchParams }: { searchParams: Promise<PeriodPa
   const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
   if (!CHATGPT_CONFIGURED) {
+    releaseSources(); // nothing to fetch: the loading lines stop waiting
     return (
       <main className="dashboard-page">
         <Notice tone="warning">
@@ -78,8 +81,8 @@ async function ChatgptContent({ searchParams }: { searchParams: Promise<PeriodPa
   }
 
   const [report, before] = await Promise.all([
-    getChatgptReport(toISO(start), toISO(end)),
-    compare ? getChatgptReport(toISO(compare.start), toISO(compare.end)) : null,
+    track("chatgpt", getChatgptReport(toISO(start), toISO(end))),
+    compare ? track("chatgpt", getChatgptReport(toISO(compare.start), toISO(compare.end))) : null,
   ]);
 
   const card = (def: CardDef, m: AdsMetrics, mBefore: AdsMetrics | undefined, large = false) => (

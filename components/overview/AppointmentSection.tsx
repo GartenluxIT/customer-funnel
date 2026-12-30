@@ -1,9 +1,6 @@
 import { Suspense } from "react";
 import {
   APPOINTMENT_COUNTRIES,
-  getAppointmentFigures,
-  getCohortWeeks,
-  getSpeedToLead,
   MATURE_DAYS,
   type AppointmentFigures,
   type CohortWeek,
@@ -11,7 +8,8 @@ import {
   type SpeedFigures,
 } from "@/lib/metrics/appointments";
 import type { ChannelKey } from "@/lib/hubspot/hubspot-funnel";
-import type { ComparisonPeriod } from "@/lib/dates";
+import { toISO, type ComparisonPeriod } from "@/lib/dates";
+import { appointmentFigures, cohortWeeks, speedToLead } from "@/lib/metrics/overview-preload";
 import { formatNumber, formatShare } from "@/lib/format";
 import { GOOGLE_KLEUREN } from "@/components/icons/MetricIcon";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -90,8 +88,8 @@ export default function AppointmentSection({
 
 async function Rates({ start, end, comparisons }: { start: Date; end: Date; comparisons: ComparisonPeriod[] }) {
   const [current, ...previous] = await Promise.all([
-    getAppointmentFigures(start, end),
-    ...comparisons.map((c) => getAppointmentFigures(c.start, c.end)),
+    appointmentFigures(toISO(start), toISO(end)),
+    ...comparisons.map((c) => appointmentFigures(toISO(c.start), toISO(c.end))),
   ]);
   return <RateGrid current={current} previous={previous} labels={comparisons.map((c) => c.label)} />;
 }
@@ -199,7 +197,7 @@ const shortDate = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "sho
 const range = (w: CohortWeek) => `${shortDate.format(w.start).replace(".", "")} – ${shortDate.format(w.end).replace(".", "")}`;
 
 async function Cohorts({ end }: { end: Date }) {
-  return <CohortChart weeks={await getCohortWeeks(end)} />;
+  return <CohortChart weeks={await cohortWeeks(toISO(end))} />;
 }
 
 export function CohortChart({ weeks }: { weeks: CohortWeek[] }) {
@@ -283,7 +281,7 @@ const HATCH: React.CSSProperties = {
 /* ---------- speed of the first contact ---------- */
 
 async function Speed({ end }: { end: Date }) {
-  return <SpeedChart speed={await getSpeedToLead(end)} />;
+  return <SpeedChart speed={await speedToLead(toISO(end))} />;
 }
 
 /** "binnen 1 uur" and "na 3 dagen" read as they are; "1 – 3 dagen" becomes "na 1 – 3 dagen". */

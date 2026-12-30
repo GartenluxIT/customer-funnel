@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { getGoogleAdsAccounts, type AdsAccount } from "@/lib/google/google-ads";
 import { getGoogleAdsLeadsByCountry } from "@/lib/metrics/kerncijfers";
 import {
@@ -20,6 +19,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { track } from "@/lib/source-progress";
 import { LOADING } from "@/components/ui/loadingLayouts";
 import Verdeling from "@/components/ui/Verdeling";
 import ChannelColumn from "@/components/overview/ChannelColumn";
@@ -114,9 +116,9 @@ function addUp(list: Figures[]): Figures {
 /** Google Ads per account, with GA4 and HubSpot for the country of that account. */
 async function loadPeriod(start: Date, end: Date) {
   const [accounts, ga, contacts, statusLabels] = await Promise.all([
-    getGoogleAdsAccounts(start, end),
-    getGoogleAdsLeadsByCountry(start, end),
-    getFunnelContacts(toISO(start), toISO(end)),
+    track("googleAds", getGoogleAdsAccounts(start, end)),
+    track("ga4", getGoogleAdsLeadsByCountry(start, end)),
+    track("hubspot", getFunnelContacts(toISO(start), toISO(end))),
     getPropertyOptions("hs_lead_status"),
   ]);
   const byCountry = groupBy(
@@ -147,9 +149,9 @@ async function loadPeriod(start: Date, end: Date) {
 
 export default function GoogleAdsPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.googleAds} message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.googleAds} progress={<SourceProgress sources={["googleAds", "ga4", "hubspot"]} message="Gegevens ophalen uit Google Ads, Analytics en HubSpot…" />} />}>
       <GoogleAdsContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 

@@ -81,6 +81,23 @@ const monthName = (key: string) => {
     return `${MONTHS[Number(month) - 1] ?? month} ${year}`;
 };
 
+/**
+ * Months as short readable text: consecutive months become a range ("januari – maart 2026").
+ * More than three pieces (a long period, e.g. "Compleet"): only how many and between which months.
+ */
+const monthList = (keys: string[]) => {
+    const sorted = [...new Set(keys)].sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b));
+    const index = (key: string) => Number(key.slice(3)) * 12 + Number(key.slice(0, 2));
+    const ranges: [string, string][] = [];
+    for (const key of sorted) {
+        const last = ranges[ranges.length - 1];
+        if (last && index(key) === index(last[1]) + 1) last[1] = key;
+        else ranges.push([key, key]);
+    }
+    if (ranges.length > 3) return `${sorted.length} maanden tussen ${monthName(sorted[0])} en ${monthName(sorted[sorted.length - 1])}`;
+    return ranges.map(([a, b]) => (a === b ? monthName(a) : `${monthName(a)} – ${monthName(b)}`)).join(", ");
+};
+
 async function Content({
     start,
     end,
@@ -115,7 +132,7 @@ async function Content({
         <>
             {(error || missing.length > 0) && (
                 <Notice tone="warning" className="mb-4">
-                    {error ?? `Nog geen doelen ingevuld voor ${missing.map(monthName).join(", ")}.`} Vul het tabblad &quot;Doelen&quot; in de
+                    {error ?? `Nog geen doelen ingevuld voor ${monthList(missing)}.`} Vul het tabblad &quot;Doelen&quot; in de
                     Google Sheet met de kosten.
                 </Notice>
             )}
@@ -207,10 +224,10 @@ async function Targets({
     const { from, targetEnd } = judgedRange(start, end, mode);
     const channels = (["meta", "googleAds", "microsoft", "chatgpt"] as const).map((c) => targetsFor(rows, from, targetEnd, c));
     const none = channels.every((c) => Object.keys(c.targets).length === 0);
-    const missing = [...new Set([...channels[0].missingMonths, ...channels[1].missingMonths])].map(monthName);
+    const missing = monthList([...channels[0].missingMonths, ...channels[1].missingMonths]);
 
     if (error || none) {
-        const months = [...new Set(channels[0].missingMonths)].map(monthName);
+        const months = monthList(channels[0].missingMonths);
         return (
             <SectionHeading
                 title={title}
@@ -218,7 +235,7 @@ async function Targets({
                 unavailable={
                     error
                         ? "Het tabblad Doelen kon niet worden gelezen"
-                        : `Geen doelen voor ${months.length > 0 ? months.join(", ") : "deze periode"} · vul het tabblad Doelen in de Sheet`
+                        : `Geen doelen voor ${months || "deze periode"} · vul het tabblad Doelen in de Sheet`
                 }
             />
         );
@@ -232,7 +249,7 @@ async function Targets({
                     subtitle={subtitle}
                     aside={
                         <div className="flex items-center gap-3">
-                            {missing.length > 0 && <span className="text-xs text-amber-500">Geen doelen voor {missing.join(", ")}</span>}
+                            {missing && <span className="text-xs text-amber-500">Geen doelen voor {missing}</span>}
                             <Chevron />
                         </div>
                     }

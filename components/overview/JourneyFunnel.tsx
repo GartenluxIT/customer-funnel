@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import { getJourneyFigures, type JourneyFigures } from "@/lib/metrics/journey";
-import type { ComparisonPeriod } from "@/lib/dates";
+import type { JourneyFigures } from "@/lib/metrics/journey";
+import { journeyFigures } from "@/lib/metrics/overview-preload";
+import { toISO, type ComparisonPeriod } from "@/lib/dates";
 import { formatChange, formatNumber, formatShare } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
@@ -9,14 +10,14 @@ import { BADGE, BADGE_BAD, BADGE_GOOD, BADGE_NEUTRAL, CARD, CARD_UNAVAILABLE, TE
 
 type Step =
   | {
-      key: keyof JourneyFigures;
-      label: string;
-      source: string;
-      href: string;
-      /** The step the percentage is taken from; none for the first step and for leads (not every lead visits the website). */
-      from?: keyof JourneyFigures;
-      fromLabel?: string;
-    }
+    key: keyof JourneyFigures;
+    label: string;
+    source: string;
+    href: string;
+    /** The step the percentage is taken from; none for the first step and for leads (not every lead visits the website). */
+    from?: keyof JourneyFigures;
+    fromLabel?: string;
+  }
   | { key: "showroom" | "order"; label: string; planned: string };
 
 /** The customer journey from visit to order. Every step opens the page that explains it. */
@@ -45,8 +46,8 @@ export default function JourneyFunnel({ start, end, comparisons = [] }: { start:
 
 async function Journey({ start, end, comparisons }: { start: Date; end: Date; comparisons: ComparisonPeriod[] }) {
   const [current, ...previous] = await Promise.all([
-    getJourneyFigures(start, end),
-    ...comparisons.map((c) => getJourneyFigures(c.start, c.end)),
+    journeyFigures(toISO(start), toISO(end)),
+    ...comparisons.map((c) => journeyFigures(toISO(c.start), toISO(c.end))),
   ]);
   return <JourneyView current={current} previous={previous} labels={comparisons.map((c) => c.label)} />;
 }

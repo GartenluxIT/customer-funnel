@@ -9,10 +9,18 @@ import type { Contact } from "@/lib/hubspot/hubspot-funnel";
 const BATCH_URL = "https://api.hubapi.com/crm/v3/objects/contacts/batch/read";
 /** HubSpot reads at most 50 contacts per request when the history of a property is asked for. */
 const BATCH_SIZE = 50;
-/** A few requests at the same time, well within HubSpot's limit of about 100 requests per 10 seconds. */
-const PARALLEL = 4;
-/** A lead without a follow-up yet is asked again after an hour; a found follow-up never changes. */
-const RETRY_MS = 60 * 60_000;
+/**
+ * Requests at the same time. Each slot takes the next batch as soon as it is free (instead of waiting for the slowest
+ * of a round), which keeps us around 8 requests a second: within HubSpot's limit of about 100 per 10 seconds.
+ */
+const PARALLEL = 5;
+/**
+ * A lead without a follow-up yet is asked again later; a found follow-up never changes.
+ * A lead of the last 7 days: after an hour (sales may pick it up any moment). Older and still on "New": after a day.
+ */
+const RETRY_RECENT_MS = 60 * 60_000;
+const RETRY_OLD_MS = 24 * 60 * 60_000;
+const RECENT_MS = 7 * 24 * 60 * 60_000;
 
 type HistoryEntry = { value: string; timestamp: string; sourceType?: string };
 
@@ -53,16 +61,26 @@ async function readBatch(ids: string[], statusLabels: Record<string, string>) {
 export async function getFirstFollowUps(contacts: Contact[], statusLabels: Record<string, string>): Promise<Map<string, number | null>> {
     const now = Date.now();
     const toRead = contacts
-        .map((c) => c.id)
-        .filter((id) => {
-            const k = known.get(id);
-            return !k || ("checkedAt" in k && now - k.checkedAt > RETRY_MS);
-        });
+        .filter((c) => {
+            const k = known.get(c.id);
+            if (!k) return true;
+            if ("firstFollowUp" in k) return false;
+            const recent = now - Date.parse(c.properties.createdate ?? "") < RECENT_MS;
+            return now - k.checkedAt > (recent ? RETRY_RECENT_MS : RETRY_OLD_MS);
+        })
+        .map((c) => c.id);
 
     const batches: string[][] = [];
     for (let i = 0; i < toRead.length; i += BATCH_SIZE) batches.push(toRead.slice(i, i + BATCH_SIZE));
-    for (let i = 0; i < batches.length; i += PARALLEL) {
-        await Promise.all(batches.slice(i, i + PARALLEL).map((ids) => readBatch(ids, statusLabels)));
+    const started = Date.now();
+    let next = 0;
+    const slot = async () => {
+        while (next < batches.length) await readBatch(batches[next++], statusLabels);
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, batches.length) }, slot));
+    if (process.env.NODE_ENV === "development" && batches.length > 0) {
+        // in the terminal of `npm run dev`: the slowest HubSpot step, to see what a page waits for
+        console.log(`[hubspot] statusgeschiedenis: ${contacts.length} leads, ${toRead.length} opgevraagd in ${batches.length} verzoeken, ${Date.now() - started} ms`);
     }
 
     return new Map(

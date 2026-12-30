@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { connection } from "next/server";
 import {
   GA_SITES,
@@ -16,6 +15,9 @@ import PeriodCard from "@/components/ui/PeriodCard";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { track } from "@/lib/source-progress";
 import { LOADING } from "@/components/ui/loadingLayouts";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import SiteComparisonTable from "@/components/analytics/SiteComparisonTable";
@@ -93,9 +95,9 @@ export default function AnalyticsPage({
   searchParams: Promise<PeriodParams & { site?: string | string[] }>;
 }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.analytics} message="Gegevens ophalen uit Google Analytics…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.analytics} progress={<SourceProgress sources={["ga4"]} message="Gegevens ophalen uit Google Analytics…" />} />}>
       <AnalyticsContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -114,11 +116,11 @@ async function AnalyticsContent({
   const sites = (Object.keys(GA_SITES) as GaSite[]).filter((s) => GA_SITES[s].propertyId);
 
   const [analytics, leads, previousAnalytics, previousLeads, sourcesPerSite] = await Promise.all([
-    getAnalyticsPerCountry(start, end, site),
-    getGoogleLeadsPerCountry(start, end, site),
-    compare ? getAnalyticsPerCountry(compare.start, compare.end, site) : null,
-    compare ? getGoogleLeadsPerCountry(compare.start, compare.end, site) : null,
-    Promise.all(sites.map(async (s) => [s, await getTrafficSources(s, start, end)] as const)).then(Object.fromEntries),
+    track("ga4", getAnalyticsPerCountry(start, end, site)),
+    track("ga4", getGoogleLeadsPerCountry(start, end, site)),
+    compare ? track("ga4", getAnalyticsPerCountry(compare.start, compare.end, site)) : null,
+    compare ? track("ga4", getGoogleLeadsPerCountry(compare.start, compare.end, site)) : null,
+    track("ga4", Promise.all(sites.map(async (s) => [s, await getTrafficSources(s, start, end)] as const)).then(Object.fromEntries)),
   ]);
 
   // analytics and organic leads together, per country and for the whole site
@@ -128,8 +130,8 @@ async function AnalyticsContent({
   const previousPerCountry =
     previousAnalytics && previousLeads
       ? (Object.fromEntries(
-        COUNTRIES.map((c) => [c.code, combine(previousAnalytics[c.code], previousLeads[c.code])])
-      ) as typeof perCountry)
+          COUNTRIES.map((c) => [c.code, combine(previousAnalytics[c.code], previousLeads[c.code])])
+        ) as typeof perCountry)
       : null;
 
   const total = siteTotal(Object.values(perCountry));

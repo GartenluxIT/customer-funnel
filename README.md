@@ -99,8 +99,9 @@ app/                    pagina's, tabbalk (dashboard-tabs.tsx), api/ (status, ad
 components/ui/          bouwstenen: KpiCard, SectionHeading, Notice, PeriodCard …
 components/navigation/  tabbalk-onderdelen: datumknop, statusknop, PDF-knop, links
 components/overview/    Overzicht: klantreis, lead → afspraak, kanaalkolommen, landenkeuze
+components/loading/     laadscherm: een lijn per bron in de kleur van die bron (SourceProgress)
 components/…            per onderwerp: costs, targets, quality, hubspot, meta, google-ads, analytics, icons
-lib/                    gedeeld: dates.ts, format.ts, styles.ts
+lib/                    gedeeld: dates.ts, format.ts, styles.ts, source-progress.ts (welke bron is binnen)
 lib/hubspot/            HubSpot: verbinding, leads en funnel, statusgeschiedenis
 lib/google/             Google: aanmelding, Google Ads, advertenties, GA4
 lib/meta/               Meta: cijfers per land, advertenties
@@ -112,6 +113,25 @@ lib/metrics/            berekeningen over de bronnen heen: kerncijfers, trend, a
 ```
 
 Vuistregel: haalt een bestand gegevens op bij één systeem, dan hoort het in de map van dat systeem. Combineert of berekent het, dan in `lib/metrics/`.
+
+## Laadscherm per bron
+
+Terwijl een pagina laadt, staat er per bron een lijn in de kleur van die bron. De lijn loopt vol zodra die bron
+antwoord heeft gegeven, met de tijd erbij ("✓ 1,4 s"), of wordt rood bij een fout. Daarboven: "x van y bronnen binnen".
+
+Een bron toevoegen aan een pagina gaat in twee stappen, die bij elkaar moeten passen:
+
+1. In de pagina de aanroep omwikkelen: `track("meta", getMetaPerCountry(start, end))` (uit `lib/source-progress.ts`).
+2. Dezelfde bron in de lijst van het laadscherm zetten: `<SourceProgress sources={["meta", …]} … />` in de `fallback` van de pagina.
+
+Met de knop **Laadtijden** in de bovenbalk blijven de lijnen na het laden bovenaan de pagina staan, met per bron hoe
+lang het duurde. De keuze wordt in de browser onthouden. Ze komen nooit in de PDF.
+
+In `npm run dev` staat in de terminal per verzoek aan ChatGPT Ads hoe lang het duurde (`[chatgpt] … in … ms`).
+Antwoorden van ChatGPT Ads worden 5 minuten hergebruikt, net als bij HubSpot.
+
+Staat een bron wel in de lijst maar wordt hij niet opgehaald, dan wacht die lijn tot 45 seconden. Stopt een pagina
+vroeg zonder iets op te halen, roep dan `releaseSources()` aan. Namen en kleuren van de bronnen: `components/loading/sources.ts`.
 
 ## Stijl aanpassen
 

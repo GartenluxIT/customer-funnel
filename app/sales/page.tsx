@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import {
     countryOf,
     getFunnelContacts,
@@ -16,6 +15,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { track } from "@/lib/source-progress";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import SiteTabs from "@/components/navigation/SiteTabs";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
@@ -101,9 +103,9 @@ function columnsFor(contacts: Contact[], grouping: Grouping, owners: Record<stri
 
 export default function SalesPage({ searchParams }: { searchParams: Promise<PeriodParams & { group?: string }> }) {
     return (
-        <Suspense fallback={<PageLoading {...LOADING.sales} message="Opvolging van de leads ophalen uit HubSpot…" />}>
+        <PageSuspense fallback={<PageLoading {...LOADING.sales} progress={<SourceProgress sources={["hubspot"]} message="Opvolging van de leads ophalen uit HubSpot…" />} />}>
             <SalesContent searchParams={searchParams} />
-        </Suspense>
+        </PageSuspense>
     );
 }
 
@@ -115,8 +117,8 @@ async function SalesContent({ searchParams }: { searchParams: Promise<PeriodPara
     const comparisons: ComparisonPeriod[] = compare ? [{ ...compare, label: "vs vergelijkingsperiode" }] : [];
 
     const [contacts, previous, statusLabels, owners] = await Promise.all([
-        getFunnelContacts(toISO(start), toISO(end)),
-        compare ? getFunnelContacts(toISO(compare.start), toISO(compare.end)) : null,
+        track("hubspot", getFunnelContacts(toISO(start), toISO(end))),
+        compare ? track("hubspot", getFunnelContacts(toISO(compare.start), toISO(compare.end))) : null,
         getPropertyOptions("hs_lead_status"),
         getOwners(),
     ]);

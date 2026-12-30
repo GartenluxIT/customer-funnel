@@ -7,6 +7,7 @@ import TabLink from "@/components/navigation/TabLink";
 import PdfButton from "@/components/navigation/PdfButton";
 import DataStatusButton from "@/components/navigation/DataStatusButton";
 import FoldAllButton from "@/components/navigation/FoldAllButton";
+import SourceLinesButton from "@/components/navigation/SourceLinesButton";
 
 /**
  * Navigation in two levels. Top row: the five parts of the dashboard, in the order of the customer journey.
@@ -71,8 +72,9 @@ export default function DashboardTabs() {
                 <TabLink
                   href={withQuery(s.pages[0].href)}
                   current={isActive && s.pages.length === 1}
-                  className={`flex h-full items-center whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors ${isActive ? "border-[#E8B84A] text-white" : "border-transparent text-gray-400 hover:text-white"
-                    }`}
+                  className={`flex h-full items-center whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors ${
+                    isActive ? "border-[#E8B84A] text-white" : "border-transparent text-gray-400 hover:text-white"
+                  }`}
                 >
                   {s.label}
                 </TabLink>
@@ -83,6 +85,7 @@ export default function DashboardTabs() {
 
         <div className="flex h-full shrink-0 items-center justify-end gap-3">
           <DataStatusButton href={withQuery(DATA_QUALITY.href)} current={onDataQuality} />
+          <SourceLinesButton />
           <FoldAllButton />
           <PdfButton title={pdfTitle} />
         </div>
@@ -101,8 +104,9 @@ export default function DashboardTabs() {
                     <TabLink
                       href={withQuery(p.href)}
                       current={isActive}
-                      className={`flex h-full items-center whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${isActive ? "border-white/70 font-medium text-white" : "border-transparent text-gray-400 hover:text-white"
-                        }`}
+                      className={`flex h-full items-center whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${
+                        isActive ? "border-white/70 font-medium text-white" : "border-transparent text-gray-400 hover:text-white"
+                      }`}
                     >
                       {p.label}
                     </TabLink>

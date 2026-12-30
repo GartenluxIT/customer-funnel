@@ -5,6 +5,7 @@ import { getMicrosoftDaily } from "@/lib/microsoft/microsoft-ads";
 import { getChatgptDaily } from "@/lib/chatgpt/chatgpt-ads";
 import { getMetaPerCountry, landen, type LandCode } from "@/lib/meta/meta";
 import { toISO } from "@/lib/dates";
+import { track } from "@/lib/source-progress";
 
 const gaSites = (Object.keys(GA_SITES) as GaSite[]).filter(
     (site) => GA_SITES[site].propertyId && GA_SITES[site].inTotaal
@@ -124,12 +125,13 @@ export type Kerncijfers = {
 /** Alle kerncijfers voor één periode, uit alle online bronnen, ook per land. */
 export async function getKerncijfers(start: Date, end: Date): Promise<Kerncijfers> {
     const [hubspot, meta, ga, adsSpend, microsoft, chatgpt] = await Promise.all([
-        getHubspotFigures(toISO(start), toISO(end)),
-        getMetaPerCountry(start, end),
-        getGoogleAdsLeadsByCountry(start, end),
-        getGoogleAdsSpendPerCountry(start, end),
-        getMicrosoftDaily(toISO(start), toISO(end)),
-        getChatgptDaily(toISO(start), toISO(end)),
+        // track: the loading screen shows per source when it has answered (lib/source-progress.ts)
+        track("hubspot", getHubspotFigures(toISO(start), toISO(end))),
+        track("meta", getMetaPerCountry(start, end)),
+        track("ga4", getGoogleAdsLeadsByCountry(start, end)),
+        track("googleAds", getGoogleAdsSpendPerCountry(start, end)),
+        track("microsoft", getMicrosoftDaily(toISO(start), toISO(end))),
+        track("chatgpt", getChatgptDaily(toISO(start), toISO(end))),
     ]);
 
     const countries = Object.fromEntries(

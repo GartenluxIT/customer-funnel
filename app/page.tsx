@@ -1,7 +1,9 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import Overzicht from "@/components/overview/Overzicht";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import { preloadOverview } from "@/lib/metrics/overview-preload";
+import SourceProgress from "@/components/loading/SourceProgress";
 import { overviewComparisons, periodDays, resolvePeriods, todayUTC, type PeriodParams } from "@/lib/dates";
 import { LOADING } from "@/components/ui/loadingLayouts";
 
@@ -12,9 +14,9 @@ import { LOADING } from "@/components/ui/loadingLayouts";
  */
 export default function OverviewPage({ searchParams }: { searchParams: Promise<PeriodParams> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.overview} message="Overzicht ophalen…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.overview} progress={<SourceProgress sources={["hubspot", "meta", "googleAds", "ga4", "microsoft", "chatgpt", "sheet"]} message="Overzicht ophalen…" />} />}>
       <OverviewContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -23,6 +25,8 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<PeriodP
   const now = new Date();
   const period = resolvePeriods(await searchParams, now, "yesterday");
   const comparisons = overviewComparisons(period, todayUTC(now));
+  // start the sections that load on their own now, alongside the key figures, so they are ready (almost) together
+  preloadOverview(period.start, period.end, comparisons);
 
   return (
     <Overzicht

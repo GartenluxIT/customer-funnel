@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { getMetaPerCountry, landen, type LandCode, type MetaMetrics } from "@/lib/meta/meta";
 import {
   buildFunnel,
@@ -18,6 +17,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
 import Flag from "@/components/ui/Flag";
 import PageLoading from "@/components/ui/PageLoading";
+import PageSuspense from "@/components/loading/PageSuspense";
+import SourceProgress from "@/components/loading/SourceProgress";
+import { track } from "@/lib/source-progress";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
@@ -109,8 +111,8 @@ function addUp(list: Figures[]): Figures {
 /** Meta per country, with the HubSpot journey of the Meta leads from that country. */
 async function loadPeriod(start: Date, end: Date) {
   const [meta, contacts, statusLabels] = await Promise.all([
-    getMetaPerCountry(start, end),
-    getFunnelContacts(toISO(start), toISO(end)),
+    track("meta", getMetaPerCountry(start, end)),
+    track("hubspot", getFunnelContacts(toISO(start), toISO(end))),
     getPropertyOptions("hs_lead_status"),
   ]);
   const metaContacts = contacts.filter((c) => channelOf(c) === "meta");
@@ -128,9 +130,9 @@ async function loadPeriod(start: Date, end: Date) {
 
 export default function MetaPage({ searchParams }: { searchParams: Promise<PeriodParams & { ads?: string }> }) {
   return (
-    <Suspense fallback={<PageLoading {...LOADING.meta} message="Gegevens ophalen uit Meta en HubSpot…" />}>
+    <PageSuspense fallback={<PageLoading {...LOADING.meta} progress={<SourceProgress sources={["meta", "hubspot"]} message="Gegevens ophalen uit Meta en HubSpot…" />} />}>
       <MetaContent searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
