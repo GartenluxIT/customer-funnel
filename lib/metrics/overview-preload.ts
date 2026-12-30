@@ -3,6 +3,7 @@ import { fromISO, toISO, type ComparisonPeriod } from "@/lib/dates";
 import { getAppointmentFigures, getCohortWeeks, getSpeedToLead } from "@/lib/metrics/appointments";
 import { getJourneyFigures } from "@/lib/metrics/journey";
 import { track, waitForSource } from "@/lib/source-progress";
+import { contactViaWhatsapp } from "@/lib/metrics/whatsapp";
 
 /**
  * The figures of the Overzicht sections that load on their own (klantreis, lead → afspraak, per instroomweek,
@@ -23,16 +24,21 @@ export const speedToLead = cache((untilISO: string) => getSpeedToLead(fromISO(un
  * Nothing is awaited here: each section picks up the same running request when it renders.
  */
 export function preloadOverview(start: Date, end: Date, comparisons: ComparisonPeriod[]) {
-    const periods = [{ start, end }, ...comparisons];
-    const afterHubspot = waitForSource("hubspot");
-    const later = <T,>(fetch: () => Promise<T>) => afterHubspot.then(fetch);
+  const periods = [{ start, end }, ...comparisons];
+  const afterHubspot = waitForSource("hubspot");
+  const later = <T,>(fetch: () => Promise<T>) => afterHubspot.then(fetch);
 
-    const started = [
-        track("journey", later(() => Promise.all(periods.map((p) => journeyFigures(toISO(p.start), toISO(p.end)))))),
-        track("appointments", later(() => Promise.all(periods.map((p) => appointmentFigures(toISO(p.start), toISO(p.end)))))),
-        track("cohorts", later(() => cohortWeeks(toISO(end)))),
-        track("speed", later(() => speedToLead(toISO(end)))),
-    ];
-    // an error is shown by the section itself; here it must not count as unhandled
-    for (const p of started) p.catch(() => { });
+  const started = [
+    track(
+      "journey",
+      later(() =>
+        Promise.all([...periods.map((p) => journeyFigures(toISO(p.start), toISO(p.end))), contactViaWhatsapp(toISO(start), toISO(end))])
+      )
+    ),
+    track("appointments", later(() => Promise.all(periods.map((p) => appointmentFigures(toISO(p.start), toISO(p.end)))))),
+    track("cohorts", later(() => cohortWeeks(toISO(end)))),
+    track("speed", later(() => speedToLead(toISO(end)))),
+  ];
+  // an error is shown by the section itself; here it must not count as unhandled
+  for (const p of started) p.catch(() => {});
 }

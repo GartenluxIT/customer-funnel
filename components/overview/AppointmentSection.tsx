@@ -117,7 +117,9 @@ export function RateGrid({ current, previous, labels }: { current: AppointmentFi
       </div>
       <p className={`${NOTE} mt-4`}>
         Afspraak = lead status Appointment of verder (Quote sent, Quote accepted), zoals elders in het dashboard. Leads van de
-        laatste twee weken hebben nog weinig tijd gehad: het percentage van een recente periode stijgt nog.
+        laatste twee weken hebben nog weinig tijd gehad: het percentage van een recente periode stijgt nog. &quot;Zonder belpoging
+        vooraf&quot; = de afspraak werd gepland terwijl de status nog op New stond, meestal zelf geboekt door de klant; die leads
+        hoeven niet gebeld te worden.
       </p>
     </>
   );
@@ -141,6 +143,11 @@ function RateCard({
         <div className="flex flex-col">
           <span className={`${highlight ? TEXT_VALUE_LARGE : TEXT_VALUE} ${rate.leads < FEW_LEADS ? "opacity-60" : ""}`}>{percent(rate)}</span>
           <span className={TEXT_META}>{ofLeads(rate)}</span>
+          {rate.noCallFirst != null && rate.appointments > 0 && (
+            <span className={TEXT_META} title="Afspraak gepland terwijl de status nog op New stond: zonder belpoging of contact ervoor. Meestal zelf geboekt door de klant.">
+              waarvan {formatNumber(rate.noCallFirst)} zonder belpoging vooraf
+            </span>
+          )}
         </div>
         {deltas.length > 0 && (
           <div className="ml-auto flex flex-col items-end gap-1">
@@ -239,8 +246,9 @@ export function CohortChart({ weeks }: { weeks: CohortWeek[] }) {
         <div className="absolute inset-0 flex items-end gap-2">
           {weeks.map((w) => {
             const height = w.rate === null ? 0 : Math.max(2, (w.rate / top) * 100);
-            const description = `Week ${w.week} (${range(w)}): ${ofLeads(w)} plande een afspraak${w.rate !== null ? ` (${formatShare(w.rate)})` : ""}${w.mature ? "" : ` · nog in ontwikkeling, ${w.age < 0 ? 0 : w.age} dagen geleden`
-              }`;
+            const description = `Week ${w.week} (${range(w)}): ${ofLeads(w)} plande een afspraak${w.rate !== null ? ` (${formatShare(w.rate)})` : ""}${
+              w.mature ? "" : ` · nog in ontwikkeling, ${w.age < 0 ? 0 : w.age} dagen geleden`
+            }`;
             return (
               <div key={w.start.getTime()} role="listitem" title={description} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
                 <span className={`text-[11px] tabular-nums ${w.mature ? "text-gray-900" : "text-gray-500"}`}>{w.rate === null ? "–" : formatShare(w.rate)}</span>
@@ -346,12 +354,12 @@ export function SpeedChart({ speed }: { speed: SpeedFigures }) {
 
       <p className={`${NOTE} mt-auto pt-4`}>
         <span>
-          Eerste opvolging = het eerste moment dat de lead status van New naar iets anders ging (Attempted to contact, In contact…), of
-          een eerder vastgelegd gesprek of e-mail. Nog niet opgevolgd = de status staat nog op New. Leads die &apos;s nachts of in het
-          weekend binnenkomen, worden vanzelf later opgevolgd.{" "}
-          <QueryLink href="/sales" className="text-gray-900 underline decoration-white/30 underline-offset-2 hover:decoration-[#E8B84A]">
-            Opvolging per verkoper op Sales
-          </QueryLink>
+        Eerste opvolging = het eerste moment dat de lead status van New naar iets anders ging (Attempted to contact, In contact…), of
+        een eerder vastgelegd gesprek of e-mail. Nog niet opgevolgd = de status staat nog op New. Leads die &apos;s nachts of in het
+        weekend binnenkomen, worden vanzelf later opgevolgd.{" "}
+        <QueryLink href="/sales" className="text-gray-900 underline decoration-white/30 underline-offset-2 hover:decoration-[#E8B84A]">
+          Opvolging per verkoper op Sales
+        </QueryLink>
         </span>
       </p>
     </div>
@@ -373,6 +381,7 @@ function RateCardLoading({ highlight = false }: { highlight?: boolean }) {
       <div className="flex flex-col gap-1.5">
         <Pulse className={highlight ? "h-10 w-24" : "h-8 w-20"} />
         <Pulse className="h-3 w-28" />
+        <Pulse className="h-3 w-36" />
       </div>
       <div className="flex flex-col gap-1 border-t border-white/10 pt-3">
         <Pulse className="h-4 w-40" />

@@ -22,6 +22,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import PageSuspense from "@/components/loading/PageSuspense";
 import SourceProgress from "@/components/loading/SourceProgress";
 import { track } from "@/lib/source-progress";
+import { countIn, noCallFirstIds } from "@/lib/metrics/appointment-split";
 import { LOADING } from "@/components/ui/loadingLayouts";
 import Verdeling from "@/components/ui/Verdeling";
 import ChannelColumn from "@/components/overview/ChannelColumn";
@@ -42,6 +43,8 @@ type Figures = {
   gaAppointments: number;
   gaSessions: number;
   journey: Funnel;
+  /** Appointments planned without a call attempt first (appointment-split.ts); null when unknown. */
+  noCallFirst: number | null;
 };
 
 type CardDef = {
@@ -84,6 +87,7 @@ const GROUPS: { name: string; question: string; cards: CardDef[] }[] = [
     cards: [
       { label: "Leads in HubSpot", format: "number", icon: "klant", value: (f) => f.journey.leads },
       { label: "Leads met afspraak", format: "percent", icon: "afspraak", value: (f) => ratio(f.journey.appointment, f.journey.leads) * 100 },
+      { label: "Afspraak zonder belpoging vooraf", format: "number", icon: "afspraak", value: (f) => f.noCallFirst ?? NaN },
       { label: "Kosten per afspraak", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (f) => ratio(f.spend, f.journey.appointment) },
       { label: "Offerte verstuurd", format: "number", icon: "formulier", value: (f) => f.journey.quote },
     ],
@@ -100,7 +104,7 @@ const SUMMARY: CardDef[] = [
 function addUp(list: Figures[]): Figures {
   const journey = emptyFunnel();
   for (const f of list) for (const k of Object.keys(journey) as (keyof Funnel)[]) journey[k] += f.journey[k];
-  const sum = (k: Exclude<keyof Figures, "journey">) => list.reduce((s, f) => s + f[k], 0);
+  const sum = (k: Exclude<keyof Figures, "journey" | "noCallFirst">) => list.reduce((s, f) => s + f[k], 0);
   return {
     spend: sum("spend"),
     impressions: sum("impressions"),
@@ -110,6 +114,7 @@ function addUp(list: Figures[]): Figures {
     gaAppointments: sum("gaAppointments"),
     gaSessions: sum("gaSessions"),
     journey,
+    noCallFirst: list.some((f) => f.noCallFirst === null) ? null : list.reduce((s, f) => s + (f.noCallFirst ?? 0), 0),
   };
 }
 
@@ -121,10 +126,9 @@ async function loadPeriod(start: Date, end: Date) {
     track("hubspot", getFunnelContacts(toISO(start), toISO(end))),
     getPropertyOptions("hs_lead_status"),
   ]);
-  const byCountry = groupBy(
-    contacts.filter((c) => channelOf(c) === "googleAds"),
-    countryOf
-  );
+  const googleContacts = contacts.filter((c) => channelOf(c) === "googleAds");
+  const byCountry = groupBy(googleContacts, countryOf);
+  const noCallFirst = await track("hubspot", noCallFirstIds(googleContacts, statusLabels));
 
   const perAccount = Object.fromEntries(
     accounts.map((a) => {
@@ -139,6 +143,7 @@ async function loadPeriod(start: Date, end: Date) {
         gaAppointments: g.appointments,
         gaSessions: g.sessions,
         journey: buildFunnel(byCountry[land] ?? [], statusLabels),
+        noCallFirst: countIn(byCountry[land] ?? [], noCallFirst),
       };
       return [a.id, figures];
     })

@@ -4,7 +4,6 @@ import { getKerncijfers, type Kerncijfers } from "@/lib/metrics/kerncijfers";
 import { getTargetRows, targetsFor, totalTargets, type Targets } from "@/lib/sheet/targets";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Notice from "@/components/ui/Notice";
-import CollapsedSection, { Chevron } from "@/components/ui/CollapsedSection";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import TargetCard from "@/components/targets/TargetCard";
 import { GOOGLE_KLEUREN } from "@/components/icons/MetricIcon";
@@ -191,8 +190,14 @@ export default function TargetsSection({
 
     return (
         <section>
-            {/* until the Sheet is read: the closed title as usual */}
-            <Suspense fallback={<SectionHeading title={title} subtitle={subtitle} aside={<Chevron />} />}>
+            {/* until the Sheet is read: the title, open, like every other section */}
+            <Suspense
+                fallback={
+                    <SectionHeading title={title} subtitle={subtitle}>
+                        <Notice>Doelen en budget ophalen…</Notice>
+                    </SectionHeading>
+                }
+            >
                 <Targets start={start} end={end} mode={mode} figures={figures} title={title} subtitle={subtitle} />
             </Suspense>
         </section>
@@ -203,7 +208,7 @@ export default function TargetsSection({
  * Decides from the Sheet what the title says, so you see it without opening the section:
  * - no targets at all for these days (or the Sheet cannot be read): grey title with the reason, nothing to open;
  * - targets for part of the period: the missing months next to the arrow, the details inside;
- * - everything there: the closed section as usual.
+ * - everything there: the section as usual, open when the page loads (like every other section).
  */
 async function Targets({
     start,
@@ -242,23 +247,14 @@ async function Targets({
     }
 
     return (
-        <CollapsedSection
-            heading={
-                <SectionHeading
-                    title={title}
-                    subtitle={subtitle}
-                    aside={
-                        <div className="flex items-center gap-3">
-                            {missing && <span className="text-xs text-amber-500">Geen doelen voor {missing}</span>}
-                            <Chevron />
-                        </div>
-                    }
-                />
-            }
+        <SectionHeading
+            title={title}
+            subtitle={subtitle}
+            aside={missing ? <span className="text-xs text-amber-500">Geen doelen voor {missing}</span> : undefined}
         >
             <Suspense fallback={<Notice>Doelen en budget ophalen…</Notice>}>
                 <Content start={start} end={end} mode={mode} figures={figures} />
             </Suspense>
-        </CollapsedSection>
+        </SectionHeading>
     );
 }

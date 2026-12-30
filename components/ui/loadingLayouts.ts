@@ -6,9 +6,10 @@ import type { LoadingLayout } from "@/components/ui/PageLoading";
  * Only the first screen matters: two sections are enough, the rest is below the fold.
  */
 export const LOADING = {
-    /** Dag, Week, Maand, Flex (components/overview/Overzicht.tsx):
-     *  summary · Doelen & budget (closed on load) · Per kanaal (Meta, Google Ads, Microsoft, organisch, HubSpot) */
-    overview: { summary: true, sections: [{ columns: [1, 1, 1, 1, 1] }, { collapsed: true }, { columns: [4, 5, 4, 3, 1, 4] }] },
+    /** Overzicht (components/overview/Overzicht.tsx):
+     *  summary · De klantreis (8 steps) · Van lead naar showroomafspraak (all leads + 4 channels) ·
+     *  Doelen & budget (total, Meta, Google Ads: 4 cards; Microsoft, ChatGPT: 2) · Per kanaal */
+    overview: { summary: true, funnel: { steps: 8 }, sections: [{ columns: [1, 1, 1, 1, 1] }, { columns: [4, 4, 4, 2, 2] }, { columns: [4, 5, 4, 3, 1, 4] }] },
 
     /** HubSpot: funnel of 5 large cards · Per bron (4 sources, 5 cards) · Afspraken & opvolging (3 columns) */
     hubspot: { funnel: { steps: 5, large: true }, sections: [{ columns: [5, 5, 3, 3] }, { columns: [3, 2, 3] }] },
@@ -27,13 +28,12 @@ export const LOADING = {
 
     /** Microsoft: summary · funnel of 3 · Zien & klikken and Lead worden (one account) */
     microsoft: { summary: true, funnel: { steps: 3 }, sections: [{ columns: [5] }, { columns: [3] }] },
+    /** ChatGPT Ads (app/chatgpt/page.tsx): the same layout as Microsoft, with columns per country */
+    chatgpt: { summary: true, funnel: { steps: 3 }, sections: [{ columns: [5] }, { columns: [3] }] },
 
     /** Offline: the cost cards · costs per channel */
     offline: { sections: [{ columns: [1, 1, 1, 1] }, { columns: [6] }] },
 
     /** Datakwaliteit: arrive? complete? up to date? · per country */
-    dataQuality: { sections: [{ columns: [3, 3, 5] }, { columns: [3, 3, 3] }] },
-
-    chatgpt: { summary: true, funnel: { steps: 3 }, sections: [{ columns: [5] }, { columns: [3] }] },
-
+    dataQuality: { sections: [{ columns: [3, 3, 7] }, { columns: [3, 3, 3] }] },
 } satisfies Record<string, LoadingLayout>;

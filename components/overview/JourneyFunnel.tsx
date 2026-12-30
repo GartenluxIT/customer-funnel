@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { JourneyFigures } from "@/lib/metrics/journey";
 import { journeyFigures } from "@/lib/metrics/overview-preload";
+import { contactViaWhatsapp } from "@/lib/metrics/whatsapp";
 import { toISO, type ComparisonPeriod } from "@/lib/dates";
 import { formatChange, formatNumber, formatShare } from "@/lib/format";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -8,14 +9,17 @@ import Notice from "@/components/ui/Notice";
 import QueryLink from "@/components/navigation/QueryLink";
 import { BADGE, BADGE_BAD, BADGE_GOOD, BADGE_NEUTRAL, CARD, CARD_UNAVAILABLE, TEXT_LABEL, TEXT_META } from "@/lib/styles";
 
+/** The figures that are a step of their own (not the extra lines like "via WhatsApp"). */
+type StepKey = "sessions" | "leads" | "contact" | "appointment" | "quote" | "won";
+
 type Step =
   | {
-    key: keyof JourneyFigures;
+    key: StepKey;
     label: string;
     source: string;
     href: string;
     /** The step the percentage is taken from; none for the first step and for leads (not every lead visits the website). */
-    from?: keyof JourneyFigures;
+    from?: StepKey;
     fromLabel?: string;
   }
   | { key: "showroom" | "order"; label: string; planned: string };
@@ -45,11 +49,12 @@ export default function JourneyFunnel({ start, end, comparisons = [] }: { start:
 }
 
 async function Journey({ start, end, comparisons }: { start: Date; end: Date; comparisons: ComparisonPeriod[] }) {
-  const [current, ...previous] = await Promise.all([
+  const [current, viaWhatsapp, ...previous] = await Promise.all([
     journeyFigures(toISO(start), toISO(end)),
+    contactViaWhatsapp(toISO(start), toISO(end)),
     ...comparisons.map((c) => journeyFigures(toISO(c.start), toISO(c.end))),
   ]);
-  return <JourneyView current={current} previous={previous} labels={comparisons.map((c) => c.label)} />;
+  return <JourneyView current={{ ...current, contactViaWhatsapp: viaWhatsapp }} previous={previous} labels={comparisons.map((c) => c.label)} />;
 }
 
 /** The funnel itself, separate from loading so it can be shown with any figures. */
@@ -115,6 +120,16 @@ function JourneyStep({ step, current, previous, labels }: { step: Step; current:
       </span>
       <span className="text-2xl font-semibold tracking-tight tabular-nums text-gray-900">{value === null ? "–" : formatNumber(value)}</span>
       <span className={TEXT_META}>{share !== null ? `${formatShare(share)} ${step.fromLabel}` : step.source}</span>
+      {step.key === "contact" && current.contactViaWhatsapp != null && current.contactViaWhatsapp > 0 && (
+        <span className={TEXT_META} title="Bereikt via GOAT, de AI op WhatsApp (status WhatsApp in contact), niet door sales.">
+          <span className="font-semibold text-gray-900">{formatNumber(current.contactViaWhatsapp)}</span> via WhatsApp
+        </span>
+      )}
+      {step.key === "appointment" && current.appointmentNoCallFirst !== null && current.appointment > 0 && (
+        <span className={TEXT_META} title="Afspraak gepland terwijl de status nog op New stond: zonder belpoging of contact ervoor. Meestal zelf geboekt door de klant.">
+          <span className="font-semibold text-gray-900">{formatNumber(current.appointmentNoCallFirst)}</span> zonder belpoging vooraf
+        </span>
+      )}
       {labels.map((label, i) => {
         const before = previous[i]?.[step.key];
         const short = label.replace(/^vs\.?\s+/i, "").replace(/^vergelijkingsperiode$/, "vergelijking");

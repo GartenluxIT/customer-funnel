@@ -1,5 +1,6 @@
 import { addDays, todayUTC, toISO } from "@/lib/dates";
 import { getFirstFollowUps } from "@/lib/hubspot/lead-status-history";
+import { countIn, noCallFirstIds } from "@/lib/metrics/appointment-split";
 import {
   channelOf,
   classify,
@@ -19,7 +20,13 @@ import {
  * (Quote sent, Quote accepted). A lead that dropped out after its appointment ("No result") does not count.
  */
 
-export type Rate = { leads: number; appointments: number; rate: number | null };
+export type Rate = {
+  leads: number;
+  appointments: number;
+  rate: number | null;
+  /** Of the appointments: planned without a call attempt or contact first (appointment-split.ts). Null when unknown. */
+  noCallFirst?: number | null;
+};
 
 const rateOf = (leads: number, appointments: number): Rate => ({ leads, appointments, rate: leads ? appointments / leads : null });
 
@@ -27,8 +34,9 @@ function hasAppointment(c: Contact, statusLabels: Record<string, string>) {
   return (classify(statusOf(c, statusLabels) ?? undefined)?.step ?? 0) >= 2;
 }
 
-function rateOfContacts(list: Contact[], statusLabels: Record<string, string>): Rate {
-  return rateOf(list.length, list.filter((c) => hasAppointment(c, statusLabels)).length);
+function rateOfContacts(list: Contact[], statusLabels: Record<string, string>, noCallFirst?: Set<string> | null): Rate {
+  const rate = rateOf(list.length, list.filter((c) => hasAppointment(c, statusLabels)).length);
+  return noCallFirst === undefined ? rate : { ...rate, noCallFirst: countIn(list, noCallFirst) };
 }
 
 /** Countries shown in the splits. Leads without a country (or another country) still count in the totals. */
@@ -46,6 +54,7 @@ export async function getAppointmentFigures(start: Date, end: Date): Promise<App
     getFunnelContacts(toISO(start), toISO(end)),
     getPropertyOptions("hs_lead_status"),
   ]);
+  const noCallFirst = await noCallFirstIds(contacts, statusLabels);
   const perCountry = (list: Contact[]) =>
     Object.fromEntries(
       APPOINTMENT_COUNTRIES.map((code) => [code, rateOfContacts(list.filter((c) => countryOf(c) === code), statusLabels)])
@@ -53,10 +62,10 @@ export async function getAppointmentFigures(start: Date, end: Date): Promise<App
   const channels = Object.fromEntries(
     SOURCE_CHANNELS.map((ch) => {
       const list = contacts.filter((c) => channelOf(c) === ch.key);
-      return [ch.key, { ...rateOfContacts(list, statusLabels), countries: perCountry(list) }];
+      return [ch.key, { ...rateOfContacts(list, statusLabels, noCallFirst), countries: perCountry(list) }];
     })
   ) as AppointmentFigures["channels"];
-  return { total: rateOfContacts(contacts, statusLabels), countries: perCountry(contacts), channels };
+  return { total: rateOfContacts(contacts, statusLabels, noCallFirst), countries: perCountry(contacts), channels };
 }
 
 /* ---------- per intake week ---------- */

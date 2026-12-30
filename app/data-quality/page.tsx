@@ -10,6 +10,7 @@ import Flag from "@/components/ui/Flag";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import DataQualitySection, { Gap } from "@/components/quality/DataQualitySection";
 import LeadSourcesSection from "@/components/quality/LeadSourcesSection";
+import AppointmentSourcesSection from "@/components/quality/AppointmentSourcesSection";
 import { CARD, TEXT_META } from "@/lib/styles";
 import { LOADING } from "@/components/ui/loadingLayouts";
 
@@ -98,6 +99,9 @@ async function DataQualityContent({ searchParams }: { searchParams: Promise<Peri
 
             {/* 3. where the HubSpot leads come from, in detail */}
             <LeadSourcesSection start={start} end={end} />
+
+            {/* 3b. who put the appointment in HubSpot: the customer (form, booking link) or sales */}
+            <AppointmentSourcesSection start={start} end={end} />
 
             {/* 4. how each source counts */}
             <section>

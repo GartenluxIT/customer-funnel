@@ -20,6 +20,7 @@ import PageLoading from "@/components/ui/PageLoading";
 import PageSuspense from "@/components/loading/PageSuspense";
 import SourceProgress from "@/components/loading/SourceProgress";
 import { track } from "@/lib/source-progress";
+import { countIn, noCallFirstIds } from "@/lib/metrics/appointment-split";
 import ChannelColumn from "@/components/overview/ChannelColumn";
 import FunnelRow from "@/components/hubspot/FunnelRow";
 import MetricIcon, { type MetricSoort } from "@/components/icons/MetricIcon";
@@ -36,6 +37,8 @@ type Figures = {
   linkClicks: number;
   leads: number;
   journey: Funnel;
+  /** Appointments planned without a call attempt first (appointment-split.ts); null when unknown. */
+  noCallFirst: number | null;
 };
 
 type CardDef = {
@@ -86,14 +89,15 @@ const GROUPS: { name: string; question: string; cards: CardDef[] }[] = [
     question: "wat wordt er in HubSpot van de leads",
     cards: [
       { label: "Leads met afspraak", format: "percent", icon: "afspraak", value: (f) => ratio(f.journey.appointment, f.journey.leads) * 100 },
+      { label: "Afspraak zonder belpoging vooraf", format: "number", icon: "afspraak", value: (f) => f.noCallFirst ?? NaN },
       { label: "Kosten per afspraak", format: "currency", higherIsBetter: false, icon: "kostenPerConversie", value: (f) => ratio(f.spend, f.journey.appointment) },
       { label: "Offerte verstuurd", format: "number", icon: "formulier", value: (f) => f.journey.quote },
     ],
   },
 ];
 
-function fromMeta(m: MetaMetrics, journey: Funnel): Figures {
-  return { spend: m.spend, impressions: m.impressions, linkClicks: m.linkClicks, leads: m.leads, journey };
+function fromMeta(m: MetaMetrics, journey: Funnel, noCallFirst: number | null): Figures {
+  return { spend: m.spend, impressions: m.impressions, linkClicks: m.linkClicks, leads: m.leads, journey, noCallFirst };
 }
 
 function addUp(list: Figures[]): Figures {
@@ -105,6 +109,7 @@ function addUp(list: Figures[]): Figures {
     linkClicks: list.reduce((s, f) => s + f.linkClicks, 0),
     leads: list.reduce((s, f) => s + f.leads, 0),
     journey,
+    noCallFirst: list.some((f) => f.noCallFirst === null) ? null : list.reduce((s, f) => s + (f.noCallFirst ?? 0), 0),
   };
 }
 
@@ -117,14 +122,21 @@ async function loadPeriod(start: Date, end: Date) {
   ]);
   const metaContacts = contacts.filter((c) => channelOf(c) === "meta");
   const byCountry = groupBy(metaContacts, countryOf);
+  const noCallFirst = await track("hubspot", noCallFirstIds(metaContacts, statusLabels));
 
   const perCountry = Object.fromEntries(
-    landen.map((l) => [l.code, fromMeta(meta[l.code], buildFunnel(byCountry[l.code] ?? [], statusLabels))])
+    landen.map((l) => [
+      l.code,
+      fromMeta(meta[l.code], buildFunnel(byCountry[l.code] ?? [], statusLabels), countIn(byCountry[l.code] ?? [], noCallFirst)),
+    ])
   ) as Record<LandCode, Figures>;
 
   // HubSpot leads from a country Meta does not split out (e.g. Austria) still count in the total
   const otherLeads = buildFunnel(byCountry.overig ?? [], statusLabels);
-  const total = addUp([...Object.values(perCountry), { spend: 0, impressions: 0, linkClicks: 0, leads: 0, journey: otherLeads }]);
+  const total = addUp([
+    ...Object.values(perCountry),
+    { spend: 0, impressions: 0, linkClicks: 0, leads: 0, journey: otherLeads, noCallFirst: countIn(byCountry.overig ?? [], noCallFirst) },
+  ]);
   return { perCountry, total };
 }
 

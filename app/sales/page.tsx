@@ -8,6 +8,7 @@ import {
     type Contact,
 } from "@/lib/hubspot/hubspot-funnel";
 import { salesStats, type SalesStats } from "@/lib/metrics/sales";
+import { getFirstFollowUps } from "@/lib/hubspot/lead-status-history";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard from "@/components/ui/KpiCard";
@@ -40,14 +41,14 @@ const pct = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0);
 const GROUPS: { name: string; question: string; cards: CardDef[] }[] = [
     {
         name: "Opvolging",
-        question: "hoe snel wordt een nieuwe lead gebeld of gemaild",
+        question: "hoe snel wordt een nieuwe lead opgevolgd (eerste statuswijziging na New)",
         cards: [
             { label: "Leads", format: "number", icon: "conversies", value: (s) => s.leads },
-            { label: "Mediane tijd tot eerste contact (uren)", format: "number", higherIsBetter: false, icon: "tijd", value: (s) => s.medianHours },
-            { label: "Binnen 1 uur gecontacteerd", format: "percent", icon: "bellen", value: (s) => pct(s.within1h, s.leads) },
-            { label: "Binnen 24 uur gecontacteerd", format: "percent", icon: "bellen", value: (s) => pct(s.within24h, s.leads) },
+            { label: "Mediane tijd tot eerste opvolging (uren)", format: "number", higherIsBetter: false, icon: "tijd", value: (s) => s.medianHours },
+            { label: "Binnen 1 uur opgevolgd", format: "percent", icon: "bellen", value: (s) => pct(s.within1h, s.leads) },
+            { label: "Binnen 24 uur opgevolgd", format: "percent", icon: "bellen", value: (s) => pct(s.within24h, s.leads) },
             { label: "Na 48 uur nog niet bereikt", format: "number", higherIsBetter: false, icon: "bellen", value: (s) => s.waiting48h },
-            { label: "Geen contact gelogd in HubSpot", format: "percent", higherIsBetter: false, icon: "mail", value: (s) => pct(s.leads - s.contacted, s.leads) },
+            { label: "Nog niet opgevolgd", format: "percent", higherIsBetter: false, icon: "mail", value: (s) => pct(s.leads - s.followedUp, s.leads) },
         ],
     },
     {
@@ -63,8 +64,8 @@ const GROUPS: { name: string; question: string; cards: CardDef[] }[] = [
         name: "Waarom vallen leads af",
         question: "afgeleid uit de lead status, zonder apart veld voor de reden",
         cards: [
-            { label: "Geen resultaat, nooit contact gelogd", format: "number", higherIsBetter: false, icon: "bellen", value: (s) => s.noContactNoResult },
-            { label: "Geen resultaat na contact", format: "number", higherIsBetter: false, icon: "klant", value: (s) => s.noResultAfterContact },
+            { label: "Geen resultaat, nooit opgevolgd", format: "number", higherIsBetter: false, icon: "bellen", value: (s) => s.noContactNoResult },
+            { label: "Geen resultaat na opvolging", format: "number", higherIsBetter: false, icon: "klant", value: (s) => s.noResultAfterContact },
             { label: "Toekomstige interesse", format: "number", icon: "tijd", value: (s) => s.later },
             { label: "Geblokkeerd", format: "number", higherIsBetter: false, icon: "klant", value: (s) => s.blocked },
         ],
@@ -123,17 +124,31 @@ async function SalesContent({ searchParams }: { searchParams: Promise<PeriodPara
         getOwners(),
     ]);
 
-    const total = salesStats(contacts, statusLabels);
-    const totalBefore = previous ? salesStats(previous, statusLabels) : null;
-    const columns = columnsFor(contacts, grouping, owners).map((col) => ({ ...col, stats: salesStats(col.contacts, statusLabels) }));
+    // first follow-up per lead from the lead status history (the same as "Snelheid van opvolgen" on the Overzicht)
+    let historyError: string | undefined;
+    const readFollowUps = (list: Contact[]) =>
+        getFirstFollowUps(list, statusLabels).catch((err: Error) => {
+            historyError = err.message;
+            return new Map<string, number | null>();
+        });
+    const [followUps, followUpsBefore] = await Promise.all([
+        track("hubspot", readFollowUps(contacts)),
+        previous ? track("hubspot", readFollowUps(previous)) : undefined,
+    ]);
+
+    const total = salesStats(contacts, statusLabels, followUps);
+    const totalBefore = previous ? salesStats(previous, statusLabels, followUpsBefore) : null;
+    const columns = columnsFor(contacts, grouping, owners).map((col) => ({ ...col, stats: salesStats(col.contacts, statusLabels, followUps) }));
     const previousColumns = previous
-        ? Object.fromEntries(columnsFor(previous, grouping, owners).map((col) => [col.key, salesStats(col.contacts, statusLabels)]))
+        ? Object.fromEntries(
+            columnsFor(previous, grouping, owners).map((col) => [col.key, salesStats(col.contacts, statusLabels, followUpsBefore)])
+        )
         : {};
 
     const card = (def: CardDef, s: SalesStats, before: SalesStats | null | undefined, large = false) => {
         const value = def.value(s);
         if (value === null) {
-            return <Notice key={def.label}>{def.label}: geen contactmomenten gelogd.</Notice>;
+            return <Notice key={def.label}>{def.label}: nog geen enkele lead opgevolgd.</Notice>;
         }
         const prev = before ? def.value(before) : null;
         return (
@@ -171,11 +186,10 @@ async function SalesContent({ searchParams }: { searchParams: Promise<PeriodPara
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {SUMMARY.map((def) => card(def, total, totalBefore, true))}
             </div>
-            {total.contacted < total.leads * 0.5 && (
+            {historyError && (
                 <Notice tone="warning" className="mt-3">
-                    Bij {Math.round(100 - (total.contacted / Math.max(total.leads, 1)) * 100)}% van de leads staat geen contactmoment in
-                    HubSpot. Bellen en WhatsApp buiten HubSpot tellen niet mee, dus de snelheid ziet er voor die leads slechter uit dan
-                    ze is.
+                    De statusgeschiedenis kon niet worden gelezen, dus opvolging telt nu alleen gelogde gesprekken, mails en
+                    afspraken: {historyError.slice(0, 200)}
                 </Notice>
             )}
 
@@ -201,8 +215,9 @@ async function SalesContent({ searchParams }: { searchParams: Promise<PeriodPara
 
             <div className="mt-6 flex flex-col gap-1">
                 <Notice>
-                    Leads die in deze periode binnenkwamen, met hun lead status van nu. &quot;Eerste contact&quot; is het eerste gesprek,
-                    de eerste mail of afspraak die in HubSpot is gelogd.
+                    Leads die in deze periode binnenkwamen, met hun lead status van nu. &quot;Eerste opvolging&quot; is het eerste moment
+                    dat de lead status van New naar iets anders ging (Attempted to contact, In contact, …), of een eerder gelogd
+                    gesprek, mail of afspraak. Zo telt bellen en appen buiten HubSpot ook mee, zolang de status wordt bijgewerkt.
                 </Notice>
                 <Notice>
                     Show rate en de echte reden van afvallen worden nog niet vastgelegd. Zodra HubSpot een veld krijgt voor de uitkomst

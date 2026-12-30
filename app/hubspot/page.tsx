@@ -21,6 +21,7 @@ import { getMetaPerCountry, landen } from "@/lib/meta/meta";
 import { getGoogleAdsSpend } from "@/lib/google/google-ads";
 import { getMicrosoftDaily } from "@/lib/microsoft/microsoft-ads";
 import { medianHoursToFirstFollowUp } from "@/lib/hubspot/lead-status-history";
+import WhatsappSection from "@/components/hubspot/WhatsappSection";
 import { resolvePeriods, toISO, type ComparisonPeriod, type PeriodParams } from "@/lib/dates";
 import PeriodCard from "@/components/ui/PeriodCard";
 import KpiCard, { type Comparison } from "@/components/ui/KpiCard";
@@ -293,7 +294,7 @@ async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodPa
                 format="number"
                 higherIsBetter={false}
                 icon={icon("tijd")}
-                note={`${firstContact.measured} van ${f.leads} leads zijn opgevolgd (status niet meer New, of contact vastgelegd)`}
+                note={`${firstContact.measured} van ${f.leads} leads zijn door sales opgevolgd (status niet meer New, of contact vastgelegd; WhatsApp telt niet mee)`}
               />
             ) : (
               <Notice>Nog geen van deze leads is opgevolgd: alle statussen staan nog op New.</Notice>
@@ -302,6 +303,9 @@ async function HubspotContent({ searchParams }: { searchParams: Promise<PeriodPa
           </ChannelColumn>
         </div>
       </SectionHeading>
+
+      {/* 3b. the WhatsApp experiment with AI, apart from sales */}
+      <WhatsappSection start={start} end={end} />
 
       {/* 4. per country */}
       <SectionHeading title="Per land" subtitle="Land volgens het contact in HubSpot">
